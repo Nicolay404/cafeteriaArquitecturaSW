@@ -62,6 +62,38 @@ export function port(environment: Environment, variable: string): number {
   return numeric;
 }
 
+export function boolean(environment: Environment, variable: string, fallback = false): boolean {
+  const raw = environment[variable];
+  if (raw === undefined) {
+    return fallback;
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0') {
+    return false;
+  }
+  throw new ConfigurationError(variable);
+}
+
+export function integer(environment: Environment, variable: string, defaultValue?: number): number {
+  const value = environment[variable]?.trim();
+  if (!value) {
+    if (defaultValue !== undefined) return defaultValue;
+    throw new ConfigurationError(variable);
+  }
+  const numeric = Number(value);
+  if (!/^-?\d+$/.test(value) || !Number.isInteger(numeric)) {
+    throw new ConfigurationError(variable);
+  }
+  return numeric;
+}
+
+export function optional(environment: Environment, variable: string, defaultValue = ''): string {
+  return environment[variable]?.trim() ?? defaultValue;
+}
+
 export function url(
   environment: Environment,
   variable: string,
