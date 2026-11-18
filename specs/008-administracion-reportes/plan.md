@@ -35,7 +35,7 @@ Implementar el módulo de administración, reportes y auditoría (`apps/api/src/
 - [x] **IV. Escalabilidad y consistencia:** Servicios sin estado; modelo analítico desacoplado en esquema `reports` para no bloquear tablas transaccionales de pedidos ni pagos; cálculos monetarios estrictamente en centavos enteros en el servidor.
 - [x] **V. Límites de dominio:** `ReportesModule` es dueño de su esquema `reports`. No consulta directamente esquemas de `pedidos` ni `pagos`; utiliza proyecciones analíticas y contratos públicos. Fronteras validadas por `eslint-plugin-boundaries`.
 - [x] **VI. Calidad:** TDD riguroso en cálculos analíticos y auditoría; suite de pruebas unitarias completas en `apps/api/src/modules/reportes/reportes.spec.ts` y en `tests/unit/reports/`; cobertura objetivo >= 95% en el módulo.
-- [x] **VII. Reversibilidad:** Migración `infra/migrations/002_reports_schema.sql` atómica; commits atómicos con formato Conventional Commits con scope `(reportes)`.
+- [x] **VII. Reversibilidad:** Migración `infra/migrations/070_reports_schema.sql` atómica; commits atómicos con formato Conventional Commits con scope `(reportes)`.
 
 ---
 
@@ -83,7 +83,7 @@ proyecto/
 │   └── guards/
 │       └── admin.guard.ts
 ├── infra/migrations/
-│   └── 002_reports_schema.sql
+│   └── 070_reports_schema.sql
 └── tests/
     ├── unit/reports/
     │   ├── sales-report.spec.ts
