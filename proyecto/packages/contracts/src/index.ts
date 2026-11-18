@@ -1,3 +1,4 @@
+export * from './payments/index.js';
 export * from './identidad.js';
 export * from './clientes.js';
 export * from './catalogo.js';
