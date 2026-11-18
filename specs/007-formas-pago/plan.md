@@ -41,7 +41,7 @@ Implementar el módulo de dominio `Pagos` en NestJS (`proyecto/apps/api/src/modu
 - [x] **IV. Escalabilidad y consistencia:** Servicios sin estado; transiciones atómicas; patrón Outbox en la misma transacción de Postgres para comunicar cambios a Pedidos y Notificaciones; deduplicación e idempotencia estricta en webhooks y peticiones.
 - [x] **V. Límites de dominio:** El módulo Pagos es dueño exclusivo del esquema `payments`; no accede a tablas de `orders`, `customers` ni `identity`. La interacción se realiza únicamente a través de eventos outbox (`pago.confirmado`, `pago.rechazado`) y contratos públicos en `packages/contracts`.
 - [x] **VI. Calidad:** TDD obligatorio para la lógica de pagos, estados y aritmética de centavos; cobertura de tests ≥ 95 % para el módulo de pagos (Quality Gate de SonarQube); tests de integración con Testcontainers reales.
-- [x] **VII. Reversibilidad:** Migración en `infra/migrations/002_payments_schema.sql` compatible con N−1; división del trabajo en commits atómicos y convencionales (`feat(pagos): ...`); 0 secretos ni dependencias no rastreadas.
+- [x] **VII. Reversibilidad:** Migración en `infra/migrations/060_payments_schema.sql` compatible con N−1; división del trabajo en commits atómicos y convencionales (`feat(pagos): ...`); 0 secretos ni dependencias no rastreadas.
 - [x] **Plataforma:** TypeScript en todo el stack, sin Python; monorepo pnpm.
 
 ---
@@ -94,7 +94,7 @@ proyecto/
 ├── apps/worker/src/
 │   └── outbox-publisher.ts          # Publicación periódica de outbox a RabbitMQ
 ├── infra/migrations/
-│   └── 002_payments_schema.sql      # Migración DDL para esquema payments
+│   └── 060_payments_schema.sql      # Migración DDL para esquema payments
 └── tests/
     ├── unit/
     │   └── payments/                # Tests unitarios TDD (estados, cálculo de vuelto, firmas)
