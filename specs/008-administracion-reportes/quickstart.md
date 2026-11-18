@@ -4,7 +4,7 @@ Este documento describe cómo inicializar, ejecutar y probar los escenarios de a
 
 ## Requisitos previos
 - Node.js >= 24 y pnpm configurados.
-- Base de datos Postgres con migraciones ejecutadas (`infra/migrations/002_reports_schema.sql`).
+- Base de datos Postgres con migraciones ejecutadas (`infra/migrations/070_reports_schema.sql`).
 
 ---
 
