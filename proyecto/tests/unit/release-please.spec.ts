@@ -23,6 +23,13 @@ describe('release-please', () => {
     expect((config as unknown as Record<string, unknown>)['initial-version']).toBe('0.1.0');
   });
 
+  it('el commit de release usa un alcance permitido por commitlint', () => {
+    const pattern = (config as unknown as Record<string, string>)['pull-request-title-pattern'];
+    const scope = /^chore\(([a-z]+)\): /.exec(pattern ?? '')?.[1];
+    expect(read('proyecto/commitlint.config.cjs')).toContain(`'${scope}'`);
+    expect(pattern).toContain('${version}');
+  });
+
   it('el manifiesto coincide con la versión actual del paquete', () => {
     const pkg = JSON.parse(read('proyecto/package.json')) as { version: string };
     expect(manifest['proyecto']).toBe(pkg.version);
