@@ -18,6 +18,8 @@ export const SECURITY_EVENT_TYPES = [
   'cuenta_desactivada',
   'cuenta_reactivada',
   'cuenta_eliminada',
+  'cambio_correo',
+  'cambio_contrasena',
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 
