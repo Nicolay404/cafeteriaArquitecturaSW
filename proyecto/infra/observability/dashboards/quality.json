@@ -1,0 +1,293 @@
+{
+  "uid": "cafeteria-calidad",
+  "title": "Calidad",
+  "tags": ["cafeteria", "entrega"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Cobertura del código nuevo",
+      "description": "Último análisis.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_cobertura_nueva{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Bugs nuevos",
+      "description": "Último análisis.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_bugs_nuevos{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Vulnerabilidades nuevas",
+      "description": "Último análisis.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_vulnerabilidades_nuevas{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Duplicación nueva",
+      "description": "Último análisis.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_duplicacion_nueva{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Análisis que pasan el gate",
+      "description": "Proporción en la ventana.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_gates_aprobados{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 20,
+      "type": "text",
+      "title": "Por módulo",
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 16,
+        "h": 5
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "El detalle **por módulo** y la deuda técnica no se recogen todavía."
+      }
+    },
+    {
+      "id": 21,
+      "type": "logs",
+      "title": "Resultados del Quality Gate",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-equipo"
+          },
+          "expr": "{service_name=\"cafeteria-delivery\"} | cafeteria_type=\"calidad\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+# T076 — alertas del plan. Sin muestras no se dispara (noDataState: OK), y las proporciones exigen un
+# mínimo de muestras. Canal: correo al buzón LOCAL (Mailpit); no hay canal externo autorizado.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: buzon-local
+    receivers:
+      - uid: buzon-local
+        type: email
+        settings:
+          addresses: equipo@cafeteria.local
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: buzon-local
+    group_by: ['alertname']
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: entrega
+    folder: Entrega
+    interval: 1m
+    rules:
+      - uid: main-en-rojo
+        title: main con ejecuciones fallidas
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Hay ejecuciones fallidas en main en la ventana de métricas.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus-equipo
+            model:
+              refId: A
+              instant: true
+              expr: last_over_time(cafeteria_exito_en_main{entorno="ci"}[10m])
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+      - uid: gate-por-debajo
+        title: Quality Gate por debajo del 95 %
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Menos del 95 % de los análisis recientes pasan el Quality Gate (mínimo 5 análisis).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus-equipo
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                last_over_time(cafeteria_gates_aprobados{entorno="ci"}[10m])
+                and last_over_time(cafeteria_gates_aprobados_muestras{entorno="ci"}[10m]) >= 5
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [0.95] }
+      - uid: fallos-de-cambios
+        title: Tasa de fallo de cambios por encima del 20 %
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Más del 20 % de los despliegues fallan (mínimo 5 despliegues en la ventana).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus-equipo
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                last_over_time(cafeteria_tasa_de_fallo_de_cambios[10m])
+                and last_over_time(cafeteria_tasa_de_fallo_de_cambios_muestras[10m]) >= 5
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.2] }

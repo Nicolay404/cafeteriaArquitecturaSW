@@ -1,0 +1,25 @@
+# T073 — fuentes de la organización PRINCIPAL: solo datos de equipo. La fuente individual NO existe
+# aquí: se crea únicamente en la organización «Aporte individual», así que quien no pertenece a ella
+# no puede consultarla ni por la interfaz ni por la API (Grafana OSS no restringe permisos por fuente;
+# la frontera es la organización).
+apiVersion: 1
+datasources:
+  - name: Métricas del equipo
+    uid: prometheus-equipo
+    type: prometheus
+    access: proxy
+    orgId: 1
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+  - name: Eventos del equipo
+    uid: loki-equipo
+    type: loki
+    access: proxy
+    orgId: 1
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: equipo

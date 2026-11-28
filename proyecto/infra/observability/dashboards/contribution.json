@@ -1,0 +1,268 @@
+{
+  "uid": "cafeteria-aporte",
+  "title": "Aporte del equipo (acceso restringido)",
+  "tags": ["cafeteria", "entrega"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 26,
+      "type": "text",
+      "title": "Para qué sirve",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Hacer **visible** el trabajo, incluidas revisiones, pruebas y documentación. **No es un ranking ni una evaluación**: no hay puntuación ni total, cada actividad tiene el mismo peso visual y las personas se listan por identificador. Acceso restringido y datos personales (LOPDP)."
+      }
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Propuestas abiertas",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-individual"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-individual"
+          },
+          "queryType": "instant",
+          "expr": "sum by (actorId) (count_over_time({service_name=\"cafeteria-delivery\"} | cafeteria_type=\"pr_abierto\" | json | actorId!=\"\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "actorId"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 28,
+      "type": "table",
+      "title": "Revisiones",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-individual"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-individual"
+          },
+          "queryType": "instant",
+          "expr": "sum by (actorId) (count_over_time({service_name=\"cafeteria-delivery\"} | cafeteria_type=\"revision\" | json | actorId!=\"\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "actorId"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Commits",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-individual"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-individual"
+          },
+          "queryType": "instant",
+          "expr": "sum by (actorId) (count_over_time({service_name=\"cafeteria-delivery\"} | cafeteria_type=\"commit\" | json | actorId!=\"\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "actorId"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 30,
+      "type": "table",
+      "title": "Commits de pruebas",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-individual"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-individual"
+          },
+          "queryType": "instant",
+          "expr": "sum by (actorId) (count_over_time({service_name=\"cafeteria-delivery\"} | cafeteria_type=\"commit\" | json | actorId!=\"\" | tipo=\"test\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "actorId"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 31,
+      "type": "table",
+      "title": "Commits de documentación",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-individual"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 13,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-individual"
+          },
+          "queryType": "instant",
+          "expr": "sum by (actorId) (count_over_time({service_name=\"cafeteria-delivery\"} | cafeteria_type=\"commit\" | json | actorId!=\"\" | tipo=\"docs\" [$__range]))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "actorId"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}
