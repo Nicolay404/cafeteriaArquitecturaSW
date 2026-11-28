@@ -45,6 +45,7 @@ export function FormularioRecuperar() {
     <AccountShell
       title="Recuperar contraseña"
       intro="Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva."
+      nav={[{ href: '/acceso', label: 'Iniciar sesión' }]}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       <form onSubmit={(event) => void submit(event)} noValidate>
@@ -59,6 +60,9 @@ export function FormularioRecuperar() {
           type="email"
           autoComplete="username"
           inputMode="email"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           value={correo}
           onChange={(event) => setCorreo(event.target.value)}
