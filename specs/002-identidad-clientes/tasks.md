@@ -66,9 +66,9 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 **Objetivo:** el cliente edita sus datos, cambia correo y contraseña con reautenticación y ve su historial.
 **Prueba independiente:** editar el perfil y abrir el historial (vacío hasta el Spec #6, con el doble del puerto en pruebas).
 
-- [ ] T031 [US3] Pruebas de integración en `proyecto/tests/integration/clientes-us3.int.spec.ts`: lectura y edición del perfil propio (nunca el de otro), cambio de correo con confirmación y aviso al anterior, cambio de contraseña que corta las demás sesiones, historial ordenado del más reciente al más antiguo con el doble.
-- [ ] T032 [US3] Implementar `GET/PATCH /clientes/yo`, cambio de correo y de contraseña en `proyecto/apps/api/src/modules/clientes/profile.controller.ts` y `profile.service.ts`.
-- [ ] T033 [US3] Implementar `GET /clientes/yo/pedidos` sobre el puerto `PedidosPorCliente` (vacío en ejecución hasta el Spec #6) en `proyecto/apps/api/src/modules/clientes/orders-history.controller.ts`.
+- [X] T031 [US3] Pruebas de integración en `proyecto/tests/integration/clientes-us3.int.spec.ts`: lectura y edición del perfil propio (nunca el de otro), cambio de correo con confirmación y aviso al anterior, cambio de contraseña que corta las demás sesiones, historial ordenado del más reciente al más antiguo con el doble.
+- [X] T032 [US3] Implementar `GET/PATCH /clientes/yo`, cambio de correo y de contraseña en `proyecto/apps/api/src/modules/clientes/profile.controller.ts` y `profile.service.ts`.
+- [X] T033 [US3] Implementar `GET /clientes/yo/pedidos` sobre el puerto `PedidosPorCliente` (vacío en ejecución hasta el Spec #6) en `proyecto/apps/api/src/modules/clientes/orders-history.controller.ts`.
 - [ ] T034 [P] [US3] Construir las pantallas `perfil` y `pedidos` (estado vacío explicado) en `proyecto/apps/web/src/app/(cuenta)/` con la skill `design-taste-frontend`, confirmación de guardado anunciada con `role="status"`.
 - [ ] T035 [US3] E2E y axe de US3 en `proyecto/tests/e2e/clientes-us3.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us3.md` (historial real: no evaluable hasta el Spec #6).
 
