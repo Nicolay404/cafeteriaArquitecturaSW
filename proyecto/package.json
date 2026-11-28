@@ -25,6 +25,7 @@
     "husky": "9.1.7",
     "jest": "30.5.2",
     "lint-staged": "17.6.0",
+    "otplib": "13.6.0",
     "pg": "8.23.1",
     "prettier": "3.10.1",
     "redis": "6.3.1",
@@ -58,6 +59,7 @@
     "release:approve": "tsx scripts/deploy/release-local.ts approve",
     "telemetry:run": "tsx scripts/telemetry/run.ts",
     "observability:setup": "tsx scripts/telemetry/grafana-setup.ts",
-    "staging": "tsx scripts/deploy/staging.ts"
+    "staging": "tsx scripts/deploy/staging.ts",
+    "identity:seed-admin": "tsx scripts/identity/seed-admin.ts"
   }
 }
