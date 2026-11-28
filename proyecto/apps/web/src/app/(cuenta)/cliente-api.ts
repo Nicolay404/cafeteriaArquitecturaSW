@@ -2,7 +2,8 @@ import type { ZodType } from 'zod';
 import { camposDeError } from '@cafeteria/contracts/cuenta';
 import type { ErrorDeApi } from '@cafeteria/contracts/cuenta';
 
-// Llamadas al puente same-origin `/api/auth/*` (ver server/auth-proxy.ts). Todo error vuelve con la
+// Llamadas al puente same-origin `/api/auth/*` y, con `base: 'admin'`, `/api/admin/*`
+// (ver server/auth-proxy.ts). Todo error vuelve con la
 // misma forma, incluidos los fallos de red, para que las pantallas solo tengan un caso que pintar.
 
 export type ApiResult<T> =
@@ -16,10 +17,10 @@ const UNAVAILABLE: ErrorDeApi = {
 
 export async function llamar<T = Record<string, never>>(
   ruta: string,
-  options: { method?: 'GET' | 'POST'; body?: unknown; csrf?: string } = {},
+  options: { method?: 'GET' | 'POST'; body?: unknown; csrf?: string; base?: 'auth' | 'admin' } = {},
 ): Promise<ApiResult<T>> {
   try {
-    const response = await fetch(`/api/auth/${ruta}`, {
+    const response = await fetch(`/api/${options.base ?? 'auth'}/${ruta}`, {
       method: options.method ?? 'POST',
       credentials: 'same-origin',
       headers: {

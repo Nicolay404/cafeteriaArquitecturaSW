@@ -1,4 +1,4 @@
-// Puente same-origin entre el navegador y la API de identidad (Spec #2). El navegador solo habla
+// Puente same-origin entre el navegador y la API de identidad y de personal (Spec #2). El navegador solo habla
 // con la web, así la cookie de sesión `sid` queda en el origen de la web y no hace falta CORS. La
 // ÚNICA URL de destino es la API configurada en el servidor (nunca algo que venga del navegador) y
 // solo pasan las rutas de una lista cerrada, con sus métodos. Sin redirecciones.
@@ -12,7 +12,16 @@ const ALLOWED: Record<string, readonly string[]> = {
   recuperar: ['POST'],
   restablecer: ['POST'],
   sesion: ['GET'],
+  reautenticar: ['POST'],
+  'invitacion/aceptar': ['POST'],
+  'mfa/activar/iniciar': ['POST'],
+  'mfa/activar/confirmar': ['POST'],
+  'mfa/verificar': ['POST'],
 };
+
+/** Administración del personal: la lista y las acciones sobre una cuenta identificada por UUID. */
+const STAFF_ACTION =
+  /^personal\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:desactivar|reactivar|restablecer-mfa)$/i;
 
 const MAX_BODY_BYTES = 10_000;
 const FORWARDED_REQUEST_HEADERS = ['content-type', 'cookie', 'x-csrf-token', 'user-agent'];
@@ -61,15 +70,46 @@ async function relay(upstream: Response): Promise<Response> {
   return new Response(body, { status: upstream.status, headers });
 }
 
+/** Une los segmentos solo si ninguno trae una barra propia (p. ej. `%2F` ya decodificado). */
+function joinPath(segments: readonly string[]): string | undefined {
+  return segments.some((segment) => segment.includes('/')) ? undefined : segments.join('/');
+}
+
 export async function proxyAuth(
   request: Request,
   segments: readonly string[],
   apiOrigin: string,
   fetcher: typeof fetch = fetch,
 ): Promise<Response> {
-  const [route, ...extra] = segments;
-  if (!route || extra.length > 0 || !Object.hasOwn(ALLOWED, route)) return notFound();
-  const methods = ALLOWED[route]!;
+  const route = joinPath(segments);
+  if (!route || !Object.hasOwn(ALLOWED, route)) return notFound();
+  return forward(request, `/api/auth/${route}`, ALLOWED[route]!, apiOrigin, fetcher);
+}
+
+export async function proxyAdmin(
+  request: Request,
+  segments: readonly string[],
+  apiOrigin: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Response> {
+  const route = joinPath(segments);
+  const methods = staffMethods(route);
+  if (!route || !methods) return notFound();
+  return forward(request, `/api/admin/${route}`, methods, apiOrigin, fetcher);
+}
+
+function staffMethods(route: string | undefined): readonly string[] | undefined {
+  if (route === 'personal') return ['GET', 'POST'];
+  return route && STAFF_ACTION.test(route) ? ['POST'] : undefined;
+}
+
+async function forward(
+  request: Request,
+  path: string,
+  methods: readonly string[],
+  apiOrigin: string,
+  fetcher: typeof fetch,
+): Promise<Response> {
   if (!methods.includes(request.method))
     return Response.json(
       { codigo: 'metodo_no_permitido', mensaje: 'Método no permitido.' },
@@ -85,7 +125,7 @@ export async function proxyAuth(
 
   try {
     return await relay(
-      await fetcher(new URL(`/api/auth/${route}`, apiOrigin).href, {
+      await fetcher(new URL(path, apiOrigin).href, {
         method: request.method,
         headers: forwardedHeaders(request),
         ...(body !== undefined ? { body } : {}),

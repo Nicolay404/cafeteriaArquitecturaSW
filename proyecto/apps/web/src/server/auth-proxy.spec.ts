@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { proxyAuth } from './auth-proxy.ts';
+import { proxyAdmin, proxyAuth } from './auth-proxy.ts';
 
 // Puente web → API de identidad: lista cerrada de rutas, destino fijo y cookies intactas.
 const API = 'http://api.interna:3001';
@@ -137,5 +137,79 @@ describe('proxyAuth', () => {
     const text = await response.text();
     expect(text).toContain('Inténtalo de nuevo');
     expect(text).not.toContain('10.0.0.5');
+  });
+});
+
+describe('rutas de segundo factor, reautenticación e invitación', () => {
+  it.each([
+    [['reautenticar']],
+    [['invitacion', 'aceptar']],
+    [['mfa', 'activar', 'iniciar']],
+    [['mfa', 'activar', 'confirmar']],
+    [['mfa', 'verificar']],
+  ])('reenvía %j a la API', async (segments) => {
+    const calls: Call[] = [];
+    await proxyAuth(post(), segments, API, upstream(new Response('{}'), calls));
+    expect(calls.map((call) => call.url)).toEqual([`${API}/api/auth/${segments.join('/')}`]);
+  });
+
+  it.each([[['mfa']], [['mfa', 'activar']], [['mfa/verificar']], [['invitacion', 'otra']]])(
+    'rechaza %j sin llamar a la API',
+    async (segments) => {
+      const calls: Call[] = [];
+      const response = await proxyAuth(post(), segments, API, upstream(new Response('x'), calls));
+      expect(response.status).toBe(404);
+      expect(calls).toEqual([]);
+    },
+  );
+});
+
+describe('proxyAdmin', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+  it('lista e invita personal', async () => {
+    const calls: Call[] = [];
+    const fetcher = upstream(new Response('{}'), calls);
+    await proxyAdmin(new Request('http://web/x'), ['personal'], API, fetcher);
+    await proxyAdmin(post(), ['personal'], API, upstream(new Response('{}'), calls));
+    expect(calls.map((call) => [call.init.method, call.url])).toEqual([
+      ['GET', `${API}/api/admin/personal`],
+      ['POST', `${API}/api/admin/personal`],
+    ]);
+  });
+
+  it.each(['desactivar', 'reactivar', 'restablecer-mfa'])(
+    'reenvía la acción %s',
+    async (action) => {
+      const calls: Call[] = [];
+      await proxyAdmin(post(), ['personal', id, action], API, upstream(new Response('{}'), calls));
+      expect(calls[0]!.url).toBe(`${API}/api/admin/personal/${id}/${action}`);
+    },
+  );
+
+  it.each([
+    [[]],
+    [['otra']],
+    [['personal', id]],
+    [['personal', id, 'borrar']],
+    [['personal', '..', 'desactivar']],
+    [['personal', `${id}/desactivar`]],
+    [['personal', 'no-es-uuid', 'desactivar']],
+  ])('rechaza %j sin llamar a la API', async (segments) => {
+    const calls: Call[] = [];
+    const response = await proxyAdmin(post(), segments, API, upstream(new Response('x'), calls));
+    expect(response.status).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  it('una acción solo admite POST', async () => {
+    const response = await proxyAdmin(
+      new Request('http://web/x'),
+      ['personal', id, 'desactivar'],
+      API,
+      upstream(new Response('x')),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get('allow')).toBe('POST');
   });
 });
