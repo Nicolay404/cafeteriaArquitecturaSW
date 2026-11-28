@@ -14,7 +14,7 @@ export interface RequestContext {
 /** Error de negocio con el código HTTP y el cuerpo que verá la persona; sin datos sensibles. */
 export class AuthError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 410 | 429 | 503,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 429 | 503,
     readonly codigo: string,
     readonly mensaje: string,
     readonly options: {

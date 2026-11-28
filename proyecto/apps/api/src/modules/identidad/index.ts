@@ -1,6 +1,8 @@
 export { IdentidadModule, buildIdentidadModule } from './identidad.module.js';
 export type { IdentidadDeps } from './auth.controller.js';
 export { LoginService } from './login.service.js';
+export { MfaService } from './mfa.service.js';
+export { StaffService } from './staff.service.js';
 export { RegistrationService } from './registration.service.js';
 export { PasswordPolicy, HibpChecker } from './password-policy.js';
 export { RateLimiter } from './rate-limiter.js';

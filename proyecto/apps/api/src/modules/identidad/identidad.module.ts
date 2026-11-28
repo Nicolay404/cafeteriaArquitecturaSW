@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
-import { AuthController, IDENTIDAD_DEPS } from './auth.controller.js';
+import { AdminController, AuthController, IDENTIDAD_DEPS } from './auth.controller.js';
 import type { IdentidadDeps } from './auth.controller.js';
 import { AccessGuard } from './guards.js';
 import type { SecurityEvents } from './security-events.js';
@@ -16,14 +16,14 @@ export class IdentidadModule {}
  */
 export function buildIdentidadModule(deps: IdentidadDeps & { events: SecurityEvents }) {
   @Module({
-    controllers: [AuthController],
+    controllers: [AuthController, AdminController],
     providers: [
       { provide: IDENTIDAD_DEPS, useValue: deps },
       {
         provide: APP_GUARD,
         inject: [Reflector],
         useFactory: (reflector: Reflector) =>
-          new AccessGuard(reflector, deps.sessions, deps.events),
+          new AccessGuard(reflector, deps.sessions, deps.events, deps.now),
       },
     ],
   })
