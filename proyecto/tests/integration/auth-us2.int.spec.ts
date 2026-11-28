@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { generateSync } from 'otplib';
 import { createClient } from 'redis';
@@ -265,6 +267,34 @@ describe('T026 — US2 por HTTP con servicios reales', () => {
       await expect(
         seedAdmin(deps, { nombre: 'A', correo: 'sin-arroba', contrasena: ADMIN_PASSWORD }),
       ).rejects.toThrow(/correo/);
+    });
+
+    // Como lo ejecuta una persona: el proceso de tsx no compila decoradores, así que el script no
+    // puede arrastrar controladores por sus importaciones.
+    test('el comando arranca como proceso y crea la cuenta', () => {
+      const result = spawnSync(
+        process.execPath,
+        [
+          'node_modules/tsx/dist/cli.mjs',
+          'scripts/identity/seed-admin.ts',
+          '--env-file',
+          '.env.example',
+        ],
+        {
+          cwd: fileURLToPath(new URL('../../', import.meta.url)),
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            ...example,
+            DATABASE_URL: databaseUrl,
+            SEED_ADMIN_NAME: 'Admin por comando',
+            SEED_ADMIN_EMAIL: email('comando'),
+            SEED_ADMIN_PASSWORD: ADMIN_PASSWORD,
+          },
+        },
+      );
+      expect(`${result.stderr}${result.stdout}`).toContain('Administrador creado');
+      expect(result.status).toBe(0);
     });
 
     test.each(['staging', 'production'])('el comando se niega con APP_ENV=%s', async (appEnv) => {

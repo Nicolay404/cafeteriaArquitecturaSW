@@ -5,8 +5,11 @@ import type { Environment } from '../../packages/config/src/env.js';
 import type { TransactionalDb } from '../../packages/contracts/src/db.js';
 import { PgDatabase } from '../../apps/api/src/composition/pg-database.js';
 import { readApiConfig } from '../../apps/api/src/platform/config.js';
-import { PersonasRepository, PiiCipher } from '../../apps/api/src/modules/clientes/index.js';
-import { PasswordPolicy } from '../../apps/api/src/modules/identidad/index.js';
+// Rutas directas y no los índices de módulo: estos exportan también los controladores, y tsx no
+// compila sus decoradores al ejecutar un script.
+import { PersonasRepository } from '../../apps/api/src/modules/clientes/personas.repository.js';
+import { PiiCipher } from '../../apps/api/src/modules/clientes/pii-cipher.js';
+import { PasswordPolicy } from '../../apps/api/src/modules/identidad/password-policy.js';
 import { hashPassword } from '../../apps/api/src/modules/identidad/auth-support.js';
 import { isMain, requireLocal, safeError } from '../local-environment.js';
 
