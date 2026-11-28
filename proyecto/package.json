@@ -56,6 +56,7 @@
     "candidate:package": "tsx scripts/ci/package-candidate.ts",
     "release": "tsx scripts/deploy/release-local.ts release",
     "release:approve": "tsx scripts/deploy/release-local.ts approve",
-    "telemetry:run": "tsx scripts/telemetry/run.ts"
+    "telemetry:run": "tsx scripts/telemetry/run.ts",
+    "observability:setup": "tsx scripts/telemetry/grafana-setup.ts"
   }
 }
