@@ -104,6 +104,9 @@ describe('T072 — pasada de telemetría', () => {
     const ok = await run(['--synthetic'], env());
     expect(ok.code).toBe(0);
     expect(ok.lines.join('\n')).toMatch(/fuente github: \d+ eventos nuevos/);
+    // El ensayo no mueve el cursor de las fuentes reales: los despliegues se seguirán recogiendo.
+    const cursors = await pool.query<{ source: string }>('SELECT source FROM telemetry.cursor');
+    expect(cursors.rows.map((row) => row.source)).toEqual(['deploy']);
     const refused = await run(['--synthetic'], { ...env(), APP_ENV: 'production' });
     expect(refused.code).toBe(1);
     expect(refused.lines[0]).toMatch(/solo se admiten en un entorno local/);

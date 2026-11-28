@@ -119,6 +119,7 @@ export function syntheticSource(
 ): TelemetrySource {
   return {
     source,
+    usaCursor: false,
     collect: async () => syntheticEvents(now()).filter((event) => event.source === source),
   };
 }
