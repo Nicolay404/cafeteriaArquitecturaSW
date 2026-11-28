@@ -63,13 +63,27 @@ export const restablecerRequest = z.object({ token, contrasena: contrasenaNueva 
 export const codigoMfa = z
   .string()
   .regex(/^\d{6}$/, { error: 'Escribe los 6 dígitos del código.' });
-export const codigoRecuperacion = z
-  .string()
-  .regex(/^[a-z0-9]{5}-[a-z0-9]{5}$/, { error: 'Escribe el código con el formato xxxxx-xxxxx.' });
+// Se acepta con o sin guion y en mayúsculas o minúsculas: el servidor lo normaliza antes de comparar.
+export const codigoRecuperacion = z.string().regex(/^[A-Za-z0-9]{5}[\s-]?[A-Za-z0-9]{5}$/, {
+  error: 'Escribe el código de recuperación completo, con el formato xxxxx-xxxxx.',
+});
 export const mfaVerificarRequest = z.union([
   z.object({ codigo: codigoMfa }),
   z.object({ codigoRecuperacion }),
 ]);
+
+export const mfaConfirmarRequest = z.object({ codigo: codigoMfa });
+
+/** Confirmar la contraseña antes de una acción sensible (cambiar correo o contraseña, borrar la cuenta…). */
+export const reautenticarRequest = z.object({
+  contrasena: z
+    .string()
+    .min(1, { error: 'Escribe tu contraseña.' })
+    .max(PASSWORD_MAX * 4),
+});
+
+/** La persona invitada elige su contraseña con el enlace de un solo uso. */
+export const invitacionAceptarRequest = z.object({ token, contrasena: contrasenaNueva });
 
 export const ROLES = ['cliente', 'personal', 'admin'] as const;
 export type Rol = (typeof ROLES)[number];
@@ -100,6 +114,15 @@ export function camposDeError(error: z.ZodError): ErrorDeApi {
     })),
   };
 }
+
+export const personalItem = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+  correo: z.string(),
+  estado: z.enum(['pendiente', 'activa', 'desactivada']),
+  mfaConfigurado: z.boolean(),
+});
+export type PersonalItem = z.infer<typeof personalItem>;
 
 export type RegistroRequest = z.infer<typeof registroRequest>;
 export type AccesoRequest = z.infer<typeof accesoRequest>;
