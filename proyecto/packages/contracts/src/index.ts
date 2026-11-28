@@ -14,3 +14,4 @@ export {
   transition,
 } from './deployment.js';
 export type { Deployment, DeploymentState, TransitionOptions } from './deployment.js';
+export * from './telemetry.js';
