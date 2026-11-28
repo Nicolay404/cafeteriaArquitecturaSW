@@ -1,0 +1,4 @@
+# Prometheus del ensayo local: solo recibe por remote write del colector; no raspa nada.
+global:
+  scrape_interval: 1m
+  evaluation_interval: 1m

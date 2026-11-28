@@ -1,0 +1,155 @@
+{
+  "uid": "cafeteria-flujo",
+  "title": "Flujo de revisión",
+  "tags": ["cafeteria", "entrega"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Apertura → fusión",
+      "description": "Media de la ventana.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_apertura_a_fusion{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Hasta la primera revisión",
+      "description": "Media de la ventana.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_primera_revision{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "Lo que no se recoge",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "El **tamaño** y la **antigüedad** de cada PR todavía no se recogen: no se muestran cifras que no existen."
+      }
+    },
+    {
+      "id": 14,
+      "type": "logs",
+      "title": "Actividad de propuestas y revisiones",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-equipo"
+          },
+          "expr": "{service_name=\"cafeteria-delivery\"} | cafeteria_type=~\"pr_abierto|pr_fusionado|revision\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

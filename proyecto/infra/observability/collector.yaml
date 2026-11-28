@@ -1,0 +1,56 @@
+# Colector OpenTelemetry del ensayo LOCAL (T072). Recibe OTLP/HTTP del exportador y separa:
+#   - registros de EQUIPO (sin identificadores de persona) → Loki, inquilino «equipo»;
+#   - registros INDIVIDUALES → Loki, inquilino «individual», que solo lee la organización restringida;
+#   - medidores de equipo → Prometheus.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # El filtro DESCARTA lo que cumple la condición: cada canal tira lo que no es suyo. Sin el atributo
+  # de visibilidad el registro se descarta en los dos (falla cerrado).
+  filter/solo_equipo:
+    error_mode: propagate
+    logs:
+      resource:
+        - 'attributes["cafeteria.visibility"] != "equipo"'
+  filter/solo_individual:
+    error_mode: propagate
+    logs:
+      resource:
+        - 'attributes["cafeteria.visibility"] != "individual"'
+  batch:
+    timeout: 1s
+
+exporters:
+  otlp_http/loki_equipo:
+    endpoint: http://loki:3100/otlp
+    headers:
+      X-Scope-OrgID: equipo
+  otlp_http/loki_individual:
+    endpoint: http://loki:3100/otlp
+    headers:
+      X-Scope-OrgID: individual
+  prometheusremotewrite:
+    endpoint: http://prometheus:9090/api/v1/write
+    add_metric_suffixes: false
+
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    logs/equipo:
+      receivers: [otlp]
+      processors: [filter/solo_equipo, batch]
+      exporters: [otlp_http/loki_equipo]
+    logs/individual:
+      receivers: [otlp]
+      processors: [filter/solo_individual, batch]
+      exporters: [otlp_http/loki_individual]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheusremotewrite]
