@@ -158,6 +158,18 @@ describe('T069/T070 — telemetría durable', () => {
     await expect(repository.purge(0)).rejects.toThrow(/retención/);
   });
 
+  test('eliminar a una persona quita su identificador y conserva los hechos', async () => {
+    await repository.saveBatch([
+      event('a', { payload: { actorId: 7, numero: 1 } }),
+      event('b', { payload: { actorId: 7 } }),
+      event('c', { payload: { actorId: 8 } }),
+    ]);
+    expect(await repository.eraseActor(7)).toBe(2);
+    const events = await repository.since('2026-11-01T00:00:00Z');
+    expect(events.map((item) => item.payload)).toEqual([{ numero: 1 }, {}, { actorId: 8 }]);
+    expect(await repository.eraseActor(7)).toBe(0);
+  });
+
   test('since devuelve los eventos en orden y sin datos de la cola', async () => {
     await repository.saveBatch([
       event('b', { occurredAt: '2026-11-28T11:00:00Z', deploymentId: 'dep-1' }),
