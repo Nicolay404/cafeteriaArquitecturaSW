@@ -1,0 +1,64 @@
+name: Carga
+
+# T049 / FR-018. Prueba de carga nocturna de las rutas existentes contra un staging efímero del
+# runner. Nunca contra producción (tests/load/guard.js). Antes de una festividad se lanza a mano con
+# «Run workflow», subiendo usuarios y duración. Un runner compartido no mide capacidad real: sirve
+# para detectar regresiones, no para certificar las metas de carga.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+    inputs:
+      usuarios:
+        description: Usuarios virtuales en el pico
+        default: '20'
+      duracion:
+        description: Tiempo sostenido en el pico (p. ej. 1m)
+        default: '1m'
+
+concurrency:
+  group: load
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  carga:
+    name: k6 contra staging efímero
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: proyecto
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: proyecto/.node-version
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm staging
+      - name: Prueba de carga
+        env:
+          VUS: ${{ inputs.usuarios || '20' }}
+          DURATION: ${{ inputs.duracion || '1m' }}
+        run: |
+          mkdir -p load-report && chmod 777 load-report
+          docker run --rm --network cafeteria-staging_default \
+            -v "$PWD/tests/load:/load:ro" -v "$PWD/load-report:/report" \
+            grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e \
+            run -e TARGET_ENV=staging -e WEB_URL=http://web:3000 -e API_URL=http://api:3001 \
+            -e VUS="$VUS" -e DURATION="$DURATION" \
+            --summary-export /report/resumen.json /load/platform.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: carga
+          path: proyecto/load-report/
+          if-no-files-found: warn
+          retention-days: 30
