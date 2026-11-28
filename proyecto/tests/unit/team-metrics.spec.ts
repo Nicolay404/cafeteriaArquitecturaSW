@@ -122,6 +122,19 @@ describe('salud del pipeline y flujo', () => {
     expect(value(metrics, 'fallos_intermitentes')).toEqual([0, 1]);
   });
 
+  it('mide hasta la primera revisión de cada propuesta e ignora las que no tienen', () => {
+    const metrics = pipelineMetrics(
+      [
+        event('pr_abierto', at(14, 8), { numero: 1 }),
+        event('revision', at(14, 12), { numero: 1 }),
+        event('revision', at(14, 10), { numero: 1 }),
+        event('pr_abierto', at(15, 8), { numero: 2 }),
+      ],
+      window,
+    );
+    expect(value(metrics, 'primera_revision')).toEqual([2, 1]);
+  });
+
   it('sin ejecuciones todo es «sin datos»', () => {
     expect(pipelineMetrics([], window).every((m) => m.valor === null)).toBe(true);
   });

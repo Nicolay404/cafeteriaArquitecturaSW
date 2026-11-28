@@ -138,6 +138,16 @@ export function pipelineMetrics(events: readonly EventoEntrega[], window: Window
     .filter((value): value is number => value !== undefined)
     .map((value) => value / HOUR_MS);
 
+  // Primera revisión: del momento en que se abre la propuesta a la primera revisión recibida.
+  const firstReview: number[] = [];
+  for (const opened of scoped.filter((e) => e.tipo === 'pr_abierto')) {
+    const reviews = events
+      .filter((e) => e.tipo === 'revision' && e.payload['numero'] === opened.payload['numero'])
+      .map((e) => millis(e.occurredAt) - millis(opened.occurredAt))
+      .filter((elapsed) => elapsed >= 0);
+    if (reviews.length > 0) firstReview.push(Math.min(...reviews) / HOUR_MS);
+  }
+
   const base = { entorno: 'ci' as const, fuente: 'actions' as const };
   return [
     metric(window, {
@@ -171,6 +181,14 @@ export function pipelineMetrics(events: readonly EventoEntrega[], window: Window
       unidad: 'horas',
       valor: mean(openToMerge),
       muestras: openToMerge.length,
+    }),
+    metric(window, {
+      ...base,
+      fuente: 'github',
+      nombre: 'primera_revision',
+      unidad: 'horas',
+      valor: mean(firstReview),
+      muestras: firstReview.length,
     }),
   ];
 }
