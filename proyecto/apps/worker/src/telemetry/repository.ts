@@ -185,6 +185,19 @@ export class TelemetryRepository {
   }
 
   /**
+   * Derecho de eliminación de un miembro del equipo: quita su identificador de todos los eventos
+   * guardados (el hecho se conserva, sin persona). En Loki se pide además el borrado del inquilino
+   * individual (ver decisions/metrics-privacy.md).
+   */
+  async eraseActor(actorId: number): Promise<number> {
+    const { rowCount } = await this.db.query(
+      "UPDATE telemetry.event SET payload = payload - 'actorId' WHERE payload->>'actorId' = $1",
+      [String(actorId)],
+    );
+    return rowCount ?? 0;
+  }
+
+  /**
    * Retención del detalle (propuesta de 90 días, pendiente de aprobación): borra solo eventos YA
    * entregados y más antiguos que el plazo. Lo no entregado nunca se borra por antigüedad.
    */
