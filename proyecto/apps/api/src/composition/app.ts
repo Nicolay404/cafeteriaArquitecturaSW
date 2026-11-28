@@ -2,9 +2,17 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
-import { PersonasRepository, PiiCipher } from '../modules/clientes/index.js';
+import {
+  PersonasRepository,
+  PiiCipher,
+  ProfileService,
+  SinPedidos,
+  buildClientesModule,
+} from '../modules/clientes/index.js';
+import type { PedidosPorCliente } from '../modules/clientes/index.js';
 import {
   BackgroundMail,
+  CustomerAccountService,
   HibpChecker,
   LoginService,
   MfaService,
@@ -33,6 +41,8 @@ export interface AppConfig extends PlatformConfig {
   piiIndexKey: string;
   sessionSecret: string;
   hibpEnabled: boolean;
+  /** Pedidos del cliente; sin el módulo Pedidos (Spec #6) no hay ninguno. */
+  pedidos?: PedidosPorCliente;
   /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
   clock?: () => number;
 }
@@ -84,6 +94,13 @@ export async function createApp(config: AppConfig) {
     cookieSecure: config.appEnv !== 'local',
   });
 
+  const cuentas = new CustomerAccountService({ ...shared, sessions });
+  const clientes = buildClientesModule({
+    cuentas,
+    profile: new ProfileService({ personas, pedidos: config.pedidos ?? new SinPedidos() }),
+    isEnabled: () => flags.isEnabled('identidad-habilitada'),
+  });
+
   // Al cerrar la aplicación (app.close o una señal) se liberan las conexiones propias.
   const cleanup = {
     async onModuleDestroy() {
@@ -94,7 +111,7 @@ export async function createApp(config: AppConfig) {
   };
 
   @Module({
-    imports: [buildPlatformModule(config), identidad],
+    imports: [buildPlatformModule(config), identidad, clientes],
     providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
   })
   class AppModule {}

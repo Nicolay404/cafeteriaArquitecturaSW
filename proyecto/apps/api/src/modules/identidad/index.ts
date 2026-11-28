@@ -10,3 +10,7 @@ export { SecurityEvents } from './security-events.js';
 export { SessionStore } from './sessions.js';
 export { BackgroundMail } from './auth-support.js';
 export { Access } from './guards.js';
+export type { GuardedRequest } from './guards.js';
+export { AuthError } from './auth-support.js';
+export { AuthErrorFilter, parse, requestContext } from './auth.controller.js';
+export { CustomerAccountService } from './customer-account.service.js';
