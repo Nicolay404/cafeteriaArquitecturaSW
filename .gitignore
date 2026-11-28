@@ -40,3 +40,5 @@ proyecto/candidates/
 proyecto/.release/
 # Contraseñas del Grafana local de ensayo
 proyecto/infra/observability/observability.env
+# Informes de las pruebas de carga locales
+proyecto/load-report/
