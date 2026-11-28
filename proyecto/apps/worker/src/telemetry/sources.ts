@@ -24,6 +24,8 @@ export interface SourceOptions {
 
 export interface TelemetrySource {
   source: Source;
+  /** `false` en fuentes de ensayo: no deben mover el cursor de la fuente real. */
+  usaCursor?: boolean;
   /** Eventos ocurridos o actualizados desde `since` (ya con el solapamiento aplicado). */
   collect(since: Date): Promise<EventoEntrega[]>;
 }
@@ -366,11 +368,16 @@ export async function collectAll(
     try {
       const since = sinceFor(await repository.cursor(source.source), now);
       const events = await source.collect(since);
-      const { inserted } = await repository.saveBatch(events, {
-        source: source.source,
-        lastCursor: events.at(-1)?.externalId ?? 'vacio',
-        watermark: now.toISOString(),
-      });
+      const { inserted } = await repository.saveBatch(
+        events,
+        source.usaCursor === false
+          ? undefined
+          : {
+              source: source.source,
+              lastCursor: events.at(-1)?.externalId ?? 'vacio',
+              watermark: now.toISOString(),
+            },
+      );
       results.push({ source: source.source, nuevos: inserted });
     } catch (error) {
       results.push({
