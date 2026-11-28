@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEventHandler, ReactNode } from 'react';
 
-// Componentes base de formulario (Spec #2, T010). Accesibilidad AAA por construcción: etiqueta
-// visible siempre, ayuda y error ligados con aria-describedby, resumen de errores que recibe el
-// foco, objetivos de 48 px y estados que no dependen solo del color. Los textos los pone quien
-// llama; aquí no hay copy de negocio.
+// Componentes base de formulario y marcos (Spec #2, T010 / T029). Accesibilidad AAA por
+// construcción: etiqueta visible siempre, ayuda y error ligados con aria-describedby, resumen de
+// errores que recibe el foco, objetivos >= 48 px y estados que no dependen solo del color.
 
 export interface FieldProps {
   id: string;
@@ -15,6 +14,10 @@ export interface FieldProps {
   type?: 'text' | 'email' | 'password' | 'tel' | 'search';
   autoComplete?: string;
   inputMode?: 'text' | 'email' | 'numeric' | 'tel';
+  autoCorrect?: 'on' | 'off';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  spellCheck?: boolean;
+  mono?: boolean;
   hint?: string;
   error?: string | undefined;
   required?: boolean;
@@ -30,6 +33,10 @@ export function Field({
   type = 'text',
   autoComplete,
   inputMode,
+  autoCorrect,
+  autoCapitalize,
+  spellCheck,
+  mono = false,
   hint,
   error,
   required,
@@ -42,7 +49,7 @@ export function Field({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="campo">
+    <div className={mono ? 'campo campo-codigo' : 'campo'}>
       <label htmlFor={id}>
         {label}
         {required ? <span className="campo-obligatorio"> (obligatorio)</span> : null}
@@ -54,6 +61,9 @@ export function Field({
           type={type}
           autoComplete={autoComplete}
           inputMode={inputMode}
+          autoCorrect={autoCorrect}
+          autoCapitalize={autoCapitalize}
+          spellCheck={spellCheck}
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
@@ -196,24 +206,22 @@ export function Button({
   variant = 'primary',
   type = 'button',
   busy = false,
+  busyLabel = 'Enviando…',
   block = false,
   onClick,
 }: Readonly<{
   children: ReactNode;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   type?: 'button' | 'submit';
   /** Enviando: se anuncia y no admite un segundo envío. */
   busy?: boolean;
+  busyLabel?: string;
   block?: boolean;
   onClick?: () => void;
 }>) {
-  const className = [
-    'boton',
-    variant === 'secondary' ? 'boton-secundario' : '',
-    block ? 'boton-bloque' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const variantClass =
+    variant === 'secondary' ? 'boton-secundario' : variant === 'danger' ? 'boton-peligro' : '';
+  const className = ['boton', variantClass, block ? 'boton-bloque' : ''].filter(Boolean).join(' ');
   return (
     <button
       type={type}
@@ -222,19 +230,26 @@ export function Button({
       disabled={busy}
       {...(onClick ? { onClick } : {})}
     >
-      {busy ? 'Enviando…' : children}
+      {busy ? busyLabel : children}
     </button>
   );
 }
 
-/** Confirmación o fallo general. Nunca desaparece sola: sin límites de tiempo (WCAG 2.2.3). */
+/** Confirmación, aviso o fallo general. Nunca desaparece sola: sin límites de tiempo (WCAG 2.2.3). */
 export function StatusMessage({
   kind,
   children,
-}: Readonly<{ kind: 'ok' | 'error'; children: ReactNode }>) {
+}: Readonly<{ kind: 'ok' | 'error' | 'warning'; children: ReactNode }>) {
   if (kind === 'error')
     return (
       <div className="estado estado-error" role="alert">
+        <span aria-hidden="true">⚠ </span>
+        {children}
+      </div>
+    );
+  if (kind === 'warning')
+    return (
+      <div className="estado estado-aviso" role="note">
         <span aria-hidden="true">⚠ </span>
         {children}
       </div>
@@ -248,23 +263,149 @@ export function StatusMessage({
   );
 }
 
-/** Marco de una pantalla de cuenta: un h1, una frase que dice qué pasa y el contenido. */
+/** Insignia de estado con texto claro (nunca depende solo del color). */
+export function Badge({
+  tone = 'neutral',
+  children,
+}: Readonly<{
+  tone?: 'ok' | 'warning' | 'error' | 'neutral';
+  children: ReactNode;
+}>) {
+  const toneClass =
+    tone === 'ok'
+      ? 'insignia-exito'
+      : tone === 'warning'
+        ? 'insignia-aviso'
+        : tone === 'error'
+          ? 'insignia-error'
+          : '';
+  return <span className={['insignia', toneClass].filter(Boolean).join(' ')}>{children}</span>;
+}
+
+export interface NavItem {
+  href: string;
+  label: string;
+  current?: boolean;
+}
+
+/**
+ * Marco de una pantalla de cuenta, MFA o administración: cabecera espresso con marca provisional,
+ * un único h1, frase introductoria y tarjeta limpia.
+ */
 export function AccountShell({
   title,
   intro,
+  size = 'narrow',
+  nav,
+  headerAction,
   children,
 }: Readonly<{
   title: string;
   intro?: string;
+  size?: 'narrow' | 'medium' | 'wide';
+  nav?: readonly NavItem[];
+  headerAction?: ReactNode;
   children: ReactNode;
 }>) {
+  const frameClass =
+    size === 'wide'
+      ? 'cuenta-marco cuenta-marco-ancho'
+      : size === 'medium'
+        ? 'cuenta-marco cuenta-marco-medio'
+        : 'cuenta-marco';
   return (
     <div className="cuenta">
-      <div className="cuenta-marco">
-        <h1>{title}</h1>
-        {intro ? <p className="cuenta-intro">{intro}</p> : null}
-        {children}
+      <div className="cuenta-cabecera">
+        <div className="cuenta-cabecera-interior">
+          <a className="cuenta-marca" href="/">
+            Cafetería
+          </a>
+          {nav && nav.length > 0 ? (
+            <nav className="cuenta-nav" aria-label="Navegación de cuenta">
+              {nav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={item.current ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+      </div>
+      <div className="cuenta-cuerpo">
+        <div className={frameClass}>
+          {headerAction ? (
+            <div className="cuenta-encabezado">
+              <div className="cuenta-encabezado-texto">
+                <h1>{title}</h1>
+                {intro ? <p className="cuenta-intro">{intro}</p> : null}
+              </div>
+              <div>{headerAction}</div>
+            </div>
+          ) : (
+            <>
+              <h1>{title}</h1>
+              {intro ? <p className="cuenta-intro">{intro}</p> : null}
+            </>
+          )}
+          {children}
+        </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Diálogo modal nativo (<dialog>). Usa showModal() para gestión nativa de foco, Esc y capa
+ * superior; sin role="dialog" ni aria-modal redundantes.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  titleId,
+  intro,
+  onClose,
+  children,
+}: Readonly<{
+  open: boolean;
+  title: string;
+  titleId: string;
+  intro?: string | undefined;
+  onClose: () => void;
+  children: ReactNode;
+}>) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open) {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+    } else if (dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialogo"
+      aria-labelledby={titleId}
+      onClose={() => {
+        if (ref.current) ref.current.returnValue = '';
+        onClose();
+      }}
+    >
+      <h2 id={titleId}>{title}</h2>
+      {intro ? <p className="dialogo-intro">{intro}</p> : null}
+      {children}
+    </dialog>
   );
 }
