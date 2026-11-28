@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.2.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.1.0...v0.2.0) (2026-11-28)
+
+
+### Features
+
+* **contratos:** definir los contratos de telemetría de la entrega sin datos personales de más ([b67e71b](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b67e71b8cdd10f826ac7daba29bc957819d9b088))
+* **metricas:** calcular las métricas del equipo sin ceros inventados ni ranking ([af27385](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/af273859956b43c644fa001cd589e3bc80808692))
+* **metricas:** ejecutar una pasada de telemetría local con datos de despliegue o sintéticos ([a6eb407](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/a6eb40737ec39568af10cbc587644bcd534a6660))
+* **metricas:** eliminar el identificador de una persona conservando los hechos ([d8315de](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d8315de323f35c0da939117c7516925ee2fd3286))
+* **metricas:** exportar por OTLP con reintentos y el detalle individual separado ([bd5a1fe](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/bd5a1fe88e1ecd9f6edda4293f184de01563df1f))
+* **metricas:** guardar eventos y cursores de entrega de forma durable y sin duplicados ([ddf4b25](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/ddf4b258e2474194b64944ae925f05271b60f71b))
+* **metricas:** medir la primera revisión y publicar el número de muestras de cada medidor ([e15d3e5](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/e15d3e5cd9f4220f84353ef2943c6386be1bdc35))
+* **metricas:** recoger GitHub, Actions, Sonar y despliegues sin datos personales por defecto ([7c37372](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/7c373727cfa5a7e6a0e6da97b8b0fa31eb6fc8a9))
+* **observabilidad:** montar Grafana local con colector, Loki, Prometheus, paneles y alertas ([dcdfde9](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/dcdfde9b9c5a56f3f26b6672e1b8d90bf6d325ff))
+* **observabilidad:** restringir el aporte individual a su organización y verificar el acceso ([d91f413](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d91f4132f7ac730cb0aa4eb4da6f8893e9627986))
+* **release:** automatizar el staging local con smoke por versión ([338c424](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/338c424a57184e350f3b92010ebfe8f89aad065d))
+
+
+### Bug Fixes
+
+* **calidad:** probar el verificador de Grafana y ordenar las reglas con comparador ([598d21f](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/598d21fb78d1b079d49d8cda189c86574e4efdce))
+* **ci:** validar los mensajes con la versión de pnpm del proyecto ([935fa22](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/935fa2236659e155d10b19aba86c814fe6e9b918))
+* **infra:** permitir mover el puerto de la consola de RabbitMQ ([17fd7ee](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/17fd7ee0df4aa68801087c8c022869c6bcc40f63))
+* **metricas:** que los datos de ensayo no muevan el cursor de las fuentes reales ([f83e0de](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/f83e0de7810ddb2669dd684e552ac69dd5529dba))
+* **release:** usar un alcance permitido en el commit de versión ([e51376f](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/e51376ffc23d5d6de878f51165f232f56447a149))
+* **seguridad:** fijar la dirección del Grafana local al enviar la contraseña de administrador ([c4d9aa2](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/c4d9aa2c3986fbfb04069025a2fb821d20b4146b))
+
 ## 0.1.0 (2026-11-18)
 
 
