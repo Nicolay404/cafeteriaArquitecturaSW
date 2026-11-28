@@ -94,7 +94,27 @@ export const sesionResponse = z.object({
   rol: z.enum(ROLES),
   nombre: z.string(),
   mfaVerificado: z.boolean(),
+  mfaConfigurado: z.boolean(),
+  /** Se envía en la cabecera `x-csrf-token` de cada petición que cambia algo con sesión. */
+  csrf: z.string(),
 });
+
+/** Respuesta de `POST acceso`: con `requiereMfa` falta configurar o verificar el segundo factor. */
+export const accesoResponse = z.object({
+  requiereMfa: z.boolean(),
+  mfaConfigurado: z.boolean(),
+  rol: z.enum(ROLES),
+  csrf: z.string(),
+});
+export type AccesoResponse = z.infer<typeof accesoResponse>;
+
+/** `POST mfa/activar/iniciar`: el secreto en texto y el URI `otpauth://` para el código QR. */
+export const mfaIniciarResponse = z.object({ secreto: z.string(), uri: z.string() });
+export type MfaIniciarResponse = z.infer<typeof mfaIniciarResponse>;
+
+/** `POST mfa/activar/confirmar`: los códigos se entregan esta única vez. */
+export const mfaConfirmarResponse = z.object({ codigosRecuperacion: z.array(z.string()) });
+export type MfaConfirmarResponse = z.infer<typeof mfaConfirmarResponse>;
 
 /** Forma única de los errores de la API: `mensaje` dice cómo corregir. */
 export interface ErrorDeApi {
@@ -123,6 +143,10 @@ export const personalItem = z.object({
   mfaConfigurado: z.boolean(),
 });
 export type PersonalItem = z.infer<typeof personalItem>;
+
+/** `GET personal` y `POST personal` (ambas en `/api/admin`). */
+export const personalListResponse = z.object({ personal: z.array(personalItem) });
+export const personalCreadoResponse = z.object({ id: z.uuid() });
 
 export type RegistroRequest = z.infer<typeof registroRequest>;
 export type AccesoRequest = z.infer<typeof accesoRequest>;
