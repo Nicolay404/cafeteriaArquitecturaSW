@@ -49,5 +49,20 @@ export const eliminacionRequest = z.object({
 
 export const EXPORT_FORMAT = 'cafeteria-export/1' as const;
 
+/** `GET /clientes/yo`. */
+export const perfilResponse = z.object({
+  nombre: z.string(),
+  correo: z.string(),
+  telefono: z.string().nullable(),
+  preferencias: z.record(z.string(), z.string()),
+  /** Hay un cambio de correo esperando confirmación. */
+  correoPendiente: z.string().nullable(),
+});
+export type PerfilResponse = z.infer<typeof perfilResponse>;
+
+/** `GET /clientes/yo/pedidos`: del más reciente al más antiguo. */
+export const pedidosResponse = z.object({ pedidos: z.array(pedidoResumen) });
+export type PedidosResponse = z.infer<typeof pedidosResponse>;
+
 export type PerfilPatch = z.infer<typeof perfilPatch>;
 export type PedidoResumen = z.infer<typeof pedidoResumen>;
