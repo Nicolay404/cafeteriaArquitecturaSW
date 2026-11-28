@@ -1,5 +1,13 @@
-export { ClientesModule } from './clientes.module.js';
+export { ClientesModule, buildClientesModule } from './clientes.module.js';
+export type { ClientesDeps } from './clientes.deps.js';
 export { PersonasRepository, POLITICA_VERSION } from './personas.repository.js';
+export type { Perfil } from './personas.repository.js';
 export { PiiCipher } from './pii-cipher.js';
 export type { PiiCipherConfig } from './pii-cipher.js';
-export type { ContactoDeCuenta, PedidosPorCliente } from './ports.js';
+export { ProfileService, SinPedidos } from './profile.service.js';
+export type {
+  ContactoDeCuenta,
+  ContextoDePeticion,
+  CuentaDeCliente,
+  PedidosPorCliente,
+} from './ports.js';

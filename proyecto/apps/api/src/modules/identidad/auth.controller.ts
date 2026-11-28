@@ -79,14 +79,14 @@ export class AuthErrorFilter implements ExceptionFilter {
   }
 }
 
-function parse<T>(schema: ZodType<T>, body: unknown): T {
+export function parse<T>(schema: ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
   if (result.success) return result.data;
   const { mensaje, campos } = camposDeError(result.error);
   throw new AuthError(400, 'datos_invalidos', mensaje, { ...(campos ? { campos } : {}) });
 }
 
-const context = (request: Request): RequestContext => ({
+export const requestContext = (request: Request): RequestContext => ({
   ip: request.ip,
   agente:
     typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
@@ -117,7 +117,7 @@ export class AuthController {
   async registro(@Body() body: unknown, @Req() request: Request) {
     await this.enabled();
     const data = parse(registroRequest, body);
-    await this.deps.registration.register(data, context(request));
+    await this.deps.registration.register(data, requestContext(request));
     return { mensaje: 'Si el correo es válido, te enviamos un mensaje para confirmar tu cuenta.' };
   }
 
@@ -134,7 +134,7 @@ export class AuthController {
     await this.enabled();
     await this.deps.registration.resendConfirmation(
       parse(correoRequest, body).correo,
-      context(request),
+      requestContext(request),
     );
     return { mensaje: 'Si la cuenta existe y falta confirmarla, te enviamos un nuevo enlace.' };
   }
@@ -147,7 +147,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     await this.enabled();
-    const result = await this.deps.login.login(parse(accesoRequest, body), context(request));
+    const result = await this.deps.login.login(parse(accesoRequest, body), requestContext(request));
     response.setHeader('Set-Cookie', this.cookie(result.token));
     response.setHeader('Cache-Control', 'no-store');
     return {
@@ -171,7 +171,10 @@ export class AuthController {
   @HttpCode(202)
   async recuperar(@Body() body: unknown, @Req() request: Request) {
     await this.enabled();
-    await this.deps.login.requestRecovery(parse(correoRequest, body).correo, context(request));
+    await this.deps.login.requestRecovery(
+      parse(correoRequest, body).correo,
+      requestContext(request),
+    );
     return {
       mensaje: 'Si la cuenta existe, te enviamos un enlace para elegir una contraseña nueva.',
     };
@@ -181,7 +184,7 @@ export class AuthController {
   @HttpCode(204)
   async restablecer(@Body() body: unknown, @Req() request: Request) {
     await this.enabled();
-    await this.deps.login.resetPassword(parse(restablecerRequest, body), context(request));
+    await this.deps.login.resetPassword(parse(restablecerRequest, body), requestContext(request));
   }
 
   @Get('sesion')
@@ -209,7 +212,7 @@ export class AuthController {
       request.sesion!.cuentaId,
       request.sesionToken!,
       parse(reautenticarRequest, body).contrasena,
-      context(request),
+      requestContext(request),
     );
   }
 
@@ -246,7 +249,7 @@ export class AuthController {
       request.sesion!.cuentaId,
       request.sesionToken!,
       parse(mfaConfirmarRequest, body).codigo,
-      context(request),
+      requestContext(request),
     );
   }
 
@@ -260,7 +263,7 @@ export class AuthController {
       request.sesion!.cuentaId,
       request.sesionToken!,
       parse(mfaVerificarRequest, body),
-      context(request),
+      requestContext(request),
     );
   }
 }
@@ -297,7 +300,7 @@ export class AdminController {
     return this.deps.staff.invite(
       parse(personalRequest, body),
       request.sesion!.cuentaId,
-      context(request),
+      requestContext(request),
     );
   }
 
@@ -306,7 +309,11 @@ export class AdminController {
   @Access({ roles: ['admin'] })
   async desactivar(@Param('id') id: string, @Req() request: Request) {
     await this.enabled();
-    await this.deps.staff.deactivate(request.sesion!.cuentaId, parseId(id), context(request));
+    await this.deps.staff.deactivate(
+      request.sesion!.cuentaId,
+      parseId(id),
+      requestContext(request),
+    );
   }
 
   @Post(':id/reactivar')
@@ -314,7 +321,11 @@ export class AdminController {
   @Access({ roles: ['admin'] })
   async reactivar(@Param('id') id: string, @Req() request: Request) {
     await this.enabled();
-    await this.deps.staff.reactivate(request.sesion!.cuentaId, parseId(id), context(request));
+    await this.deps.staff.reactivate(
+      request.sesion!.cuentaId,
+      parseId(id),
+      requestContext(request),
+    );
   }
 
   /** Restablecer el segundo factor de otra persona: exige haber confirmado la contraseña hace poco. */
@@ -323,6 +334,6 @@ export class AdminController {
   @Access({ roles: ['admin'], reauthSeconds: 300 })
   async restablecerMfa(@Param('id') id: string, @Req() request: Request) {
     await this.enabled();
-    await this.deps.mfa.reset(request.sesion!.cuentaId, parseId(id), context(request));
+    await this.deps.mfa.reset(request.sesion!.cuentaId, parseId(id), requestContext(request));
   }
 }
