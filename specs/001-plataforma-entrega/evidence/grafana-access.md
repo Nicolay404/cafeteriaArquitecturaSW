@@ -22,6 +22,7 @@ Grafana OSS no permite restringir permisos **por fuente de datos**. La frontera 
 
 ## Límites
 
+- La conexión de Grafana con Loki y Prometheus es HTTP **sin cifrar** dentro de la red de Docker; no sale del equipo. Un despliegue real necesitaría TLS.
 - **El administrador de Grafana ve todo**, incluida la organización restringida: esa cuenta debe tenerla solo la persona responsable.
 - Los usuarios de ensayo (`equipo-lectura`, `responsable-aporte`) usan contraseñas aleatorias en `infra/observability/observability.env`, ignorado por Git.
 - La confirmación A5/A8 (quién accede de verdad) es del equipo: pendiente (T067).
