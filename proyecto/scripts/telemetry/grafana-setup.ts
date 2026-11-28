@@ -13,7 +13,18 @@ import { isMain } from '../local-environment.js';
 export const INDIVIDUAL_ORG = 'Aporte individual';
 export const TEAM_USER = 'equipo-lectura';
 export const LEAD_USER = 'responsable-aporte';
-const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const DATASOURCES = join(import.meta.dirname, '../../infra/observability/datasources.yaml');
+
+/**
+ * Dirección de Loki dentro de la red de Docker, tomada del mismo archivo que aprovisiona la fuente
+ * del equipo. Ese tramo no sale del anfitrión y no está cifrado: Loki no se publica.
+ */
+export function teamLokiUrl(): string {
+  const url = /uid: loki-equipo[\s\S]*?url: (\S+)/.exec(readFileSync(DATASOURCES, 'utf8'))?.[1];
+  if (!url) throw new Error('datasources.yaml no declara la URL de loki-equipo');
+  return url;
+}
 
 export interface SetupDeps {
   environment: Environment;
@@ -24,7 +35,7 @@ export interface SetupDeps {
 
 export async function setupGrafana(deps: SetupDeps): Promise<{ orgId: number }> {
   const base = new URL(deps.baseUrl);
-  if (!LOCAL_HOSTS.includes(base.hostname)) throw new Error('El Grafana debe ser local');
+  if (!LOCAL_HOSTS.has(base.hostname)) throw new Error('El Grafana debe ser local');
   const need = (name: string) => {
     const value = deps.environment[name];
     if (!value || value.length < 12) throw new Error(`Falta ${name} (12 caracteres o más)`);
@@ -90,7 +101,7 @@ export async function setupGrafana(deps: SetupDeps): Promise<{ orgId: number }> 
       uid: 'loki-individual',
       type: 'loki',
       access: 'proxy',
-      url: 'http://loki:3100',
+      url: teamLokiUrl(),
       isDefault: true,
       jsonData: { httpHeaderName1: 'X-Scope-OrgID' },
       secureJsonData: { httpHeaderValue1: 'individual' },
