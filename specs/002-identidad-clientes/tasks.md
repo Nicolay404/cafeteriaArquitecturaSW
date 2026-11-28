@@ -58,8 +58,8 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T026 [US2] Pruebas de integración de US2 en `proyecto/tests/integration/auth-us2.int.spec.ts`: invitación, MFA exigido antes de funciones del personal, 403 con evento al usar función de admin, desactivación que corta sesiones al instante, reactivación y restablecimiento de MFA con reautenticación.
 - [X] T027 [US2] Implementar activación y verificación de MFA y sesión parcial en `proyecto/apps/api/src/modules/identidad/mfa.controller.ts`.
 - [X] T028 [US2] Implementar la gestión de personal (crear con invitación, desactivar, reactivar, restablecer MFA) con evento `cuenta.desactivada` por outbox en `proyecto/apps/api/src/modules/identidad/staff.service.ts` y `admin.controller.ts`.
-- [ ] T029 [P] [US2] Construir las pantallas de configuración de TOTP (secreto en texto además del QR, códigos de recuperación descargables) y de gestión de personal en `proyecto/apps/web/src/app/(cuenta)/mfa/` y `proyecto/apps/web/src/app/(admin)/personal/` con la skill `design-taste-frontend`.
-- [ ] T030 [US2] E2E y axe de US2 en `proyecto/tests/e2e/identidad-us2.spec.ts` (TOTP calculado en la prueba) y evidencia en `specs/002-identidad-clientes/evidence/us2.md`.
+- [X] T029 [P] [US2] Construir las pantallas de configuración de TOTP (secreto en texto además del QR, códigos de recuperación descargables) y de gestión de personal en `proyecto/apps/web/src/app/(cuenta)/mfa/` y `proyecto/apps/web/src/app/(admin)/personal/` con la skill `design-taste-frontend`.
+- [X] T030 [US2] E2E y axe de US2 en `proyecto/tests/e2e/identidad-us2.spec.ts` (TOTP calculado en la prueba) y evidencia en `specs/002-identidad-clientes/evidence/us2.md`.
 
 ## Fase 5: US3 — Perfil e historial (P2)
 
