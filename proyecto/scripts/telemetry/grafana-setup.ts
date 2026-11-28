@@ -13,6 +13,8 @@ import { isMain } from '../local-environment.js';
 export const INDIVIDUAL_ORG = 'Aporte individual';
 export const TEAM_USER = 'equipo-lectura';
 export const LEAD_USER = 'responsable-aporte';
+// Fijo a propósito: aquí viaja la contraseña de administrador y no se elige por línea de comandos.
+export const LOCAL_GRAFANA = 'http://127.0.0.1:3300';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const DATASOURCES = join(import.meta.dirname, '../../infra/observability/datasources.yaml');
 
@@ -119,7 +121,6 @@ if (isMain(import.meta.url)) {
     args: process.argv.slice(2).filter((argument) => argument !== '--'),
     options: {
       'env-file': { type: 'string', default: 'infra/observability/observability.env' },
-      url: { type: 'string', default: 'http://127.0.0.1:3300' },
     },
   });
   const dashboard = JSON.parse(
@@ -127,7 +128,7 @@ if (isMain(import.meta.url)) {
   ) as Record<string, unknown>;
   void setupGrafana({
     environment: loadEnvironment({ envFile: values['env-file']! }),
-    baseUrl: values.url!,
+    baseUrl: LOCAL_GRAFANA,
     dashboard,
   }).then(
     ({ orgId }) => console.log(`Organización restringida lista (id ${orgId}).`),
