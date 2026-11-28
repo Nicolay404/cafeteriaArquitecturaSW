@@ -94,6 +94,9 @@ function Reenviar() {
         type="email"
         autoComplete="username"
         inputMode="email"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
         required
         value={correo}
         onChange={(event) => setCorreo(event.target.value)}

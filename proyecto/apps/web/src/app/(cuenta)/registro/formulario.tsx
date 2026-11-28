@@ -75,6 +75,7 @@ export function FormularioRegistro() {
     <AccountShell
       title="Crear cuenta"
       intro="Con tu cuenta podrás hacer pedidos y ver tu historial. Te pediremos solo lo necesario."
+      nav={[{ href: '/acceso', label: 'Iniciar sesión' }]}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       <form onSubmit={(event) => void submit(event)} noValidate>
@@ -96,6 +97,9 @@ export function FormularioRegistro() {
           type="email"
           autoComplete="email"
           inputMode="email"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           value={values.correo}
           onChange={change('correo')}
