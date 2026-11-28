@@ -4,15 +4,17 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   AccountShell,
+  Badge,
   Button,
   Checkbox,
+  ConfirmDialog,
   ErrorSummary,
   Field,
   PasswordField,
   StatusMessage,
 } from './index.js';
 
-// T010 — componentes de formulario accesibles y tokens con contraste AAA medido.
+// T010 / T029 — componentes de formulario accesibles y tokens con contraste AAA medido.
 const html = (node: ReactElement) => renderToStaticMarkup(node);
 
 describe('Field', () => {
@@ -110,7 +112,7 @@ describe('ErrorSummary', () => {
   });
 });
 
-describe('Button, StatusMessage y AccountShell', () => {
+describe('Button, StatusMessage, Badge, ConfirmDialog y AccountShell', () => {
   it('el botón ocupado se anuncia y no admite un segundo envío', () => {
     const out = html(
       <Button type="submit" busy>
@@ -123,7 +125,7 @@ describe('Button, StatusMessage y AccountShell', () => {
     expect(out).not.toContain('Crear cuenta');
   });
 
-  it('la variante secundaria y el bloque cambian solo las clases', () => {
+  it('las variantes secundaria, peligro y el bloque cambian solo las clases', () => {
     const out = html(
       <Button variant="secondary" block>
         Cancelar
@@ -131,21 +133,49 @@ describe('Button, StatusMessage y AccountShell', () => {
     );
     expect(out).toContain('boton boton-secundario boton-bloque');
     expect(out).toContain('type="button"');
+    expect(html(<Button variant="danger">Desactivar</Button>)).toContain('boton boton-peligro');
   });
 
-  it('la confirmación es un <output> (rol status nativo) y el fallo role=alert', () => {
+  it('la confirmación es un <output> (rol status nativo), el aviso role=note y el fallo role=alert', () => {
     expect(html(<StatusMessage kind="ok">Guardado</StatusMessage>)).toContain('<output');
     expect(html(<StatusMessage kind="error">Falló</StatusMessage>)).toContain('role="alert"');
+    expect(html(<StatusMessage kind="warning">Guarda esto</StatusMessage>)).toContain(
+      'role="note"',
+    );
   });
 
-  it('el marco tiene un único h1 y la frase que explica la pantalla', () => {
+  it('Badge pinta el tono correspondiente sin depender solo del color', () => {
+    expect(html(<Badge tone="ok">Activa</Badge>)).toContain('insignia insignia-exito');
+    expect(html(<Badge tone="warning">Pendiente</Badge>)).toContain('insignia insignia-aviso');
+    expect(html(<Badge tone="error">Desactivada</Badge>)).toContain('insignia insignia-error');
+  });
+
+  it('ConfirmDialog usa <dialog> nativo sin role=dialog ni aria-modal redundantes', () => {
     const out = html(
-      <AccountShell title="Crear cuenta" intro="Te enviaremos un correo.">
+      <ConfirmDialog open={false} title="Confirmar" titleId="d-titulo" onClose={() => undefined}>
+        Contenido
+      </ConfirmDialog>,
+    );
+    expect(out).toContain('<dialog');
+    expect(out).toContain('aria-labelledby="d-titulo"');
+    expect(out).not.toContain('role="dialog"');
+    expect(out).not.toContain('aria-modal');
+  });
+
+  it('el marco tiene cabecera con Cafetería, un único h1 y la frase que explica la pantalla', () => {
+    const out = html(
+      <AccountShell
+        title="Crear cuenta"
+        intro="Te enviaremos un correo."
+        nav={[{ href: '/cuenta', label: 'Mi cuenta', current: true }]}
+      >
         x
       </AccountShell>,
     );
     expect(out.match(/<h1/g)).toHaveLength(1);
+    expect(out).toContain('Cafetería');
     expect(out).toContain('Te enviaremos un correo.');
+    expect(out).toContain('aria-current="page"');
   });
 });
 
@@ -171,32 +201,54 @@ describe('contraste de los tokens (WCAG 2.2 AAA)', () => {
   };
 
   it.each([
-    ['tinta', 'crema'],
-    ['tinta', 'superficie'],
+    ['tinta', 'blanco'],
+    ['tinta', 'piedra'],
     ['tinta', 'tinte'],
-    ['tinta-suave', 'crema'],
+    ['tinta', 'destacado'],
+    ['tinta', 'franja'],
+    ['tinta', 'marca-agua'],
+    ['tinta-suave', 'blanco'],
+    ['tinta-suave', 'piedra'],
     ['tinta-suave', 'tinte'],
-    ['superficie', 'cafe'],
-    ['superficie', 'cafe-oscuro'],
-    ['superficie', 'tinta-suave'],
-    ['cafe', 'tinte'],
-    ['enlace', 'crema'],
-    ['enlace', 'superficie'],
-    ['error', 'crema'],
-    ['error', 'superficie'],
-    ['exito', 'crema'],
-    ['exito', 'tinte'],
-    ['exito', 'superficie'],
+    ['tinta-suave', 'destacado'],
+    ['tinta-suave', 'franja'],
+    ['blanco', 'marco'],
+    ['piedra', 'marco'],
+    ['blanco', 'espresso'],
+    ['blanco', 'espresso-hover'],
+    ['blanco', 'ocupado'],
+    ['espresso', 'blanco'],
+    ['espresso', 'piedra'],
+    ['espresso', 'tinte'],
+    ['enlace', 'blanco'],
+    ['enlace', 'piedra'],
+    ['enlace', 'tinte'],
+    ['enlace', 'destacado'],
+    ['enlace', 'franja'],
+    ['error', 'blanco'],
+    ['error', 'piedra'],
+    ['error', 'error-fondo'],
+    ['exito', 'blanco'],
+    ['exito', 'piedra'],
+    ['exito', 'exito-fondo'],
+    ['aviso', 'blanco'],
+    ['aviso', 'aviso-fondo'],
   ])('texto %s sobre %s llega a 7:1', (foreground, background) => {
     expect(ratio(foreground, background)).toBeGreaterThanOrEqual(7);
   });
 
   it.each([
-    ['borde', 'superficie'],
-    ['borde', 'crema'],
-    ['foco', 'crema'],
-    ['foco', 'superficie'],
-    ['cafe', 'crema'],
+    ['borde', 'blanco'],
+    ['borde', 'piedra'],
+    ['borde', 'tinte'],
+    ['borde-suave', 'blanco'],
+    ['borde-suave', 'piedra'],
+    ['foco', 'blanco'],
+    ['foco', 'piedra'],
+    ['foco', 'destacado'],
+    ['foco', 'franja'],
+    ['foco-oscuro', 'marco'],
+    ['espresso', 'piedra'],
   ])('el elemento %s sobre %s llega a 3:1', (foreground, background) => {
     expect(ratio(foreground, background)).toBeGreaterThanOrEqual(3);
   });

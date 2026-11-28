@@ -1,9 +1,50 @@
-/* Functional accessibility baseline. Final visual direction awaits team approval. */
+/* Base tipográfica y de accesibilidad. Plus Jakarta Sans autoalojada (SIL OFL 1.1, /fonts/OFL.txt). */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 html {
   color-scheme: light;
-  background: #fff;
-  color: #000;
-  font-family: system-ui, sans-serif;
+  background: #ffffff;
+  color: #1f120b;
+  font-family:
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
 }
 body {
   margin: 0;
@@ -15,21 +56,26 @@ main {
   padding: 1.5rem;
 }
 a {
-  color: #000;
+  color: #5c2b0e;
 }
 :focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 4px;
+  outline: 3px solid #1a120e;
+  outline-offset: 3px;
 }
 .skip-link {
   position: absolute;
   left: 1rem;
   top: -10rem;
+  z-index: 100;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   padding-inline: 1rem;
-  background: #fff;
+  border: 2px solid #1a120e;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f120b;
+  font-weight: 600;
 }
 .skip-link:focus {
   top: 1rem;
