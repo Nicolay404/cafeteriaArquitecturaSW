@@ -1,17 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AccountShell, Button, StatusMessage } from '@cafeteria/ui';
+import { AccountShell, Badge, Button, StatusMessage } from '@cafeteria/ui';
+import type { NavItem } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
 
 interface Sesion {
   rol: string;
   nombre: string | null;
+  mfaVerificado?: boolean;
+  mfaConfigurado?: boolean;
   csrf: string;
 }
 
-// Punto de llegada tras iniciar sesión. Perfil, historial y privacidad llegan con US3 y US4; aquí
-// solo se ve quién es la sesión y se puede cerrar.
+const ETIQUETA_ROL: Record<string, string> = {
+  cliente: 'Cliente',
+  personal: 'Personal',
+  admin: 'Administrador',
+};
+
+// Punto de llegada tras iniciar sesión. Muestra el estado de la sesión, accesos según el rol
+// (segundo factor y administración de personal) y permite cerrar sesión.
 export function Panel() {
   const [state, setState] = useState<'loading' | 'out' | 'error' | Sesion>('loading');
   const [busy, setBusy] = useState(false);
@@ -56,14 +65,70 @@ export function Panel() {
       </AccountShell>
     );
 
+  const esAdmin = state.rol === 'admin';
+  const faltaVerificarMfa = state.mfaConfigurado === true && state.mfaVerificado === false;
+  const faltaConfigurarMfa = state.mfaConfigurado === false;
+  const nav: NavItem[] = [
+    { href: '/cuenta', label: 'Mi cuenta', current: true },
+    ...(esAdmin ? [{ href: '/personal', label: 'Personal' }] : []),
+  ];
+
   return (
     <AccountShell
       title={state.nombre ? `Hola, ${state.nombre}` : 'Mi cuenta'}
       intro="Iniciaste sesión correctamente. Tu perfil, tu historial de pedidos y tus datos personales estarán disponibles aquí pronto."
+      size="medium"
+      nav={nav}
     >
-      <Button variant="secondary" busy={busy} onClick={() => void logout(state)}>
-        Cerrar sesión
-      </Button>
+      {faltaVerificarMfa ? (
+        <StatusMessage kind="warning">
+          Falta verificar tu segundo factor para completar el acceso.{' '}
+          <a href="/mfa/verificar">Verificar ahora</a>
+        </StatusMessage>
+      ) : null}
+
+      <section className="panel-bloque" aria-label="Resumen de tu cuenta">
+        <dl className="panel-datos">
+          <div className="panel-fila">
+            <dt className="panel-etiqueta">Tipo de cuenta</dt>
+            <dd style={{ margin: 0 }}>
+              <Badge>{ETIQUETA_ROL[state.rol] ?? state.rol}</Badge>
+            </dd>
+          </div>
+          {state.mfaConfigurado !== undefined ? (
+            <div className="panel-fila">
+              <dt className="panel-etiqueta">Segundo factor (2FA)</dt>
+              <dd style={{ margin: 0 }}>
+                {state.mfaConfigurado ? (
+                  state.mfaVerificado === false ? (
+                    <Badge tone="warning">Pendiente de verificar</Badge>
+                  ) : (
+                    <Badge tone="ok">Activo</Badge>
+                  )
+                ) : (
+                  <Badge tone="warning">Sin configurar</Badge>
+                )}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </section>
+
+      <div className="acciones">
+        {esAdmin ? (
+          <a className="boton" href="/personal">
+            Administrar personal
+          </a>
+        ) : null}
+        {faltaConfigurarMfa ? (
+          <a className={esAdmin ? 'boton boton-secundario' : 'boton'} href="/mfa/configurar">
+            Configurar segundo factor
+          </a>
+        ) : null}
+        <Button variant="secondary" busy={busy} onClick={() => void logout(state)}>
+          Cerrar sesión
+        </Button>
+      </div>
     </AccountShell>
   );
 }

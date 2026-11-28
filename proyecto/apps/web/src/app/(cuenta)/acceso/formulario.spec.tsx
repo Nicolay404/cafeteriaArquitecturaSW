@@ -42,12 +42,22 @@ describe('FormularioAcceso', () => {
     });
   });
 
-  it('si la cuenta exige segundo factor lo dice y no navega', async () => {
-    mockApi({ acceso: { body: { requiereMfa: true, rol: 'personal' } } });
+  it('si la cuenta exige segundo factor ya configurado navega a /mfa/verificar', async () => {
+    mockApi({
+      acceso: { body: { requiereMfa: true, mfaConfigurado: true, rol: 'personal', csrf: 'c' } },
+    });
     const assign = mockLocation();
     await fill();
-    expect((await screen.findByRole('alert')).textContent).toMatch(/segundo factor/);
-    expect(assign).not.toHaveBeenCalled();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/mfa/verificar'));
+  });
+
+  it('si la cuenta exige configurar el segundo factor navega a /mfa/configurar', async () => {
+    mockApi({
+      acceso: { body: { requiereMfa: true, mfaConfigurado: false, rol: 'personal', csrf: 'c' } },
+    });
+    const assign = mockLocation();
+    await fill();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/mfa/configurar'));
   });
 
   it('un correo sin confirmar explica qué hacer y ofrece pedir otro enlace', async () => {

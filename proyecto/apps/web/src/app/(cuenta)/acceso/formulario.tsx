@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { accesoRequest } from '@cafeteria/contracts/cuenta';
+import type { AccesoResponse } from '@cafeteria/contracts/cuenta';
 import {
   AccountShell,
   Button,
@@ -13,10 +14,7 @@ import {
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../cliente-api.ts';
 
-interface AccesoOk {
-  requiereMfa: boolean;
-  rol: string;
-}
+const NAV = [{ href: '/registro', label: 'Crear cuenta' }] as const;
 
 export function FormularioAcceso() {
   const [values, setValues] = useState({ correo: '', contrasena: '' });
@@ -38,14 +36,13 @@ export function FormularioAcceso() {
     if (!checked.ok) return setErrors(checked.campos);
     setErrors({});
     setBusy(true);
-    const result = await llamar<AccesoOk>('acceso', { body: checked.data });
+    const result = await llamar<AccesoResponse>('acceso', { body: checked.data });
     setBusy(false);
     if (result.ok) {
-      if (result.data.requiereMfa)
-        return setGeneral({
-          kind: 'error',
-          text: 'Tu cuenta necesita verificar un segundo factor de autenticación. Esa pantalla todavía no está disponible.',
-        });
+      if (result.data.requiereMfa) {
+        window.location.assign(result.data.mfaConfigurado ? '/mfa/verificar' : '/mfa/configurar');
+        return;
+      }
       // Navegación completa: así la cabecera lee la cookie recién creada.
       window.location.assign('/cuenta');
       return;
@@ -67,7 +64,11 @@ export function FormularioAcceso() {
   ];
 
   return (
-    <AccountShell title="Iniciar sesión" intro="Entra para hacer tus pedidos y ver tu historial.">
+    <AccountShell
+      title="Iniciar sesión"
+      intro="Entra para hacer tus pedidos y ver tu historial."
+      nav={NAV}
+    >
       {general ? <StatusMessage kind={general.kind}>{general.text}</StatusMessage> : null}
       {needsConfirmation ? (
         <p>
@@ -83,6 +84,9 @@ export function FormularioAcceso() {
           type="email"
           autoComplete="username"
           inputMode="email"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           value={values.correo}
           onChange={change('correo')}
