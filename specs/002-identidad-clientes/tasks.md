@@ -53,11 +53,11 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 **Objetivo:** el administrador gestiona el personal; personal y admin entran con TOTP y solo ven lo de su rol.
 **Prueba independiente:** crear personal, configurar TOTP, entrar y comprobar 403 registrado en una función de admin.
 
-- [ ] T024 [P] [US2] TDD del TOTP (ventana ±1, un uso por paso) y de los 10 códigos de recuperación en `proyecto/apps/api/src/modules/identidad/mfa.ts` y `mfa.spec.ts`.
-- [ ] T025 [P] [US2] Script `identity:seed-admin` que crea el primer administrador desde variables de entorno y se niega con `APP_ENV=production`, en `proyecto/scripts/identity/seed-admin.ts`, `proyecto/package.json` y `proyecto/tests/integration/seed-admin.int.spec.ts`.
-- [ ] T026 [US2] Pruebas de integración de US2 en `proyecto/tests/integration/auth-us2.int.spec.ts`: invitación, MFA exigido antes de funciones del personal, 403 con evento al usar función de admin, desactivación que corta sesiones al instante, reactivación y restablecimiento de MFA con reautenticación.
-- [ ] T027 [US2] Implementar activación y verificación de MFA y sesión parcial en `proyecto/apps/api/src/modules/identidad/mfa.controller.ts`.
-- [ ] T028 [US2] Implementar la gestión de personal (crear con invitación, desactivar, reactivar, restablecer MFA) con evento `cuenta.desactivada` por outbox en `proyecto/apps/api/src/modules/identidad/staff.service.ts` y `admin.controller.ts`.
+- [X] T024 [P] [US2] TDD del TOTP (ventana ±1, un uso por paso) y de los 10 códigos de recuperación en `proyecto/apps/api/src/modules/identidad/mfa.ts` y `mfa.spec.ts`.
+- [X] T025 [P] [US2] Script `identity:seed-admin` que crea el primer administrador desde variables de entorno y se niega con `APP_ENV=production`, en `proyecto/scripts/identity/seed-admin.ts`, `proyecto/package.json` y `proyecto/tests/integration/seed-admin.int.spec.ts`.
+- [X] T026 [US2] Pruebas de integración de US2 en `proyecto/tests/integration/auth-us2.int.spec.ts`: invitación, MFA exigido antes de funciones del personal, 403 con evento al usar función de admin, desactivación que corta sesiones al instante, reactivación y restablecimiento de MFA con reautenticación.
+- [X] T027 [US2] Implementar activación y verificación de MFA y sesión parcial en `proyecto/apps/api/src/modules/identidad/mfa.controller.ts`.
+- [X] T028 [US2] Implementar la gestión de personal (crear con invitación, desactivar, reactivar, restablecer MFA) con evento `cuenta.desactivada` por outbox en `proyecto/apps/api/src/modules/identidad/staff.service.ts` y `admin.controller.ts`.
 - [ ] T029 [P] [US2] Construir las pantallas de configuración de TOTP (secreto en texto además del QR, códigos de recuperación descargables) y de gestión de personal en `proyecto/apps/web/src/app/(cuenta)/mfa/` y `proyecto/apps/web/src/app/(admin)/personal/` con la skill `design-taste-frontend`.
 - [ ] T030 [US2] E2E y axe de US2 en `proyecto/tests/e2e/identidad-us2.spec.ts` (TOTP calculado en la prueba) y evidencia en `specs/002-identidad-clientes/evidence/us2.md`.
 
