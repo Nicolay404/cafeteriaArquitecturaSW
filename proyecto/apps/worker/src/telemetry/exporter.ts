@@ -87,23 +87,29 @@ export function toOtlpMetrics(metrics: readonly MetricaEquipo[], now = new Date(
         scopeMetrics: [
           {
             scope: { name: 'cafeteria.delivery' },
-            metrics: withData.map((m) => ({
-              name: `cafeteria_${m.nombre}`,
-              unit: '1',
-              gauge: {
-                dataPoints: [
-                  {
-                    asDouble: m.valor,
-                    timeUnixNano: nanos(now.toISOString()),
-                    attributes: [
-                      attribute('entorno', m.entorno),
-                      attribute('equipo', m.equipo),
-                      attribute('unidad', m.unidad),
-                    ],
-                  },
-                ],
-              },
-            })),
+            // Cada medidor va acompañado de su número de muestras: las alertas exigen un mínimo.
+            metrics: withData.flatMap((m) => {
+              const gauge = (name: string, value: number) => ({
+                name,
+                gauge: {
+                  dataPoints: [
+                    {
+                      asDouble: value,
+                      timeUnixNano: nanos(now.toISOString()),
+                      attributes: [
+                        attribute('entorno', m.entorno),
+                        attribute('equipo', m.equipo),
+                        attribute('unidad', m.unidad),
+                      ],
+                    },
+                  ],
+                },
+              });
+              return [
+                gauge(`cafeteria_${m.nombre}`, m.valor),
+                gauge(`cafeteria_${m.nombre}_muestras`, m.muestras),
+              ];
+            }),
           },
         ],
       },
