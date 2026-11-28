@@ -7,11 +7,13 @@ import {
   BackgroundMail,
   HibpChecker,
   LoginService,
+  MfaService,
   PasswordPolicy,
   RateLimiter,
   RegistrationService,
   SecurityEvents,
   SessionStore,
+  StaffService,
   buildIdentidadModule,
 } from '../modules/identidad/index.js';
 import { SmtpMail } from '../modules/notificaciones/index.js';
@@ -31,6 +33,8 @@ export interface AppConfig extends PlatformConfig {
   piiIndexKey: string;
   sessionSecret: string;
   hibpEnabled: boolean;
+  /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
+  clock?: () => number;
 }
 
 export async function createApp(config: AppConfig) {
@@ -46,6 +50,7 @@ export async function createApp(config: AppConfig) {
     redisUrl: config.redisUrl,
     prefix: `${prefix}:sesiones`,
     secret: config.sessionSecret,
+    ...(config.clock ? { now: config.clock } : {}),
   });
   const events = new SecurityEvents(db);
   const smtp = new SmtpMail({ host: config.smtpHost, port: config.smtpPort });
@@ -65,9 +70,16 @@ export async function createApp(config: AppConfig) {
   };
   const identidad = buildIdentidadModule({
     registration: new RegistrationService(shared),
-    login: new LoginService({ ...shared, sessions }),
+    login: new LoginService({
+      ...shared,
+      sessions,
+      ...(config.clock ? { now: config.clock } : {}),
+    }),
+    mfa: new MfaService({ ...shared, sessions }),
+    staff: new StaffService({ ...shared, sessions }),
     sessions,
     events,
+    ...(config.clock ? { now: config.clock } : {}),
     isEnabled: () => flags.isEnabled('identidad-habilitada'),
     cookieSecure: config.appEnv !== 'local',
   });

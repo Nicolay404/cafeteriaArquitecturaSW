@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   NotFoundException,
+  Param,
   Post,
   Req,
   Res,
@@ -17,6 +18,11 @@ import {
   accesoRequest,
   camposDeError,
   correoRequest,
+  invitacionAceptarRequest,
+  mfaConfirmarRequest,
+  mfaVerificarRequest,
+  personalRequest,
+  reautenticarRequest,
   registroRequest,
   restablecerRequest,
   tokenRequest,
@@ -26,8 +32,10 @@ import type { GuardedRequest } from './guards.js';
 import { AuthError } from './auth-support.js';
 import type { RequestContext } from './auth-support.js';
 import type { LoginService } from './login.service.js';
+import type { MfaService } from './mfa.service.js';
 import type { RegistrationService } from './registration.service.js';
 import type { SessionStore } from './sessions.js';
+import type { StaffService } from './staff.service.js';
 
 // Rutas de US1 (contracts/identidad-clientes.md). Todas están detrás del flag
 // `identidad-habilitada`: apagado, responden 404 como si no existieran. Las respuestas de registro,
@@ -38,8 +46,12 @@ export const IDENTIDAD_DEPS = Symbol('IDENTIDAD_DEPS');
 export interface IdentidadDeps {
   registration: RegistrationService;
   login: LoginService;
+  mfa: MfaService;
+  staff: StaffService;
   sessions: SessionStore;
   isEnabled: () => Promise<boolean>;
+  /** Reloj del guard de acceso (reautenticación); solo lo cambian las pruebas. */
+  now?: () => number;
   /** `Secure` en la cookie: siempre salvo en el entorno local sin HTTPS. */
   cookieSecure: boolean;
 }
@@ -138,7 +150,12 @@ export class AuthController {
     const result = await this.deps.login.login(parse(accesoRequest, body), context(request));
     response.setHeader('Set-Cookie', this.cookie(result.token));
     response.setHeader('Cache-Control', 'no-store');
-    return { requiereMfa: result.requiereMfa, rol: result.rol, csrf: result.csrf };
+    return {
+      requiereMfa: result.requiereMfa,
+      mfaConfigurado: result.mfaConfigurado,
+      rol: result.rol,
+      csrf: result.csrf,
+    };
   }
 
   @Post('cierre')
@@ -177,7 +194,135 @@ export class AuthController {
       rol: session.rol,
       nombre: await this.deps.login.displayName(session.cuentaId),
       mfaVerificado: session.mfaVerificado,
+      mfaConfigurado: await this.deps.mfa.isEnabled(session.cuentaId),
       csrf: session.csrf,
     };
+  }
+
+  /** Confirmar la contraseña antes de una acción sensible: habilita 5 minutos de reautenticación. */
+  @Post('reautenticar')
+  @HttpCode(204)
+  @Access()
+  async reautenticar(@Body() body: unknown, @Req() request: Request) {
+    await this.enabled();
+    await this.deps.login.reauthenticate(
+      request.sesion!.cuentaId,
+      request.sesionToken!,
+      parse(reautenticarRequest, body).contrasena,
+      context(request),
+    );
+  }
+
+  /** La persona invitada por un administrador elige su contraseña con el enlace de un solo uso. */
+  @Post('invitacion/aceptar')
+  @HttpCode(204)
+  async aceptarInvitacion(@Body() body: unknown) {
+    await this.enabled();
+    await this.deps.staff.acceptInvitation(parse(invitacionAceptarRequest, body));
+  }
+
+  /** Primer paso de la configuración: devuelve el secreto y el URI para el código QR. */
+  @Post('mfa/activar/iniciar')
+  @HttpCode(200)
+  @Access({ allowPartialMfa: true })
+  async iniciarMfa(@Res({ passthrough: true }) response: Response, @Req() request: Request) {
+    await this.enabled();
+    response.setHeader('Cache-Control', 'no-store');
+    return this.deps.mfa.startSetup(request.sesion!.cuentaId);
+  }
+
+  /** Segundo paso: con un código válido se activa y se entregan los códigos de recuperación UNA vez. */
+  @Post('mfa/activar/confirmar')
+  @HttpCode(200)
+  @Access({ allowPartialMfa: true })
+  async confirmarMfa(
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.enabled();
+    response.setHeader('Cache-Control', 'no-store');
+    return this.deps.mfa.confirmSetup(
+      request.sesion!.cuentaId,
+      request.sesionToken!,
+      parse(mfaConfirmarRequest, body).codigo,
+      context(request),
+    );
+  }
+
+  /** Completa el acceso de personal y administradores con un código TOTP o de recuperación. */
+  @Post('mfa/verificar')
+  @HttpCode(204)
+  @Access({ allowPartialMfa: true })
+  async verificarMfa(@Body() body: unknown, @Req() request: Request) {
+    await this.enabled();
+    await this.deps.mfa.verify(
+      request.sesion!.cuentaId,
+      request.sesionToken!,
+      parse(mfaVerificarRequest, body),
+      context(request),
+    );
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const parseId = (value: string) => {
+  if (!UUID.test(value)) throw new AuthError(404, 'no_encontrado', 'No encontramos esa cuenta.');
+  return value;
+};
+
+/** Administración del personal (US2). Solo administradores con el segundo factor verificado. */
+@Controller('api/admin/personal')
+@UseFilters(AuthErrorFilter)
+export class AdminController {
+  constructor(@Inject(IDENTIDAD_DEPS) private readonly deps: IdentidadDeps) {}
+
+  private async enabled() {
+    if (!(await this.deps.isEnabled())) throw new NotFoundException();
+  }
+
+  @Get()
+  @Access({ roles: ['admin'] })
+  async listar(@Res({ passthrough: true }) response: Response) {
+    await this.enabled();
+    response.setHeader('Cache-Control', 'no-store');
+    return { personal: await this.deps.staff.list() };
+  }
+
+  @Post()
+  @HttpCode(201)
+  @Access({ roles: ['admin'] })
+  async crear(@Body() body: unknown, @Req() request: Request) {
+    await this.enabled();
+    return this.deps.staff.invite(
+      parse(personalRequest, body),
+      request.sesion!.cuentaId,
+      context(request),
+    );
+  }
+
+  @Post(':id/desactivar')
+  @HttpCode(204)
+  @Access({ roles: ['admin'] })
+  async desactivar(@Param('id') id: string, @Req() request: Request) {
+    await this.enabled();
+    await this.deps.staff.deactivate(request.sesion!.cuentaId, parseId(id), context(request));
+  }
+
+  @Post(':id/reactivar')
+  @HttpCode(204)
+  @Access({ roles: ['admin'] })
+  async reactivar(@Param('id') id: string, @Req() request: Request) {
+    await this.enabled();
+    await this.deps.staff.reactivate(request.sesion!.cuentaId, parseId(id), context(request));
+  }
+
+  /** Restablecer el segundo factor de otra persona: exige haber confirmado la contraseña hace poco. */
+  @Post(':id/restablecer-mfa')
+  @HttpCode(204)
+  @Access({ roles: ['admin'], reauthSeconds: 300 })
+  async restablecerMfa(@Param('id') id: string, @Req() request: Request) {
+    await this.enabled();
+    await this.deps.mfa.reset(request.sesion!.cuentaId, parseId(id), context(request));
   }
 }

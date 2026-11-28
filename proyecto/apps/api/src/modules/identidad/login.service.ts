@@ -32,6 +32,8 @@ export interface LoginDeps {
   events: SecurityEvents;
   mail: BackgroundMail;
   webOrigin: string;
+  /** Reloj inyectable para las pruebas. */
+  now?: () => number;
 }
 
 const FAILED_BY_ACCOUNT = { limit: 5, windowSeconds: 15 * 60 };
@@ -63,6 +65,8 @@ export interface LoginResult {
   rol: Rol;
   /** Falta verificar el segundo factor antes de usar funciones protegidas. */
   requiereMfa: boolean;
+  /** Ya tiene el segundo factor activo (verificar) o falta configurarlo (primer acceso). */
+  mfaConfigurado: boolean;
 }
 
 export class LoginService {
@@ -132,7 +136,13 @@ export class LoginService {
       mfaVerificado: !requiereMfa,
     });
     await events.record({ tipo: 'acceso_ok', cuentaId: cuenta.id, ip: ctx.ip, agente: ctx.agente });
-    return { token, csrf: session.csrf, rol: cuenta.rol, requiereMfa };
+    return {
+      token,
+      csrf: session.csrf,
+      rol: cuenta.rol,
+      requiereMfa,
+      mfaConfigurado: cuenta.mfa_activado,
+    };
   }
 
   /** Nombre para mostrar en la cabecera; `null` si la persona ya no existe. */
@@ -143,6 +153,43 @@ export class LoginService {
     );
     const personaId = rows[0]?.persona_id;
     return personaId ? ((await this.deps.personas.contactoDe(personaId))?.nombre ?? null) : null;
+  }
+
+  /**
+   * Confirma la contraseña de una sesión ya iniciada para habilitar acciones sensibles (cambiar el
+   * correo o la contraseña, restablecer el segundo factor, eliminar la cuenta). Cuenta como intento
+   * de acceso: se limita igual que el inicio de sesión.
+   */
+  async reauthenticate(
+    cuentaId: string,
+    token: string,
+    contrasena: string,
+    ctx: RequestContext,
+  ): Promise<void> {
+    const { db, limiter, sessions, events } = this.deps;
+    const key = `reautenticar:${cuentaId}`;
+    const gate = await limiter.status(key, FAILED_BY_ACCOUNT);
+    if (!gate.allowed) throw tooManyAttempts(gate.retryAfterSeconds);
+    const { rows } = await db.query<{ hash_contrasena: string | null }>(
+      'SELECT hash_contrasena FROM identity.cuenta WHERE id = $1',
+      [cuentaId],
+    );
+    const hash = rows[0]?.hash_contrasena;
+    if (!hash || !(await verifyPassword(hash, contrasena))) {
+      await limiter.record(key, FAILED_BY_ACCOUNT);
+      await events.record({
+        tipo: 'acceso_fallido',
+        cuentaId,
+        ip: ctx.ip,
+        agente: ctx.agente,
+        detalle: { factor: 'reautenticacion' },
+      });
+      throw new AuthError(401, 'contrasena_incorrecta', 'La contraseña no es correcta.', {
+        campos: [{ campo: 'contrasena', mensaje: 'La contraseña no es correcta.' }],
+      });
+    }
+    await limiter.reset(key);
+    await sessions.update(token, { autenticadoEn: this.deps.now?.() ?? Date.now() });
   }
 
   async logout(token: string | undefined): Promise<void> {

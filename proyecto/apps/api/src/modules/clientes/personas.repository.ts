@@ -20,13 +20,19 @@ export class PersonasRepository implements ContactoDeCuenta {
    * Crea la persona y deja constancia de que aceptó la política de privacidad (FR-001). Recibe la
    * transacción de quien llama para no dejar PII huérfana si falla la cuenta.
    */
-  async crear(input: { nombre: string; correo: string }, tx: Db = this.db): Promise<string> {
+  async crear(
+    input: { nombre: string; correo: string },
+    tx: Db = this.db,
+    options: { aceptoLaPolitica: boolean } = { aceptoLaPolitica: true },
+  ): Promise<string> {
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO customers.persona (nombre_cifrado, correo_cifrado)
        VALUES ($1, $2) RETURNING id`,
       [this.cipher.encrypt(input.nombre, NOMBRE), this.cipher.encrypt(input.correo, CORREO)],
     );
     const id = rows[0]!.id;
+    // Una persona invitada por un administrador todavía NO aceptó la política: no se registra por ella.
+    if (!options.aceptoLaPolitica) return id;
     await tx.query(
       `INSERT INTO customers.consentimiento (persona_id, finalidad, estado, version_politica)
        VALUES ($1, 'politica_privacidad', 'otorgado', $2)`,
