@@ -214,6 +214,8 @@ describe('contraste de los tokens (WCAG 2.2 AAA)', () => {
     ['tinta-suave', 'franja'],
     ['blanco', 'marco'],
     ['piedra', 'marco'],
+    ['blanco', 'marco-suave'],
+    ['piedra', 'marco-suave'],
     ['blanco', 'espresso'],
     ['blanco', 'espresso-hover'],
     ['blanco', 'ocupado'],
