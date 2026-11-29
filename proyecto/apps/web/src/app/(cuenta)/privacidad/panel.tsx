@@ -306,11 +306,13 @@ export function PanelPrivacidad() {
         <div
           tabIndex={0}
           role="region"
-          aria-labelledby="privacidad-datos-titulo"
+          aria-labelledby="privacidad-datos-tabla"
           className="tabla-envoltura"
         >
           <table className="tabla-personal">
-            <caption className="solo-lectores">Inventario de datos personales guardados</caption>
+            <caption id="privacidad-datos-tabla" className="solo-lectores">
+              Inventario de datos personales guardados
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Dato</th>
@@ -341,11 +343,13 @@ export function PanelPrivacidad() {
         <div
           tabIndex={0}
           role="region"
-          aria-labelledby="privacidad-consentimientos-titulo"
+          aria-labelledby="privacidad-consentimientos-tabla"
           className="tabla-envoltura"
         >
           <table className="tabla-personal">
-            <caption className="solo-lectores">Estado de tus consentimientos</caption>
+            <caption id="privacidad-consentimientos-tabla" className="solo-lectores">
+              Estado de tus consentimientos
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Finalidad</th>
