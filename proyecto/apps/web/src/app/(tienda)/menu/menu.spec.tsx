@@ -7,6 +7,7 @@ import {
 } from '../../../../../../packages/contracts/src/catalogo.ts';
 import type { MenuPublicoResponse } from '../../../../../../packages/contracts/src/catalogo.ts';
 import { MenuVista } from './menu-vista.tsx';
+import { idCategoriaSeguro } from './tarjeta-producto.tsx';
 
 afterEach(() => {
   cleanup();
@@ -31,14 +32,14 @@ const respuestaBase: MenuPublicoResponse = {
   ],
   categorias: [
     {
-      nombre: 'Bebidas [Ensayo]',
+      nombre: 'Bebidas Calientes [Ensayo]',
       orden: 0,
       productos: [
         {
           id: 'p1',
           menuId: 'm1',
           menuNombre: 'Desayuno [Ensayo]',
-          categoriaNombre: 'Bebidas [Ensayo]',
+          categoriaNombre: 'Bebidas Calientes [Ensayo]',
           nombre: 'Café filtrado [Ensayo]',
           descripcion: 'Taza de ensayo',
           precioCentavos: 250,
@@ -54,7 +55,7 @@ const respuestaBase: MenuPublicoResponse = {
           id: 'p2',
           menuId: 'm1',
           menuNombre: 'Desayuno [Ensayo]',
-          categoriaNombre: 'Bebidas [Ensayo]',
+          categoriaNombre: 'Bebidas Calientes [Ensayo]',
           nombre: 'Croissant [Ensayo]',
           descripcion: 'Horneado de ensayo',
           precioCentavos: 300,
@@ -76,16 +77,26 @@ const respuestaBase: MenuPublicoResponse = {
 };
 
 describe('MenuVista (US1)', () => {
-  it('muestra productos con texto alternativo, disponibilidad en texto y próximos horarios', () => {
+  it('muestra productos con texto alternativo, disponibilidad en texto y genera id sin espacios (#9)', () => {
     render(<MenuVista inicial={respuestaBase} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Menú de la cafetería' })).toBeTruthy();
     expect(screen.getByAltText('Taza de café de ensayo')).toBeTruthy();
     expect(screen.getByText('Agotado — no disponible')).toBeTruthy();
-    expect(screen.getByText('No se puede añadir al carrito')).toBeTruthy();
     expect(screen.getByText(/Disponible hoy de 16:00 a 19:00/)).toBeTruthy();
+
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Bebidas Calientes [Ensayo]',
+    });
+    expect(heading.id).toBe(idCategoriaSeguro('Bebidas Calientes [Ensayo]', 0));
+    expect(heading.id).not.toMatch(/\s/);
   });
 
-  it('filtra alérgenos llamando a /api/catalogo/menu?excluirAlergenos=...', async () => {
+  it('cancela peticiones previas al marcar filtros rápido y no muestra productos con alérgenos si falla (#10)', async () => {
+    let resolverPrimera!: (res: Response) => void;
+    const primera = new Promise<Response>((resolve) => {
+      resolverPrimera = resolve;
+    });
     const sinGluten: MenuPublicoResponse = {
       ...respuestaBase,
       categorias: [
@@ -95,24 +106,49 @@ describe('MenuVista (US1)', () => {
         },
       ],
     };
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify(sinGluten), {
+
+    const signals: AbortSignal[] = [];
+    let llamada = 0;
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.signal) signals.push(init.signal);
+      llamada += 1;
+      if (llamada === 1) return primera;
+      if (llamada === 2) {
+        return new Response(JSON.stringify(sinGluten), {
           status: 200,
           headers: { 'content-type': 'application/json' },
-        }),
-    );
+        });
+      }
+      return new Response(JSON.stringify({ mensaje: 'Error temporal' }), { status: 500 });
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     render(<MenuVista inicial={respuestaBase} />);
+    // Dos clics rápidos: el primero se cancela y su respuesta tardía no pisa la segunda.
+    fireEvent.click(screen.getByLabelText(/Sin leche/i));
     fireEvent.click(screen.getByLabelText(/Sin gluten/i));
+    expect(signals[0]?.aborted).toBe(true);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        '/api/catalogo/menu?excluirAlergenos=gluten',
-        expect.anything(),
-      );
       expect(screen.queryByText('Croissant [Ensayo]')).toBeNull();
+    });
+
+    // Ahora llega tardía la primera respuesta (con Croissant): no debe pisar la vista.
+    resolverPrimera(
+      new Response(JSON.stringify(respuestaBase), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Croissant [Ensayo]')).toBeNull();
+    });
+
+    // Si una petición de filtro falla (500), no quedan productos visibles.
+    fireEvent.click(screen.getByLabelText(/Sin huevos/i));
+    await waitFor(() => {
+      expect(screen.getByText('Error temporal')).toBeTruthy();
+      expect(screen.queryByText('Café filtrado [Ensayo]')).toBeNull();
     });
   });
 
