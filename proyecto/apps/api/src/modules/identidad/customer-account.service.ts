@@ -1,4 +1,5 @@
-import type { TransactionalDb } from '../../../../../packages/contracts/src/db.js';
+import type { DatosDeCuenta } from '../../../../../packages/contracts/src/clientes.js';
+import type { Db, TransactionalDb } from '../../../../../packages/contracts/src/db.js';
 import type { CuentaDeCliente, PersonasRepository, PiiCipher } from '../clientes/index.js';
 import {
   AuthError,
@@ -61,6 +62,75 @@ export class CustomerAccountService implements CuentaDeCliente {
       [cuentaId],
     );
     return rows[0]?.persona_id ?? null;
+  }
+
+  async cuentaDe(personaId: string): Promise<string | null> {
+    const { rows } = await this.deps.db.query<{ id: string }>(
+      'SELECT id FROM identity.cuenta WHERE persona_id = $1',
+      [personaId],
+    );
+    return rows[0]?.id ?? null;
+  }
+
+  async datosDeCuenta(cuentaId: string): Promise<DatosDeCuenta> {
+    const { db } = this.deps;
+    const account = await db.query<{
+      rol: string;
+      estado: string;
+      creada_en: Date;
+      correo_confirmado_en: Date | null;
+      mfa: boolean;
+    }>(
+      `SELECT c.rol, c.estado, c.creada_en, c.correo_confirmado_en,
+              (f.activado_en IS NOT NULL) AS mfa
+         FROM identity.cuenta c LEFT JOIN identity.segundo_factor f ON f.cuenta_id = c.id
+        WHERE c.id = $1`,
+      [cuentaId],
+    );
+    const row = account.rows[0];
+    if (!row) throw notFound();
+    const events = await db.query<{
+      tipo: string;
+      creado_en: Date;
+      ip_truncada: string | null;
+      agente: string | null;
+    }>(
+      `SELECT tipo, creado_en, ip_truncada, agente FROM identity.evento_seguridad
+        WHERE cuenta_id = $1 ORDER BY creado_en, id`,
+      [cuentaId],
+    );
+    return {
+      rol: row.rol,
+      estado: row.estado,
+      creadaEn: row.creada_en.toISOString(),
+      correoConfirmadoEn: row.correo_confirmado_en?.toISOString() ?? null,
+      segundoFactorActivo: row.mfa,
+      eventosDeSeguridad: events.rows.map((event) => ({
+        tipo: event.tipo,
+        fecha: event.creado_en.toISOString(),
+        ipTruncada: event.ip_truncada,
+        agente: event.agente,
+      })),
+    };
+  }
+
+  async eliminar(cuentaId: string, tx: Db): Promise<void> {
+    // El índice deja de derivarse del correo: no se puede buscar y la dirección queda libre.
+    await tx.query(
+      `UPDATE identity.cuenta
+          SET estado = 'desactivada', hash_contrasena = NULL, indice_correo = 'eliminada:' || id,
+              actualizada_en = now()
+        WHERE id = $1`,
+      [cuentaId],
+    );
+    for (const table of ['segundo_factor', 'codigo_recuperacion', 'token_un_uso'])
+      await tx.query(`DELETE FROM identity.${table} WHERE cuenta_id = $1`, [cuentaId]);
+  }
+
+  async trasEliminar(cuentaId: string): Promise<void> {
+    await this.deps.sessions.destroyAll(cuentaId);
+    // Sin cuenta asociada, como pide el inventario: solo queda constancia de que ocurrió.
+    await this.deps.events.record({ tipo: 'cuenta_eliminada' });
   }
 
   async cambiarContrasena(

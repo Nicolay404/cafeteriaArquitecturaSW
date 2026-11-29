@@ -145,6 +145,26 @@ export class PersonasRepository implements ContactoDeCuenta {
     ]);
   }
 
+  /**
+   * Eliminación LOPDP: las columnas obligatorias quedan con marcadores sin significado, las demás
+   * vacías y los consentimientos se borran. La fila sobrevive para que los pedidos sigan contando.
+   */
+  async anonimizar(personaId: string, tx: Db): Promise<void> {
+    await tx.query(
+      `UPDATE customers.persona
+          SET nombre_cifrado = $2, correo_cifrado = $3, telefono_cifrado = NULL,
+              preferencias_cifradas = NULL, correo_pendiente_cifrado = NULL,
+              eliminada_en = now(), actualizada_en = now()
+        WHERE id = $1 AND eliminada_en IS NULL`,
+      [
+        personaId,
+        this.cipher.encrypt('Cuenta eliminada', NOMBRE),
+        this.cipher.encrypt('eliminada', CORREO),
+      ],
+    );
+    await tx.query('DELETE FROM customers.consentimiento WHERE persona_id = $1', [personaId]);
+  }
+
   async contactoDe(personaId: string): Promise<{ nombre: string; correo: string } | null> {
     const { rows } = await this.db.query<{ nombre_cifrado: string; correo_cifrado: string }>(
       `SELECT nombre_cifrado, correo_cifrado FROM customers.persona

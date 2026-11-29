@@ -155,6 +155,7 @@ export async function startCustomerApp(name: string, extra: Partial<AppConfig> =
   return {
     api,
     cipher,
+    rights: created.rights,
     clearLimits,
     customer,
     email,
