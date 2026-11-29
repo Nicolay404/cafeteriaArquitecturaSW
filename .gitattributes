@@ -10,3 +10,15 @@ scripts/** text eol=lf
 .github/** text eol=lf
 *.toml text eol=lf
 lint-staged.config.mjs text eol=lf
+
+# Los binarios se guardan byte a byte: la regla de texto de arriba los dañaba al convertir CRLF.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
