@@ -1,6 +1,7 @@
 import { Catch, HttpException, NotFoundException } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import { AuthError } from '../identidad/index.js';
+import type { CatalogoAdminService } from './catalogo-admin.service.js';
 import type { CatalogoService } from './catalogo.service.js';
 import type { ImagenesService } from './imagenes.service.js';
 
@@ -8,6 +9,7 @@ export const CATALOGO_DEPS = Symbol('CATALOGO_DEPS');
 
 export interface CatalogoDeps {
   catalogo: CatalogoService;
+  admin: CatalogoAdminService;
   imagenes: ImagenesService;
   isEnabled: () => Promise<boolean>;
 }

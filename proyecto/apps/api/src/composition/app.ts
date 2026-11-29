@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
 import {
+  CatalogoAdminService,
   CatalogoCache,
   CatalogoRepository,
   CatalogoService,
@@ -139,9 +140,16 @@ export async function createApp(config: AppConfig) {
     zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
     ...(config.clock ? { now: config.clock } : {}),
   });
+  const catalogoAdmin = new CatalogoAdminService({
+    db,
+    cache: catalogoCache,
+    zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
+    ...(config.clock ? { now: config.clock } : {}),
+  });
   const imagenesService = new ImagenesService(new PgAlmacenImagenes(db));
   const catalogo = buildCatalogoModule({
     catalogo: catalogoService,
+    admin: catalogoAdmin,
     imagenes: imagenesService,
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
