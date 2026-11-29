@@ -18,7 +18,8 @@ async function violations(filePath: string, code: string) {
 
 const pedidos = 'apps/api/src/modules/pedidos/ilegal.ts';
 
-describe('límites entre módulos de dominio', () => {
+// La primera prueba paga el arranque de ESLint, que en una máquina cargada pasa de 5 s.
+describe('límites entre módulos de dominio', { timeout: 30_000 }, () => {
   it('rechaza importar la implementación interna de otro módulo', async () => {
     const found = await violations(
       pedidos,
