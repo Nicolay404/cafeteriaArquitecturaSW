@@ -13,6 +13,7 @@ import {
   StatusMessage,
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../cliente-api.ts';
+import { SPLIT_ACCESO } from '../paneles-visuales.ts';
 
 const NAV = [{ href: '/registro', label: 'Crear cuenta' }] as const;
 
@@ -68,6 +69,7 @@ export function FormularioAcceso() {
       title="Iniciar sesión"
       intro="Entra para hacer tus pedidos y ver tu historial."
       nav={NAV}
+      split={SPLIT_ACCESO}
     >
       {general ? <StatusMessage kind={general.kind}>{general.text}</StatusMessage> : null}
       {needsConfirmation ? (

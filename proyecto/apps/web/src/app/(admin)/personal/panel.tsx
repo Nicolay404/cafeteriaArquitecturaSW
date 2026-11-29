@@ -8,6 +8,7 @@ import {
   AccountShell,
   Badge,
   Button,
+  Cargando,
   ConfirmDialog,
   ErrorSummary,
   Field,
@@ -237,7 +238,7 @@ export function PanelPersonal() {
   if (state.kind === 'loading')
     return (
       <AccountShell title="Administración de personal" size="wide" nav={NAV}>
-        <output>Cargando la lista de personal…</output>
+        <Cargando>Cargando la lista de personal…</Cargando>
       </AccountShell>
     );
 
@@ -367,9 +368,37 @@ export function PanelPersonal() {
         </section>
       ) : null}
 
+      {state.items.length > 0 ? (
+        <section className="resumen-metricas" aria-label="Resumen del personal">
+          <div className="metrica-tarjeta">
+            <span className="metrica-etiqueta">Total</span>
+            <span className="metrica-valor">{state.items.length}</span>
+          </div>
+          <div className="metrica-tarjeta">
+            <span className="metrica-etiqueta">Activas</span>
+            <span className="metrica-valor">
+              {state.items.filter((i) => i.estado === 'activa').length}
+            </span>
+          </div>
+          <div className="metrica-tarjeta">
+            <span className="metrica-etiqueta">Pendientes</span>
+            <span className="metrica-valor">
+              {state.items.filter((i) => i.estado === 'pendiente').length}
+            </span>
+          </div>
+          <div className="metrica-tarjeta">
+            <span className="metrica-etiqueta">Con 2FA</span>
+            <span className="metrica-valor">
+              {state.items.filter((i) => i.mfaConfigurado).length}
+            </span>
+          </div>
+        </section>
+      ) : null}
+
       {state.items.length === 0 ? (
-        <section className="panel-bloque" aria-label="Sin cuentas de personal">
-          <p style={{ marginTop: 0 }}>Todavía no hay cuentas de personal registradas.</p>
+        <section className="vacio-tarjeta" aria-label="Sin cuentas de personal">
+          <h2 style={{ marginTop: 0 }}>Todavía no hay cuentas de personal</h2>
+          <p>Invita a una persona para que cree su contraseña y active su segundo factor.</p>
           {!inviteOpen ? (
             <Button type="button" onClick={() => setInviteOpen(true)}>
               Invitar a la primera persona

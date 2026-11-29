@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { correoRequest } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Button, ErrorSummary, Field, StatusMessage } from '@cafeteria/ui';
 import { llamar, validar } from '../cliente-api.ts';
+import { SPLIT_ACCESO } from '../paneles-visuales.ts';
 
 export function FormularioRecuperar() {
   const [correo, setCorreo] = useState('');
@@ -46,6 +47,7 @@ export function FormularioRecuperar() {
       title="Recuperar contraseña"
       intro="Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva."
       nav={[{ href: '/acceso', label: 'Iniciar sesión' }]}
+      split={SPLIT_ACCESO}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       <form onSubmit={(event) => void submit(event)} noValidate>

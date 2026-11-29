@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AccountShell, Badge, Button, StatusMessage } from '@cafeteria/ui';
+import { AccountShell, Badge, Button, Cargando, Icono, StatusMessage } from '@cafeteria/ui';
 import type { NavItem } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
 import { navCliente } from '../reautenticar-dialogo.tsx';
@@ -42,8 +42,8 @@ export function Panel() {
 
   if (state === 'loading')
     return (
-      <AccountShell title="Mi cuenta">
-        <output>Cargando tu cuenta…</output>
+      <AccountShell title="Mi cuenta" size="wide">
+        <Cargando>Cargando tu cuenta…</Cargando>
       </AccountShell>
     );
 
@@ -59,7 +59,7 @@ export function Panel() {
 
   if (state === 'error')
     return (
-      <AccountShell title="Mi cuenta">
+      <AccountShell title="Mi cuenta" size="wide">
         <StatusMessage kind="error">
           No pudimos cargar tu cuenta. Recarga la página en un momento.
         </StatusMessage>
@@ -85,8 +85,13 @@ export function Panel() {
           ? 'Iniciaste sesión correctamente. Desde aquí puedes gestionar tu perfil, consultar tus pedidos y ejercer tus derechos de privacidad.'
           : 'Iniciaste sesión correctamente.'
       }
-      size="medium"
+      size="wide"
       nav={nav}
+      headerAction={
+        <Button variant="secondary" busy={busy} onClick={() => void logout(state)}>
+          Cerrar sesión
+        </Button>
+      }
     >
       {faltaVerificarMfa ? (
         <StatusMessage kind="warning">
@@ -95,7 +100,15 @@ export function Panel() {
         </StatusMessage>
       ) : null}
 
-      <section className="panel-bloque" aria-label="Resumen de tu cuenta">
+      <section className="cuenta-hero-panel" aria-label="Resumen de tu cuenta">
+        <div>
+          <h2>Estado de tu sesión</h2>
+          <p>
+            {esCliente
+              ? 'Tu cuenta está lista. El menú y los pedidos en línea llegarán pronto.'
+              : 'Tienes acceso a las funciones asignadas a tu rol.'}
+          </p>
+        </div>
         <dl className="panel-datos">
           <div className="panel-fila">
             <dt className="panel-etiqueta">Tipo de cuenta</dt>
@@ -122,20 +135,58 @@ export function Panel() {
         </dl>
       </section>
 
+      {esCliente ? (
+        <div className="cuenta-atajos">
+          <article className="cuenta-atajo">
+            <div>
+              <span className="tarjeta-icono" aria-hidden="true">
+                <Icono nombre="persona" tamano={22} />
+              </span>
+              <h2 style={{ marginTop: '0.75rem' }}>Perfil y acceso</h2>
+              <p>Actualiza tu nombre, teléfono, correo electrónico y contraseña.</p>
+            </div>
+            <div>
+              <a className="boton" href="/perfil">
+                Mi perfil
+              </a>
+            </div>
+          </article>
+
+          <article className="cuenta-atajo">
+            <div>
+              <span className="tarjeta-icono" aria-hidden="true">
+                <Icono nombre="recibo" tamano={22} />
+              </span>
+              <h2 style={{ marginTop: '0.75rem' }}>Historial de pedidos</h2>
+              <p>Revisa tus pedidos por fecha, total y estado cuando estén activos.</p>
+            </div>
+            <div>
+              <a className="boton boton-secundario" href="/pedidos">
+                Mis pedidos
+              </a>
+            </div>
+          </article>
+
+          <article className="cuenta-atajo">
+            <div>
+              <span className="tarjeta-icono" aria-hidden="true">
+                <Icono nombre="escudo" tamano={22} />
+              </span>
+              <h2 style={{ marginTop: '0.75rem' }}>Privacidad y LOPDP</h2>
+              <p>
+                Consulta tus datos, gestiona consentimientos, descarga una copia o borra tu cuenta.
+              </p>
+            </div>
+            <div>
+              <a className="boton boton-secundario" href="/privacidad">
+                Privacidad y mis datos
+              </a>
+            </div>
+          </article>
+        </div>
+      ) : null}
+
       <div className="acciones">
-        {esCliente ? (
-          <>
-            <a className="boton" href="/perfil">
-              Mi perfil
-            </a>
-            <a className="boton boton-secundario" href="/pedidos">
-              Mis pedidos
-            </a>
-            <a className="boton boton-secundario" href="/privacidad">
-              Privacidad y mis datos
-            </a>
-          </>
-        ) : null}
         {esAdmin ? (
           <a className="boton" href="/personal">
             Administrar personal
@@ -149,9 +200,6 @@ export function Panel() {
             Configurar segundo factor
           </a>
         ) : null}
-        <Button variant="secondary" busy={busy} onClick={() => void logout(state)}>
-          Cerrar sesión
-        </Button>
       </div>
     </AccountShell>
   );

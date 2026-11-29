@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { restablecerRequest } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Button, ErrorSummary, PasswordField, StatusMessage } from '@cafeteria/ui';
 import { camposPorNombre, llamar, validar } from '../cliente-api.ts';
+import { SPLIT_ACCESO } from '../paneles-visuales.ts';
 
 export function FormularioRestablecer({ token }: Readonly<{ token: string }>) {
   const [contrasena, setContrasena] = useState('');
@@ -66,6 +67,7 @@ export function FormularioRestablecer({ token }: Readonly<{ token: string }>) {
     <AccountShell
       title="Elegir contraseña nueva"
       intro="Usa al menos 12 caracteres. Una frase larga que solo tú conozcas funciona mejor que símbolos."
+      split={SPLIT_ACCESO}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       <form onSubmit={(event) => void submit(event)} noValidate>
