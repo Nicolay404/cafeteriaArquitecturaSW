@@ -69,8 +69,8 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T031 [US3] Pruebas de integración en `proyecto/tests/integration/clientes-us3.int.spec.ts`: lectura y edición del perfil propio (nunca el de otro), cambio de correo con confirmación y aviso al anterior, cambio de contraseña que corta las demás sesiones, historial ordenado del más reciente al más antiguo con el doble.
 - [X] T032 [US3] Implementar `GET/PATCH /clientes/yo`, cambio de correo y de contraseña en `proyecto/apps/api/src/modules/clientes/profile.controller.ts` y `profile.service.ts`.
 - [X] T033 [US3] Implementar `GET /clientes/yo/pedidos` sobre el puerto `PedidosPorCliente` (vacío en ejecución hasta el Spec #6) en `proyecto/apps/api/src/modules/clientes/orders-history.controller.ts`.
-- [ ] T034 [P] [US3] Construir las pantallas `perfil` y `pedidos` (estado vacío explicado) en `proyecto/apps/web/src/app/(cuenta)/` con la skill `design-taste-frontend`, confirmación de guardado anunciada con `role="status"`.
-- [ ] T035 [US3] E2E y axe de US3 en `proyecto/tests/e2e/clientes-us3.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us3.md` (historial real: no evaluable hasta el Spec #6).
+- [X] T034 [P] [US3] Construir las pantallas `perfil` y `pedidos` (estado vacío explicado) en `proyecto/apps/web/src/app/(cuenta)/` con la skill `design-taste-frontend`, confirmación de guardado anunciada con `role="status"`.
+- [X] T035 [US3] E2E y axe de US3 en `proyecto/tests/e2e/clientes-us3.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us3.md` (historial real: no evaluable hasta el Spec #6).
 
 ## Fase 6: US4 — Derechos sobre mis datos (P2)
 
@@ -80,8 +80,8 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T036 [US4] Pruebas de integración en `proyecto/tests/integration/clientes-us4.int.spec.ts`: inventario de datos, historial de consentimientos con fecha, exportación `cafeteria-export/1` completa en < 1 min, eliminación con reautenticación (PII borrada, acceso imposible, evento `cliente.eliminado` en outbox), caso con pedido en curso → `pendiente_de_pedidos` y búsqueda por el correo eliminado sin resultados.
 - [X] T037 [US4] Implementar inventario y consentimientos en `proyecto/apps/api/src/modules/clientes/privacy.controller.ts` y `consents.service.ts`.
 - [X] T038 [US4] Implementar exportación y eliminación con anonimización y solicitud de derechos sin PII en `proyecto/apps/api/src/modules/clientes/rights.service.ts`.
-- [ ] T039 [P] [US4] Construir la pantalla `privacidad` (inventario, consentimientos, descarga y eliminación con confirmación explícita y reautenticación) en `proyecto/apps/web/src/app/(cuenta)/privacidad/` con la skill `design-taste-frontend`.
-- [ ] T040 [US4] E2E y axe de US4 en `proyecto/tests/e2e/clientes-us4.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us4.md` (anonimización de pedidos: no evaluable hasta el Spec #6).
+- [X] T039 [P] [US4] Construir la pantalla `privacidad` (inventario, consentimientos, descarga y eliminación con confirmación explícita y reautenticación) en `proyecto/apps/web/src/app/(cuenta)/privacidad/` con la skill `design-taste-frontend`.
+- [X] T040 [US4] E2E y axe de US4 en `proyecto/tests/e2e/clientes-us4.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us4.md` (anonimización de pedidos: no evaluable hasta el Spec #6).
 
 ## Fase 7: Cierre transversal
 
