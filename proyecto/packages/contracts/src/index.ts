@@ -1,5 +1,6 @@
 export * from './identidad.js';
 export * from './clientes.js';
+export * from './catalogo.js';
 export type { Db, TransactionalDb } from './db.js';
 export { buildCandidate, candidateId, parseCandidate } from './candidate.js';
 export type { Candidate } from './candidate.js';
