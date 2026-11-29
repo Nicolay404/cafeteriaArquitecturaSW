@@ -27,12 +27,14 @@ export function TarjetaProducto({ producto }: Readonly<{ producto: ProductoPubli
       }
     >
       {producto.imagenUrl && (
-        <img
-          className="producto-foto"
-          src={producto.imagenUrl}
-          alt={producto.textoAlternativo}
-          loading="lazy"
-        />
+        <div className="producto-foto-marco">
+          <img
+            className="producto-foto"
+            src={producto.imagenUrl}
+            alt={producto.textoAlternativo}
+            loading="lazy"
+          />
+        </div>
       )}
       <div className="producto-cuerpo">
         <div className="producto-cabecera">

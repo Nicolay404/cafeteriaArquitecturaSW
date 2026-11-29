@@ -19,6 +19,7 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
   const [cargando, setCargando] = useState(!inicial);
   const [error, setError] = useState<string | null>(null);
   const [categoriaActiva, setCategoriaActiva] = useState<string>('');
+  const [busqueda, setBusqueda] = useState<string>('');
   const [alergenosExcluidos, setAlergenosExcluidos] = useState<Alergeno[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const secuenciaRef = useRef(0);
@@ -81,125 +82,177 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
   }
 
   const categorias = datos?.categorias ?? [];
-  const categoriasVisibles = categoriaActiva
+  const termino = busqueda.trim().toLocaleLowerCase('es-EC');
+  const categoriasPorCategoria = categoriaActiva
     ? categorias.filter((c) => c.nombre === categoriaActiva)
     : categorias;
+  const categoriasVisibles = termino
+    ? categoriasPorCategoria
+        .map((c) => ({
+          ...c,
+          productos: c.productos.filter(
+            (p) =>
+              p.nombre.toLocaleLowerCase('es-EC').includes(termino) ||
+              (p.descripcion ?? '').toLocaleLowerCase('es-EC').includes(termino),
+          ),
+        }))
+        .filter((c) => c.productos.length > 0)
+    : categoriasPorCategoria;
   const totalProductos = categoriasVisibles.reduce((acc, c) => acc + c.productos.length, 0);
 
   return (
     <div className="tienda-shell">
       <SiteHeader nav={TIENDA_NAV} />
       <main id="contenido" tabIndex={-1} className="tienda-main">
-        <header className="tienda-encabezado">
-          <h1>Menú de la cafetería</h1>
-          <p className="cuenta-intro">
-            Consulta los productos vigentes, sus precios en dólares (IVA incluido), alérgenos y
-            disponibilidad actualizada.
-          </p>
+        <header className="tienda-encabezado tienda-encabezado-editorial">
+          <div className="tienda-encabezado-texto">
+            <h1>Menú de la cafetería</h1>
+            <p className="cuenta-intro">
+              Consulta los productos vigentes, sus precios en dólares (IVA incluido), alérgenos y
+              disponibilidad actualizada en tiempo real.
+            </p>
+            {datos && (
+              <div className="tienda-encabezado-meta">
+                <span className="tienda-meta-pildora">
+                  {categorias.length}{' '}
+                  {categorias.length === 1 ? 'categoría activa' : 'categorías activas'}
+                </span>
+                <span className="tienda-meta-pildora">Precios en USD · IVA incluido</span>
+              </div>
+            )}
+          </div>
+          <div className="tienda-encabezado-foto" aria-hidden="true">
+            <img src="/images/barra-cafe.jpg" alt="" />
+          </div>
         </header>
 
         {error && <StatusMessage kind="error">{error}</StatusMessage>}
 
-        {datos && (
-          <section className="tienda-filtros" aria-label="Filtros del menú">
-            {categorias.length > 0 && (
-              <fieldset>
-                <legend>Filtrar por categoría</legend>
-                <div className="pildoras-grupo">
-                  <button
-                    type="button"
-                    className="pildora-filtro"
-                    aria-pressed={categoriaActiva === ''}
-                    onClick={() => setCategoriaActiva('')}
-                  >
-                    Todas
-                  </button>
-                  {categorias.map((cat) => (
-                    <button
-                      key={cat.nombre}
-                      type="button"
-                      className="pildora-filtro"
-                      aria-pressed={categoriaActiva === cat.nombre}
-                      onClick={() => setCategoriaActiva(cat.nombre)}
-                    >
-                      {cat.nombre}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-
-            <fieldset>
-              <legend>Excluir productos que contengan alérgenos</legend>
-              <div className="alergenos-lista">
-                {datos.alergenosDisponibles.map((alergeno) => {
-                  const marcado = alergenosExcluidos.includes(alergeno.codigo);
-                  return (
-                    <label key={alergeno.codigo} className="alergeno-opcion">
-                      <input
-                        type="checkbox"
-                        checked={marcado}
-                        onChange={() => alternarAlergeno(alergeno.codigo)}
-                      />
-                      <span>Sin {alergeno.etiqueta.toLocaleLowerCase('es-EC')}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <output aria-live="polite">
-              {cargando
-                ? 'Actualizando menú…'
-                : `Mostrando ${totalProductos} ${totalProductos === 1 ? 'producto' : 'productos'}.`}
-            </output>
-          </section>
-        )}
-
         {cargando && !datos && <Cargando>Cargando el menú…</Cargando>}
 
-        {datos && datos.proximosMenus.length > 0 && (
-          <section className="proximos-horarios" aria-labelledby="proximos-titulo">
-            <h2 id="proximos-titulo">Menús disponibles en otro horario</h2>
-            <ul>
-              {datos.proximosMenus.map((menu) => (
-                <li key={menu.menuId}>
-                  <strong>{menu.nombre}:</strong> {menu.proximaDisponibilidadTexto}.
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {datos && (
+          <div className="tienda-workspace">
+            <aside className="tienda-lateral" aria-label="Filtros del menú">
+              <div className="tienda-busqueda campo">
+                <label htmlFor="menu-busqueda">Buscar en la carta</label>
+                <input
+                  id="menu-busqueda"
+                  type="search"
+                  value={busqueda}
+                  placeholder="Ej. espresso, café, té…"
+                  onChange={(e) => setBusqueda(e.target.value)}
+                />
+              </div>
 
-        {datos && !cargando && !error && categoriasVisibles.length === 0 && (
-          <section className="catalogo-vacio" aria-labelledby="vacio-titulo">
-            <h2 id="vacio-titulo">No hay productos disponibles con estos criterios</h2>
-            <p>
-              {alergenosExcluidos.length > 0 || categoriaActiva
-                ? 'Prueba quitando algún filtro de categoría o alérgenos para ver más opciones.'
-                : 'En este momento no hay un menú publicado y vigente. Vuelve a consultar en el próximo horario.'}
-            </p>
-          </section>
-        )}
-
-        {!error &&
-          categoriasVisibles.map((categoria, indice) => {
-            const headingId = idCategoriaSeguro(categoria.nombre, indice);
-            return (
-              <section
-                key={categoria.nombre}
-                className="catalogo-categoria"
-                aria-labelledby={headingId}
-              >
-                <h2 id={headingId}>{categoria.nombre}</h2>
-                <div className="catalogo-cuadricula">
-                  {categoria.productos.map((producto) => (
-                    <TarjetaProducto key={producto.id} producto={producto} />
-                  ))}
+              <fieldset className="tienda-alergenos-bloque">
+                <legend>Excluir productos que contengan alérgenos</legend>
+                <div className="alergenos-lista alergenos-lista-vertical">
+                  {datos.alergenosDisponibles.map((alergeno) => {
+                    const marcado = alergenosExcluidos.includes(alergeno.codigo);
+                    return (
+                      <label key={alergeno.codigo} className="alergeno-opcion">
+                        <input
+                          type="checkbox"
+                          checked={marcado}
+                          onChange={() => alternarAlergeno(alergeno.codigo)}
+                        />
+                        <span>Sin {alergeno.etiqueta.toLocaleLowerCase('es-EC')}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-              </section>
-            );
-          })}
+              </fieldset>
+
+              <output aria-live="polite" className="tienda-resumen-conteo">
+                {cargando
+                  ? 'Actualizando menú…'
+                  : `Mostrando ${totalProductos} ${totalProductos === 1 ? 'producto' : 'productos'}.`}
+              </output>
+            </aside>
+
+            <div className="tienda-contenido">
+              {categorias.length > 0 && (
+                <section className="tienda-barra-categorias" aria-label="Categorías del menú">
+                  <fieldset>
+                    <legend>Filtrar por categoría</legend>
+                    <div className="pildoras-grupo">
+                      <button
+                        type="button"
+                        className="pildora-filtro"
+                        aria-pressed={categoriaActiva === ''}
+                        onClick={() => setCategoriaActiva('')}
+                      >
+                        Todas
+                      </button>
+                      {categorias.map((cat) => (
+                        <button
+                          key={cat.nombre}
+                          type="button"
+                          className="pildora-filtro"
+                          aria-pressed={categoriaActiva === cat.nombre}
+                          onClick={() => setCategoriaActiva(cat.nombre)}
+                        >
+                          {cat.nombre}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </section>
+              )}
+
+              {datos.proximosMenus.length > 0 && (
+                <section className="proximos-horarios" aria-labelledby="proximos-titulo">
+                  <h2 id="proximos-titulo">Menús disponibles en otro horario</h2>
+                  <ul>
+                    {datos.proximosMenus.map((menu) => (
+                      <li key={menu.menuId}>
+                        <strong>{menu.nombre}:</strong> {menu.proximaDisponibilidadTexto}.
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {!cargando && !error && categoriasVisibles.length === 0 && (
+                <section
+                  className="catalogo-vacio catalogo-vacio-editorial"
+                  aria-labelledby="vacio-titulo"
+                >
+                  <div className="catalogo-vacio-texto">
+                    <h2 id="vacio-titulo">No hay productos disponibles con estos criterios</h2>
+                    <p>
+                      {alergenosExcluidos.length > 0 || categoriaActiva || termino
+                        ? 'Prueba quitando algún filtro de búsqueda, categoría o alérgenos para ver más opciones.'
+                        : 'En este momento no hay un menú publicado y vigente. Vuelve a consultar en el próximo horario.'}
+                    </p>
+                  </div>
+                  <div className="catalogo-vacio-foto" aria-hidden="true">
+                    <img src="/images/latte-arte.jpg" alt="" />
+                  </div>
+                </section>
+              )}
+
+              {!error &&
+                categoriasVisibles.map((categoria, indice) => {
+                  const headingId = idCategoriaSeguro(categoria.nombre, indice);
+                  return (
+                    <section
+                      key={categoria.nombre}
+                      className="catalogo-categoria"
+                      aria-labelledby={headingId}
+                    >
+                      <h2 id={headingId}>{categoria.nombre}</h2>
+                      <div className="catalogo-cuadricula">
+                        {categoria.productos.map((producto) => (
+                          <TarjetaProducto key={producto.id} producto={producto} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+            </div>
+          </div>
+        )}
       </main>
       <SiteFooter />
     </div>
