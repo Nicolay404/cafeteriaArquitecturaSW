@@ -132,5 +132,48 @@ describe('T014 — US2: crear borrador, subir imagen, previsualizar y publicar e
     expect(elapsedMs).toBeLessThan(10_000);
     expect(tiendaDespues.menusVigentes.map((m) => m.nombre)).toEqual(['Carta tarde [Ensayo]']);
     expect(tiendaDespues.categorias[0]!.productos[0]!.precioCentavos).toBe(225);
+
+    // 8. Editar menú, categoría, eliminar categoría vacía y retirar menú (cobertura CRUD completa).
+    const revTrasPub = (pubOk.body['menu'] as { revision: number }).revision;
+    const editMenu = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}`, {
+      method: 'PATCH',
+      actor: admin,
+      body: { revisionEsperada: revTrasPub, descripcion: 'Descripción actualizada' },
+    });
+    expect(editMenu.status).toBe(200);
+    let revActual = (editMenu.body['menu'] as { revision: number }).revision;
+
+    const editCat = await env.api(`/api/admin/catalogo/categorias/${catId}`, {
+      method: 'PATCH',
+      actor: admin,
+      body: { revisionEsperada: revActual, nombre: 'Cafés Especiales [Ensayo]' },
+    });
+    expect(editCat.status).toBe(200);
+    revActual = editCat.body['menuRevision'] as number;
+
+    const catExtra = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/categorias`, {
+      method: 'POST',
+      actor: admin,
+      body: { nombre: 'Temporal [Ensayo]', orden: 1, revisionEsperada: revActual },
+    });
+    revActual = catExtra.body['menuRevision'] as number;
+    const catExtraId = (catExtra.body['categoria'] as { id: string }).id;
+
+    const delCat = await env.api(`/api/admin/catalogo/categorias/${catExtraId}`, {
+      method: 'DELETE',
+      actor: admin,
+      body: { revisionEsperada: revActual },
+    });
+    expect(delCat.status).toBe(204);
+
+    const retirar = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/retirar`, {
+      method: 'POST',
+      actor: admin,
+      body: { revisionEsperada: revActual + 1 },
+    });
+    expect(retirar.status).toBe(200);
+    const tiendaRetirada = (await env.api('/api/catalogo/menu'))
+      .body as unknown as MenuPublicoResponse;
+    expect(tiendaRetirada.menusVigentes).toEqual([]);
   });
 });
