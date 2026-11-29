@@ -1,7 +1,15 @@
 # Dirección visual — Proyecto Cafetería (PROPUESTA, pendiente de aprobación)
 
 **Fecha:** 2026-11-28 · **Spec:** `#2 Identidad y gestión de clientes` (T009 / rediseño de interfaz y T029)  
-**Estado:** **Aprobada por el líder el 2026-11-28 para las pantallas de cuenta, segundo factor, invitación y personal; pendiente del equipo (T045).** La portada NO está aprobada ni se implementa en esta rama; los titulares de sus bocetos son ejemplos, no textos aprobados.
+**Estado:** **Rediseño implementado, incluida la portada, aprobado por el líder el 2026-11-29; pendiente del equipo (T045).** Los bocetos y la paleta de abajo son la propuesta del 2026-11-28; lo vigente se resume en «Revisión del 2026-11-29».
+
+## Revisión del 2026-11-29 (vigente)
+
+- **Portada** con hero fotográfico, accesos a iniciar sesión y crear cuenta, y dos secciones sobre la cuenta. Sin menú, precios ni datos del negocio.
+- **Acceso y alta** en dos columnas (formulario y foto) desde 960 px; en móvil, solo el formulario. **Área de cliente y personal** a todo el ancho.
+- **Colores:** los de `proyecto/packages/ui/src/ui.css`; contrastes medidos en `../evidence/accesibilidad.md`.
+- **Fotografías:** CC0, de relleno; ver `fotografias.md`.
+- **Movimiento:** al cargar la portada, el texto sube, las fotos entran y sale vapor de la taza; ocurre una vez y termina antes de 5 s. Sin bucles ni efectos al desplazar; con movimiento reducido no hay animación.
 
 ---
 
@@ -439,8 +447,8 @@ Ninguna de estas piezas se inventará ni se generará con IA; cuando se construy
 
 ## Registro de aprobación
 
-- **Estado actual:** aprobada por el líder el 2026-11-28; pendiente del equipo (T045).
-- **Alcance aprobado:** pantallas de cuenta (`/registro`, `/acceso`, `/confirmar`, `/recuperar`, `/restablecer`, `/cuenta`), segundo factor (`/mfa/configurar`, `/mfa/verificar`), invitación (`/invitacion`) y administración de personal (`/personal`). La portada queda como propuesta no aprobada y sus titulares son ejemplos.
+- **Estado actual:** aprobada por el líder el 2026-11-28 y su rediseño con portada y fotografías el 2026-11-29; pendiente del equipo (T045).
+- **Alcance aprobado:** pantallas de cuenta (`/registro`, `/acceso`, `/confirmar`, `/recuperar`, `/restablecer`, `/cuenta`), segundo factor (`/mfa/configurar`, `/mfa/verificar`), invitación (`/invitacion`) y administración de personal (`/personal`). El 2026-11-29 el líder pidió el rediseño, vio la portada y la aprobó pidiendo la animación del hero.
 - **Decisiones confirmadas (2026-11-28):**
   - Tipografía: **Plus Jakarta Sans** autoalojada en `proyecto/apps/web/public/fonts/` con su licencia `OFL.txt` (la fuente caligráfica queda para la portada futura).
   - Código QR: paquete `qrcode-generator` (versión exacta, sin dependencias, licencia MIT), generado íntegramente en el navegador sin enviar el secreto a servicios externos ni guardarlo en almacenamiento local.
