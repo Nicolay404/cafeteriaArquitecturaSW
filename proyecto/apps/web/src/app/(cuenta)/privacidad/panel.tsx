@@ -12,7 +12,15 @@ import type {
   Exportacion,
   SesionResponse,
 } from '@cafeteria/contracts/cuenta';
-import { AccountShell, Badge, Button, ErrorSummary, Field, StatusMessage } from '@cafeteria/ui';
+import {
+  AccountShell,
+  Badge,
+  Button,
+  Cargando,
+  ErrorSummary,
+  Field,
+  StatusMessage,
+} from '@cafeteria/ui';
 import { esperaLegible, llamar, validar } from '../cliente-api.ts';
 import {
   ReautenticarDialogo,
@@ -244,7 +252,7 @@ export function PanelPrivacidad() {
   if (state.kind === 'loading')
     return (
       <AccountShell title="Privacidad y mis datos" size="wide" nav={NAV}>
-        <output>Cargando tu información de privacidad…</output>
+        <Cargando>Cargando tu información de privacidad…</Cargando>
       </AccountShell>
     );
 
@@ -400,62 +408,64 @@ export function PanelPrivacidad() {
         </div>
       </section>
 
-      <section className="panel-bloque" aria-labelledby="privacidad-exportar-titulo">
-        <h2 id="privacidad-exportar-titulo">Descargar una copia de mis datos</h2>
-        <p style={{ marginTop: 0 }}>
-          Obtendrás un archivo JSON legible por máquina con tu perfil, consentimientos, solicitudes,
-          pedidos y eventos de seguridad de tu cuenta.
-        </p>
-        {exportStatus ? (
-          <StatusMessage kind={exportStatus.kind}>{exportStatus.text}</StatusMessage>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          busy={exporting}
-          busyLabel="Preparando descarga…"
-          onClick={() => void executeExport(state.csrf)}
-        >
-          Descargar mis datos (.json)
-        </Button>
-      </section>
-
-      <section className="panel-bloque" aria-labelledby="privacidad-eliminar-titulo">
-        <h2 id="privacidad-eliminar-titulo">Eliminar mi cuenta</h2>
-        <StatusMessage kind="warning">
-          Esta acción no se puede deshacer. Eliminaremos tus datos personales, cerraremos tus
-          sesiones y anonimizaremos tus pedidos para conservar la contabilidad.
-        </StatusMessage>
-        {deleteStatus ? (
-          <StatusMessage kind={deleteStatus.kind}>{deleteStatus.text}</StatusMessage>
-        ) : null}
-        <form
-          onSubmit={(event) => void submitDelete(event)}
-          noValidate
-          aria-labelledby="privacidad-eliminar-titulo"
-        >
-          <ErrorSummary
-            attempt={deleteAttempt}
-            errors={deleteError ? [{ fieldId: 'confirmacion', message: deleteError }] : []}
-          />
-          <Field
-            id="confirmacion"
-            name="confirmacion"
-            label="Escribe ELIMINAR para confirmar"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            required
-            value={confirmacion}
-            onChange={(event) => setConfirmacion(event.target.value)}
-            error={deleteError}
-          />
-          <Button type="submit" variant="danger" busy={deleting} busyLabel="Eliminando cuenta…">
-            Eliminar mi cuenta definitivamente
+      <div className="rejilla-dos">
+        <section className="panel-bloque" aria-labelledby="privacidad-exportar-titulo">
+          <h2 id="privacidad-exportar-titulo">Descargar una copia de mis datos</h2>
+          <p style={{ marginTop: 0 }}>
+            Obtendrás un archivo JSON legible por máquina con tu perfil, consentimientos,
+            solicitudes, pedidos y eventos de seguridad de tu cuenta.
+          </p>
+          {exportStatus ? (
+            <StatusMessage kind={exportStatus.kind}>{exportStatus.text}</StatusMessage>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            busy={exporting}
+            busyLabel="Preparando descarga…"
+            onClick={() => void executeExport(state.csrf)}
+          >
+            Descargar mis datos (.json)
           </Button>
-        </form>
-      </section>
+        </section>
+
+        <section className="panel-bloque" aria-labelledby="privacidad-eliminar-titulo">
+          <h2 id="privacidad-eliminar-titulo">Eliminar mi cuenta</h2>
+          <StatusMessage kind="warning">
+            Esta acción no se puede deshacer. Eliminaremos tus datos personales, cerraremos tus
+            sesiones y anonimizaremos tus pedidos para conservar la contabilidad.
+          </StatusMessage>
+          {deleteStatus ? (
+            <StatusMessage kind={deleteStatus.kind}>{deleteStatus.text}</StatusMessage>
+          ) : null}
+          <form
+            onSubmit={(event) => void submitDelete(event)}
+            noValidate
+            aria-labelledby="privacidad-eliminar-titulo"
+          >
+            <ErrorSummary
+              attempt={deleteAttempt}
+              errors={deleteError ? [{ fieldId: 'confirmacion', message: deleteError }] : []}
+            />
+            <Field
+              id="confirmacion"
+              name="confirmacion"
+              label="Escribe ELIMINAR para confirmar"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              required
+              value={confirmacion}
+              onChange={(event) => setConfirmacion(event.target.value)}
+              error={deleteError}
+            />
+            <Button type="submit" variant="danger" busy={deleting} busyLabel="Eliminando cuenta…">
+              Eliminar mi cuenta definitivamente
+            </Button>
+          </form>
+        </section>
+      </div>
 
       <ReautenticarDialogo
         open={pendingRetry !== null}

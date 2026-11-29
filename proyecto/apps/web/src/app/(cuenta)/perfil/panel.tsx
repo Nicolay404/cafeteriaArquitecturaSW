@@ -11,6 +11,7 @@ import type { PerfilResponse, SesionResponse } from '@cafeteria/contracts/cuenta
 import {
   AccountShell,
   Button,
+  Cargando,
   ErrorSummary,
   Field,
   PasswordField,
@@ -243,8 +244,8 @@ export function PanelPerfil() {
 
   if (state.kind === 'loading')
     return (
-      <AccountShell title="Mi perfil" size="medium" nav={NAV}>
-        <output>Cargando tu perfil…</output>
+      <AccountShell title="Mi perfil" size="wide" nav={NAV}>
+        <Cargando>Cargando tu perfil…</Cargando>
       </AccountShell>
     );
 
@@ -293,7 +294,7 @@ export function PanelPerfil() {
     <AccountShell
       title="Mi perfil"
       intro="Consulta y actualiza tus datos personales, tu correo electrónico y tu contraseña."
-      size="medium"
+      size="wide"
       nav={NAV}
     >
       {state.perfil.correoPendiente ? (
@@ -346,93 +347,96 @@ export function PanelPerfil() {
         </form>
       </section>
 
-      <section className="panel-bloque" aria-labelledby="perfil-correo-titulo">
-        <h2 id="perfil-correo-titulo">Cambiar correo electrónico</h2>
-        <p className="campo-ayuda" style={{ marginTop: 0, marginBottom: '1rem' }}>
-          Te enviaremos un enlace al correo nuevo para confirmarlo y avisaremos al correo anterior.
-        </p>
-        {correoStatus ? (
-          <StatusMessage kind={correoStatus.kind}>{correoStatus.text}</StatusMessage>
-        ) : null}
-        <form
-          onSubmit={(event) => void submitCorreo(event)}
-          noValidate
-          aria-labelledby="perfil-correo-titulo"
-        >
-          <ErrorSummary
-            attempt={correoAttempt}
-            errors={
-              correoErrors['correoNuevo']
-                ? [{ fieldId: 'correoNuevo', message: correoErrors['correoNuevo'] }]
-                : []
-            }
-          />
-          <Field
-            id="correoNuevo"
-            name="correoNuevo"
-            label="Correo electrónico nuevo"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            value={correoNuevo}
-            onChange={(event) => setCorreoNuevo(event.target.value)}
-            error={correoErrors['correoNuevo']}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            busy={savingCorreo}
-            busyLabel="Enviando enlace…"
+      <div className="rejilla-dos">
+        <section className="panel-bloque" aria-labelledby="perfil-correo-titulo">
+          <h2 id="perfil-correo-titulo">Cambiar correo electrónico</h2>
+          <p className="campo-ayuda" style={{ marginTop: 0, marginBottom: '1rem' }}>
+            Te enviaremos un enlace al correo nuevo para confirmarlo y avisaremos al correo
+            anterior.
+          </p>
+          {correoStatus ? (
+            <StatusMessage kind={correoStatus.kind}>{correoStatus.text}</StatusMessage>
+          ) : null}
+          <form
+            onSubmit={(event) => void submitCorreo(event)}
+            noValidate
+            aria-labelledby="perfil-correo-titulo"
           >
-            Solicitar cambio de correo
-          </Button>
-        </form>
-      </section>
+            <ErrorSummary
+              attempt={correoAttempt}
+              errors={
+                correoErrors['correoNuevo']
+                  ? [{ fieldId: 'correoNuevo', message: correoErrors['correoNuevo'] }]
+                  : []
+              }
+            />
+            <Field
+              id="correoNuevo"
+              name="correoNuevo"
+              label="Correo electrónico nuevo"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={correoNuevo}
+              onChange={(event) => setCorreoNuevo(event.target.value)}
+              error={correoErrors['correoNuevo']}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              busy={savingCorreo}
+              busyLabel="Enviando enlace…"
+            >
+              Solicitar cambio de correo
+            </Button>
+          </form>
+        </section>
 
-      <section className="panel-bloque" aria-labelledby="perfil-clave-titulo">
-        <h2 id="perfil-clave-titulo">Cambiar contraseña</h2>
-        <p className="campo-ayuda" style={{ marginTop: 0, marginBottom: '1rem' }}>
-          Al cambiarla cerraremos tus otras sesiones abiertas.
-        </p>
-        {claveStatus ? (
-          <StatusMessage kind={claveStatus.kind}>{claveStatus.text}</StatusMessage>
-        ) : null}
-        <form
-          onSubmit={(event) => void submitClave(event)}
-          noValidate
-          aria-labelledby="perfil-clave-titulo"
-        >
-          <ErrorSummary attempt={claveAttempt} errors={claveErrorList} />
-          <PasswordField
-            id="actual"
-            name="actual"
-            label="Contraseña actual"
-            autoComplete="current-password"
-            required
-            value={actual}
-            onChange={(event) => setActual(event.target.value)}
-            error={claveErrors['actual']}
-          />
-          <PasswordField
-            id="nueva"
-            name="nueva"
-            label="Contraseña nueva"
-            autoComplete="new-password"
-            hint="Mínimo 12 caracteres. Una frase larga que solo tú conozcas funciona mejor que símbolos."
-            required
-            value={nueva}
-            onChange={(event) => setNueva(event.target.value)}
-            error={claveErrors['nueva']}
-          />
-          <Button type="submit" variant="secondary" busy={savingClave} busyLabel="Cambiando…">
-            Cambiar contraseña
-          </Button>
-        </form>
-      </section>
+        <section className="panel-bloque" aria-labelledby="perfil-clave-titulo">
+          <h2 id="perfil-clave-titulo">Cambiar contraseña</h2>
+          <p className="campo-ayuda" style={{ marginTop: 0, marginBottom: '1rem' }}>
+            Al cambiarla cerraremos tus otras sesiones abiertas.
+          </p>
+          {claveStatus ? (
+            <StatusMessage kind={claveStatus.kind}>{claveStatus.text}</StatusMessage>
+          ) : null}
+          <form
+            onSubmit={(event) => void submitClave(event)}
+            noValidate
+            aria-labelledby="perfil-clave-titulo"
+          >
+            <ErrorSummary attempt={claveAttempt} errors={claveErrorList} />
+            <PasswordField
+              id="actual"
+              name="actual"
+              label="Contraseña actual"
+              autoComplete="current-password"
+              required
+              value={actual}
+              onChange={(event) => setActual(event.target.value)}
+              error={claveErrors['actual']}
+            />
+            <PasswordField
+              id="nueva"
+              name="nueva"
+              label="Contraseña nueva"
+              autoComplete="new-password"
+              hint="Mínimo 12 caracteres. Una frase larga que solo tú conozcas funciona mejor que símbolos."
+              required
+              value={nueva}
+              onChange={(event) => setNueva(event.target.value)}
+              error={claveErrors['nueva']}
+            />
+            <Button type="submit" variant="secondary" busy={savingClave} busyLabel="Cambiando…">
+              Cambiar contraseña
+            </Button>
+          </form>
+        </section>
+      </div>
 
       <ReautenticarDialogo
         open={pendingRetry !== null}

@@ -6,6 +6,7 @@ import { mfaVerificarRequest } from '@cafeteria/contracts/cuenta';
 import type { SesionResponse } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Button, ErrorSummary, Field, StatusMessage } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../../cliente-api.ts';
+import { SPLIT_SEGURIDAD } from '../../paneles-visuales.ts';
 
 type Mode = 'totp' | 'recuperacion';
 type SessionState =
@@ -140,6 +141,7 @@ export function VerificarMfa() {
           ? 'Escribe el código temporal de 6 dígitos que muestra tu aplicación de autenticación.'
           : 'Escribe uno de los códigos de recuperación que guardaste al activar tu segundo factor.'
       }
+      split={SPLIT_SEGURIDAD}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       <form onSubmit={(event) => void submit(event)} noValidate>

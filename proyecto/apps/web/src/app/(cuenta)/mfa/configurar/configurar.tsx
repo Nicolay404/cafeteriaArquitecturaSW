@@ -11,6 +11,7 @@ import type {
 } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Button, ErrorSummary, Field, StatusMessage } from '@cafeteria/ui';
 import { camposPorNombre, llamar, validar } from '../../cliente-api.ts';
+import { SPLIT_SEGURIDAD } from '../../paneles-visuales.ts';
 
 interface QrMatrix {
   size: number;
@@ -232,8 +233,8 @@ export function ConfigurarMfa() {
     <AccountShell
       title="Configurar segundo factor"
       intro="Añade tu cuenta en una aplicación de autenticación (como Google Authenticator, FreeOTP o Aegis) y confirma con el código de 6 dígitos."
-      size="medium"
       nav={[{ href: '/cuenta', label: 'Mi cuenta' }]}
+      split={SPLIT_SEGURIDAD}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}
       {copied ? <StatusMessage kind="ok">{copied}</StatusMessage> : null}

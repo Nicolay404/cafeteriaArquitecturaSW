@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { correoRequest } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Button, ErrorSummary, Field, StatusMessage } from '@cafeteria/ui';
 import { llamar, validar } from '../cliente-api.ts';
+import { SPLIT_ACCESO } from '../paneles-visuales.ts';
 
 // La confirmación NO se hace al abrir el enlace sino al pulsar el botón: así los antivirus y las
 // vistas previas de los correos, que abren los enlaces solos, no gastan el enlace de un solo uso.
@@ -34,6 +35,7 @@ export function Confirmar({ token }: Readonly<{ token: string }>) {
     return (
       <AccountShell
         title={token ? 'No pudimos confirmar tu correo' : 'Pedir un enlace de confirmación'}
+        split={SPLIT_ACCESO}
         {...(token
           ? {}
           : {
@@ -46,7 +48,11 @@ export function Confirmar({ token }: Readonly<{ token: string }>) {
     );
 
   return (
-    <AccountShell title="Confirmar tu correo" intro="Un último paso para activar tu cuenta.">
+    <AccountShell
+      title="Confirmar tu correo"
+      intro="Un último paso para activar tu cuenta."
+      split={SPLIT_ACCESO}
+    >
       <Button type="button" busy={state === 'busy'} block onClick={() => void confirm()}>
         Confirmar mi correo
       </Button>

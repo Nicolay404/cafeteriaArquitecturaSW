@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { PedidoResumen, PedidosResponse } from '@cafeteria/contracts/cuenta';
-import { AccountShell, Badge, StatusMessage } from '@cafeteria/ui';
+import { AccountShell, Badge, Cargando, Icono, StatusMessage } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
 import { esSesionTerminada, formatearFecha, navCliente } from '../reautenticar-dialogo.tsx';
 
@@ -71,7 +71,7 @@ export function PanelPedidos() {
   if (state.kind === 'loading')
     return (
       <AccountShell title="Mis pedidos" size="wide" nav={NAV}>
-        <output>Cargando tu historial de pedidos…</output>
+        <Cargando>Cargando tu historial de pedidos…</Cargando>
       </AccountShell>
     );
 
@@ -114,12 +114,18 @@ export function PanelPedidos() {
       nav={NAV}
     >
       {state.pedidos.length === 0 ? (
-        <section className="panel-bloque" aria-label="Sin pedidos">
+        <section className="vacio-tarjeta" aria-label="Sin pedidos">
+          <span className="vacio-icono" aria-hidden="true">
+            <Icono nombre="taza" tamano={28} />
+          </span>
           <h2 style={{ marginTop: 0 }}>Todavía no tienes pedidos</h2>
-          <p style={{ marginBottom: 0 }}>
+          <p>
             Cuando realices pedidos en la cafetería, los verás aquí con su fecha, total y estado
             actual.
           </p>
+          <a className="boton boton-secundario" href="/cuenta">
+            Volver a mi cuenta
+          </a>
         </section>
       ) : (
         <div
