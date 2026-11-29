@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../../../test/api-mock.ts';
 import { PanelPerfil } from './panel.tsx';
@@ -151,5 +152,37 @@ describe('PanelPerfil', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Acceso no permitido' }),
     ).toBeTruthy();
+  });
+});
+
+describe('PanelPerfil con la carga repetida', () => {
+  it('una carga descartada que llega tarde no borra lo que ya se escribió', async () => {
+    const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    let release = () => {};
+    let profileLoads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (!String(input).endsWith('/yo')) return Promise.resolve(reply(SESION));
+        profileLoads += 1;
+        if (profileLoads > 1) return Promise.resolve(reply(PERFIL));
+        return new Promise<Response>((resolve) => {
+          release = () => resolve(reply(PERFIL));
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <PanelPerfil />
+      </StrictMode>,
+    );
+    const telefono = await screen.findByLabelText(/Teléfono/);
+    await user.clear(telefono);
+    await user.type(telefono, '0991234567');
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(profileLoads).toBe(2);
+    expect((screen.getByLabelText(/Teléfono/) as HTMLInputElement).value).toBe('0991234567');
   });
 });
