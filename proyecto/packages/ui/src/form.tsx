@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEventHandler, ReactNode } from 'react';
+import { Icono } from './iconos.tsx';
 
-// Componentes base de formulario y marcos (Spec #2, T010 / T029). Accesibilidad AAA por
-// construcción: etiqueta visible siempre, ayuda y error ligados con aria-describedby, resumen de
-// errores que recibe el foco, objetivos >= 48 px y estados que no dependen solo del color.
+// Componentes base de formulario y marcos (Spec #2). Accesibilidad AAA por construcción: etiqueta
+// visible siempre, ayuda y error ligados con aria-describedby, resumen de errores que recibe el
+// foco, objetivos >= 48 px y estados que no dependen solo del color.
 
 export interface FieldProps {
   id: string;
@@ -286,11 +287,81 @@ export interface NavItem {
   href: string;
   label: string;
   current?: boolean;
+  cta?: boolean;
+}
+
+export interface SplitVisual {
+  imageSrc: string;
+  imageAlt: string;
+  heading: string;
+  body: string;
+}
+
+export function BrandMark() {
+  return (
+    <span className="cuenta-marca-icono" aria-hidden="true">
+      <Icono nombre="taza" tamano={20} />
+    </span>
+  );
+}
+
+export function SiteHeader({ nav }: Readonly<{ nav?: readonly NavItem[] }>) {
+  return (
+    <header className="cuenta-cabecera">
+      <div className="cuenta-cabecera-interior">
+        <a className="cuenta-marca" href="/">
+          <BrandMark />
+          <span>Cafetería</span>
+        </a>
+        {nav && nav.length > 0 ? (
+          <nav className="cuenta-nav" aria-label="Navegación de cuenta">
+            {nav.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className={item.cta ? 'nav-cta' : undefined}
+                aria-current={item.current ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="cuenta-pie">
+      <div className="cuenta-pie-interior">
+        <p>
+          <strong>Cafetería</strong> · Espacio de cuenta y privacidad.
+        </p>
+        <p className="cuenta-pie-credito">
+          Fotografías (CC0): Ross Parmly, Drew Coffman y Verena Yunita Yapi.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+/** Aviso de carga: el texto se anuncia; las barras son decorativas. */
+export function Cargando({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div className="carga-estado">
+      <output>{children}</output>
+      <div className="carga-barra" aria-hidden="true" />
+      <div className="carga-barra carga-barra-corta" aria-hidden="true" />
+    </div>
+  );
 }
 
 /**
- * Marco de una pantalla de cuenta, MFA o administración: cabecera espresso con marca provisional,
- * un único h1, frase introductoria y tarjeta limpia.
+ * Marco común de las pantallas de cuenta, acceso, MFA y administración.
+ * Con `split` muestra composición dividida (formulario + panel fotográfico) en escritorio y
+ * formulario primero en móvil.
  */
 export function AccountShell({
   title,
@@ -298,6 +369,7 @@ export function AccountShell({
   size = 'narrow',
   nav,
   headerAction,
+  split,
   children,
 }: Readonly<{
   title: string;
@@ -305,6 +377,7 @@ export function AccountShell({
   size?: 'narrow' | 'medium' | 'wide';
   nav?: readonly NavItem[];
   headerAction?: ReactNode;
+  split?: SplitVisual;
   children: ReactNode;
 }>) {
   const frameClass =
@@ -313,47 +386,48 @@ export function AccountShell({
       : size === 'medium'
         ? 'cuenta-marco cuenta-marco-medio'
         : 'cuenta-marco';
+
+  const heading = headerAction ? (
+    <div className="cuenta-encabezado">
+      <div className="cuenta-encabezado-texto">
+        <h1>{title}</h1>
+        {intro ? <p className="cuenta-intro">{intro}</p> : null}
+      </div>
+      <div>{headerAction}</div>
+    </div>
+  ) : (
+    <>
+      <h1>{title}</h1>
+      {intro ? <p className="cuenta-intro">{intro}</p> : null}
+    </>
+  );
+
   return (
     <div className="cuenta">
-      <div className="cuenta-cabecera">
-        <div className="cuenta-cabecera-interior">
-          <a className="cuenta-marca" href="/">
-            Cafetería
-          </a>
-          {nav && nav.length > 0 ? (
-            <nav className="cuenta-nav" aria-label="Navegación de cuenta">
-              {nav.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  aria-current={item.current ? 'page' : undefined}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          ) : null}
-        </div>
-      </div>
+      <SiteHeader {...(nav ? { nav } : {})} />
       <div className="cuenta-cuerpo">
-        <div className={frameClass}>
-          {headerAction ? (
-            <div className="cuenta-encabezado">
-              <div className="cuenta-encabezado-texto">
-                <h1>{title}</h1>
-                {intro ? <p className="cuenta-intro">{intro}</p> : null}
-              </div>
-              <div>{headerAction}</div>
+        {split ? (
+          <div className="cuenta-split">
+            <div className="cuenta-split-formulario">
+              {heading}
+              {children}
             </div>
-          ) : (
-            <>
-              <h1>{title}</h1>
-              {intro ? <p className="cuenta-intro">{intro}</p> : null}
-            </>
-          )}
-          {children}
-        </div>
+            <aside className="cuenta-split-visual" aria-label="Ambiente de cafetería">
+              <img src={split.imageSrc} alt={split.imageAlt} />
+              <div className="cuenta-split-velo">
+                <strong>{split.heading}</strong>
+                <p>{split.body}</p>
+              </div>
+            </aside>
+          </div>
+        ) : (
+          <div className={frameClass}>
+            {heading}
+            {children}
+          </div>
+        )}
       </div>
+      <SiteFooter />
     </div>
   );
 }
