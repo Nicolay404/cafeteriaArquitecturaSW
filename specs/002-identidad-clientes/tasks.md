@@ -77,17 +77,17 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 **Objetivo:** ver qué datos se guardan, gestionar consentimientos, descargar y eliminar la cuenta.
 **Prueba independiente:** descargar los datos, retirar marketing y eliminar la cuenta; después no se puede entrar y no queda PII.
 
-- [ ] T036 [US4] Pruebas de integración en `proyecto/tests/integration/clientes-us4.int.spec.ts`: inventario de datos, historial de consentimientos con fecha, exportación `cafeteria-export/1` completa en < 1 min, eliminación con reautenticación (PII borrada, acceso imposible, evento `cliente.eliminado` en outbox), caso con pedido en curso → `pendiente_de_pedidos` y búsqueda por el correo eliminado sin resultados.
-- [ ] T037 [US4] Implementar inventario y consentimientos en `proyecto/apps/api/src/modules/clientes/privacy.controller.ts` y `consents.service.ts`.
-- [ ] T038 [US4] Implementar exportación y eliminación con anonimización y solicitud de derechos sin PII en `proyecto/apps/api/src/modules/clientes/rights.service.ts`.
+- [X] T036 [US4] Pruebas de integración en `proyecto/tests/integration/clientes-us4.int.spec.ts`: inventario de datos, historial de consentimientos con fecha, exportación `cafeteria-export/1` completa en < 1 min, eliminación con reautenticación (PII borrada, acceso imposible, evento `cliente.eliminado` en outbox), caso con pedido en curso → `pendiente_de_pedidos` y búsqueda por el correo eliminado sin resultados.
+- [X] T037 [US4] Implementar inventario y consentimientos en `proyecto/apps/api/src/modules/clientes/privacy.controller.ts` y `consents.service.ts`.
+- [X] T038 [US4] Implementar exportación y eliminación con anonimización y solicitud de derechos sin PII en `proyecto/apps/api/src/modules/clientes/rights.service.ts`.
 - [ ] T039 [P] [US4] Construir la pantalla `privacidad` (inventario, consentimientos, descarga y eliminación con confirmación explícita y reautenticación) en `proyecto/apps/web/src/app/(cuenta)/privacidad/` con la skill `design-taste-frontend`.
 - [ ] T040 [US4] E2E y axe de US4 en `proyecto/tests/e2e/clientes-us4.spec.ts` y evidencia en `specs/002-identidad-clientes/evidence/us4.md` (anonimización de pedidos: no evaluable hasta el Spec #6).
 
 ## Fase 7: Cierre transversal
 
 - [ ] T041 [P] Revisar con la skill `design-taste-frontend` todas las pantallas del spec contra `decisions/visual-direction.md` y medir contrastes; registrar en `specs/002-identidad-clientes/evidence/accesibilidad.md` la prueba manual con teclado y NVDA de los cuatro flujos (SC-003).
-- [ ] T042 [P] Auditar que ningún log, evento ni respuesta contiene contraseñas, tokens, códigos o PII en claro, con una prueba en `proyecto/tests/integration/no-sensitive-logs.int.spec.ts` (FR-016).
-- [ ] T043 [P] Añadir los datos nuevos al inventario LOPDP compartido (`docs/` o `specs/002-identidad-clientes/data-model.md`) y señalar las decisiones pendientes (jurisdicción, retención de eventos, CAPTCHA) en `ROADMAP.md`.
+- [X] T042 [P] Auditar que ningún log, evento ni respuesta contiene contraseñas, tokens, códigos o PII en claro, con una prueba en `proyecto/tests/integration/no-sensitive-logs.int.spec.ts` (FR-016).
+- [X] T043 [P] Añadir los datos nuevos al inventario LOPDP compartido (`docs/` o `specs/002-identidad-clientes/data-model.md`) y señalar las decisiones pendientes (jurisdicción, retención de eventos, CAPTCHA) en `ROADMAP.md`.
 - [ ] T044 Ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:integration` y `pnpm test:e2e`, comprobar el Quality Gate de Sonar en el PR (cobertura ≥ 80 % del código nuevo) y recorrer `quickstart.md` completo; dejar el resultado en `specs/002-identidad-clientes/evidence/cierre.md`.
 - [ ] T045 Presentar la dirección visual, los textos y las pantallas al equipo y registrar su aprobación (o los cambios pedidos) en `decisions/visual-direction.md`; hasta entonces el flag `identidad-habilitada` sigue apagado por defecto.
 

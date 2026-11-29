@@ -123,6 +123,8 @@ Fase de mayor riesgo técnico: concentra la concurrencia y el dinero.
 | SonarQube Cloud o servidor propio; Grafana Cloud o instancia propia | Fase 0 |
 | RabbitMQ autogestionado en Render o CloudAMQP | Fase 0 |
 | Confirmar jurisdicción (LOPDP Ecuador) | Fase 1 |
+| Retención de eventos de seguridad (propuesta: 12 meses) y de solicitudes de derechos; todavía no hay purga automática | Fase 1 |
+| CAPTCHA o similar en registro y acceso si el límite por IP no basta, sin romper la accesibilidad AAA | Fase 1 |
 | Validar las metas de carga y latencia con el negocio | Fase 2 |
 | Pasarela de pago y sus requisitos de integración | Fase 4 |
 | Método de conciliación de transferencias (manual o API bancaria) | Fase 4 |
