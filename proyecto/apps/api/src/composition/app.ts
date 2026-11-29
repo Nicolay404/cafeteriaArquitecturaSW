@@ -7,6 +7,7 @@ import {
   CatalogoCache,
   CatalogoRepository,
   CatalogoService,
+  DisponibilidadService,
   ImagenesService,
   PgAlmacenImagenes,
   buildCatalogoModule,
@@ -146,10 +147,12 @@ export async function createApp(config: AppConfig) {
     zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
     ...(config.clock ? { now: config.clock } : {}),
   });
+  const disponibilidadService = new DisponibilidadService({ db, cache: catalogoCache });
   const imagenesService = new ImagenesService(new PgAlmacenImagenes(db));
   const catalogo = buildCatalogoModule({
     catalogo: catalogoService,
     admin: catalogoAdmin,
+    disponibilidad: disponibilidadService,
     imagenes: imagenesService,
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
@@ -179,5 +182,13 @@ export async function createApp(config: AppConfig) {
   // se confía en esa cabecera si llega desde una dirección privada, nunca desde Internet.
   app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.enableShutdownHooks();
-  return { app, mail, rights, catalogo: catalogoService, imagenes: imagenesService, catalogoCache };
+  return {
+    app,
+    mail,
+    rights,
+    catalogo: catalogoService,
+    disponibilidad: disponibilidadService,
+    imagenes: imagenesService,
+    catalogoCache,
+  };
 }
