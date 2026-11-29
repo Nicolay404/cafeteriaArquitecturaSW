@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import Home from './page.js';
 import Layout, { metadata } from './layout.js';
 
-describe('T013 — base funcional sin diseño final', () => {
+describe('portada', () => {
   it('ofrece español, título, h1, landmark y enlace de salto a contenido enfocable', () => {
     const html = renderToStaticMarkup(
       <Layout>
@@ -16,6 +16,22 @@ describe('T013 — base funcional sin diseño final', () => {
     expect(html).toContain('<main id="contenido" tabindex="-1"');
     expect(html).toContain('<h1>Cafetería</h1>');
     expect(html).toContain('todavía no están disponibles');
-    expect(html).not.toMatch(/<form|<button|<img|href="\/(menu|login|carrito)/);
+    expect(html).not.toMatch(/<form|<button|href="\/(menu|login|carrito)/);
+  });
+
+  it('solo enlaza a las pantallas de cuenta que existen', () => {
+    const html = renderToStaticMarkup(<Home />);
+    const destinos = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(destinos)).toEqual(new Set(['/', '/acceso', '/registro']));
+  });
+
+  it('sirve sus propias fotografías, todas con texto alternativo', () => {
+    const html = renderToStaticMarkup(<Home />);
+    const fotos = html.match(/<img[^>]*>/g) ?? [];
+    expect(fotos).toHaveLength(3);
+    for (const foto of fotos) {
+      expect(foto).toMatch(/src="\/images\/[a-z-]+\.jpg"/);
+      expect(foto).toMatch(/alt="[^"]{20,}"/);
+    }
   });
 });
