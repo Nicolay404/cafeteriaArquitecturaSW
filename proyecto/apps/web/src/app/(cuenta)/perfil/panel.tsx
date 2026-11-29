@@ -68,11 +68,13 @@ export function PanelPerfil() {
   // Reautenticación pendiente
   const [pendingRetry, setPendingRetry] = useState<(() => Promise<void>) | null>(null);
 
-  const load = useCallback(async () => {
+  // Una carga descartada (el efecto se repite en desarrollo) no puede pisar lo que ya se escribió.
+  const load = useCallback(async (vigente: () => boolean) => {
     const [sesion, perfil] = await Promise.all([
       llamar<SesionResponse>('sesion', { method: 'GET' }),
       llamar<PerfilResponse>('yo', { method: 'GET', base: 'clientes' }),
     ]);
+    if (!vigente()) return;
 
     if (!sesion.ok) {
       setState(
@@ -102,7 +104,11 @@ export function PanelPerfil() {
   }, []);
 
   useEffect(() => {
-    void load();
+    let active = true;
+    void load(() => active);
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   async function submitDatos(event: FormEvent) {
