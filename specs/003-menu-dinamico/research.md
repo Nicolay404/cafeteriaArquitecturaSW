@@ -1,0 +1,48 @@
+# Investigación — Spec #3 (decisiones técnicas)
+
+Formato: decisión · razón · alternativas.
+
+**D-01 Moneda, impuestos y montos en centavos.** Moneda `USD`; todos los precios se guardan como enteros no negativos (`precio_centavos integer CHECK (precio_centavos >= 0)`) y se transfieren como enteros en el contrato JSON. En la interfaz se formatean con `Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' })`, igual que en el Spec #2. Los precios son finales con IVA incluido, sin desglose en este spec *(decisión pendiente de confirmar por el equipo)*. Razón: Constitución VI prohíbe coma flotante en dinero y evita errores de redondeo. Alternativas: `numeric(10,2)` como string (más fricción en TS y riesgo de parseo a `number` flotante).
+
+**D-02 Flag técnico de entrega.** Se añade `catalogo-habilitado` a `TECHNICAL_FLAGS` en `proyecto/apps/api/src/platform/flags.service.ts`, siguiendo el patrón de `identidad-habilitada` (404 cuando está apagado, falla seguro si Redis cae). Razón: Constitución VII (reversibilidad y entrega progresiva).
+
+**D-03 Versionado inmutable de menús.** Cada publicación genera una fila nueva en `catalog.menu_version` con `numero` secuencial por menú, una `instantanea` JSONB completa (menú, horarios, categorías, productos con precios/descripciones/imagen/texto alternativo/alérgenos) y un `resumen_cambios` estructurado frente a la versión anterior. Un trigger `BEFORE UPDATE OR DELETE` garantiza inmutabilidad. Restaurar una versión anterior copia sus datos al estado editable y publica una **nueva versión** (`numero + 1`, `restaurada_desde_version = N`) en lugar de sobrescribir o borrar versiones. Razón: FR-005 y SC-004 (historial completo e inmutable; los pedidos futuros siempre pueden referenciar la versión exacta). Alternativas: tablas temporales por columna (complejidad innecesaria para un catálogo de cafetería).
+
+**D-04 Disponibilidad separada del versionado de contenido.** Cambiar `disponibilidad` (`disponible`/`agotado`) o `existencias` actualiza el estado operativo del producto en `catalog.producto`, registra el cambio en `catalog.auditoria`, escribe `catalogo.disponibilidad_cambiada` (o `catalogo.producto_agotado`) en `catalog.outbox_catalogo` e invalida la caché Redis inmediatamente, **sin crear una nueva versión de precios/contenido**. Al servir el menú público se combina la versión publicada vigente con el estado operativo actual de disponibilidad/existencias de cada producto. Razón: el personal ajusta disponibilidad decenas de veces al día (US4) y no debe contaminar el historial de versiones de precios ni poder tocar contenidos (FR-009).
+
+**D-05 Concurrencia optimista en ediciones.** `catalog.menu` y `catalog.producto` llevan un campo `revision integer NOT NULL DEFAULT 1`. Toda actualización de contenido/estructura exige `revisionEsperada`; la consulta SQL hace `UPDATE ... SET revision = revision + 1 WHERE id = $1 AND revision = $2`. Si no actualiza filas, el servidor responde `409 Conflict` (`conflicto_edicion`) con la revisión actual. Razón: FR-011 (detectar ediciones concurrentes sin sobrescribir en silencio) sin bloqueos pesimistas que cuelguen sesiones. Alternativas: bloqueos en Redis con TTL (más frágiles si el administrador cierra la pestaña).
+
+**D-06 Horarios y zona horaria.** Los horarios de cada menú se almacenan como franjas `(dia_semana 1..7 ISO, hora_inicio time, hora_fin time)` en `catalog.menu_horario` sin zona horaria (hora local de la cafetería, Edge Case de `spec.md`). La evaluación de vigencia y el cálculo de «próxima disponibilidad» usan `Intl.DateTimeFormat` con la zona horaria configurada (`CAFE_TIMEZONE`, propuesta `America/Guayaquil`) y un reloj inyectable para pruebas deterministas. Un menú sin franjas se considera disponible todo el día mientras esté publicado. Razón: 0 dependencias externas (`luxon`/`dayjs` innecesarios), inmune a la zona horaria del servidor/contenedor.
+
+**D-07 Solapamiento de menús vigentes.** Cuando dos o más menús publicados están vigentes al mismo tiempo, la proyección pública devuelve los productos agrupados por categoría y deduplica cualquier producto repetido dentro de la misma categoría (clave normalizada de categoría + nombre de producto, conservando el de publicación más reciente). Razón: Edge Case explícito de `spec.md`.
+
+**D-08 Caché versionada para cumplir < 10 s (FR-006 / SC-002) y p95 < 300 ms (SC-001).**
+- En Redis se mantiene un contador de versión (`<prefijo>:catalogo:version`) y los datos cacheados se guardan bajo la clave versionada `<prefijo>:catalogo:publico:v<version>` con TTL de 60 s.
+- Al leer: se lee `version` (`GET`, por defecto `0`) y luego `GET ...:v<version>`. Si hay fallo de caché, se lee de PostgreSQL y se guarda en `...:v<version>` (la versión leída *antes* de consultar la BD).
+- Al escribir (publicar, retirar, restaurar o cambiar disponibilidad/existencias): tras confirmar la transacción, se ejecuta `INCR <prefijo>:catalogo:version`. Si había una lectura lenta en curso con la versión anterior `vN`, al terminar escribirá en `vN` mientras todas las lecturas nuevas consultan `v(N+1)`, evitando que una lectura en curso sobrescriba caché con datos obsoletos.
+- La proyección de horarios (qué menú está activo *en este minuto* y cuál es el próximo horario) se calcula en memoria a partir del caché en < 1 ms, de modo que un cambio de franja horaria (p. ej. 11:00) se refleja de inmediato sin esperar expiración de caché.
+- Si Redis no está disponible, la lectura degrada de forma segura leyendo directo de PostgreSQL (nunca bloquea la tienda).
+- Cabecera HTTP en lectura pública: `Cache-Control: public, max-age=5, stale-while-revalidate=5` (≤ 10 s en cualquier navegador o CDN). Las rutas de administración y personal usan `Cache-Control: no-store`.
+Razón: cumple SC-001 y SC-002 con margen, elimina la condición de carrera lectura/borrado y mantiene la API sin estado.
+
+**D-09 Subida y validación segura de imágenes (0 dependencias nuevas).**
+- La ruta `POST /api/admin/catalogo/imagenes` recibe el binario de la imagen con límite estricto de 2 MiB (`Content-Type: image/jpeg | image/png | image/webp`).
+- El servidor inspecciona los **magic bytes** reales del buffer: JPEG (`FF D8 FF`), PNG (`89 50 4E 47 0D 0A 1A 0A`), WebP (`RIFF....WEBP`). Si no coinciden o excede 2 MiB, rechaza (`400`/`413`).
+- El nombre de archivo lo genera exclusivamente el servidor (`<uuid>.<ext>`), ignorando cualquier nombre enviado por el cliente.
+- Se sirve en `GET /api/catalogo/imagenes/:nombre` (validado contra `^[0-9a-f-]{36}\.(jpg|png|webp)$`) con `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Content-Type` verificado y `Cache-Control: public, max-age=31536000, immutable`.
+- Almacenamiento abstraído tras el puerto `AlmacenImagenes`: **Opción B confirmada (`bytea` en `catalog.imagen` dentro de PostgreSQL, máximo 2 MiB)** porque el despliegue futuro no garantiza disco persistente ni compartido entre instancias. Las consultas del menú nunca seleccionan la columna `contenido` (`bytea`), solo `nombre_archivo`.
+
+**D-10 Alérgenos (lista pendiente de validar por el equipo).** Se adopta inicialmente una lista cerrada de 9 grupos comunes de alérgenos alimentarios (`gluten`, `crustaceos`, `huevos`, `pescado`, `mani`, `soya`, `leche`, `frutos_secos`, `sulfitos`). Como en este entorno no se verificó el texto oficial vigente de la normativa de etiquetado de Ecuador, **no se atribuye formalmente a ninguna norma y queda registrada como lista pendiente de validar por el equipo**. En `catalog.producto`, `alergenos` es `NULL` mientras no se haya declarado (bloquea publicación, FR-004), `[]` cuando el administrador declara explícitamente «sin alérgenos declarables», o un arreglo sin duplicados de códigos válidos.
+
+**D-11 Permisos y auditoría.**
+- Las rutas de administración (`/api/admin/catalogo/*`) usan `@Access({ roles: ['admin'] })` (exige MFA verificado automáticamente por `AccessGuard`).
+- Las rutas de disponibilidad (`/api/personal/catalogo/*`) usan `@Access({ roles: ['personal', 'admin'] })` (exige MFA verificado).
+- Si un usuario con rol `personal` intenta invocar cualquier ruta de `/api/admin/catalogo/*`, `AccessGuard` responde `403` y registra el evento `acceso_denegado` en `identity.evento_seguridad`.
+- Toda creación, edición, cambio de precio, publicación, retiro, restauración, subida de imagen o cambio de disponibilidad/existencias escribe en `catalog.auditoria` (tabla de solo inserción con trigger) dentro de la misma transacción.
+
+**D-12 Interfaces para otros módulos (Spec #4 Carrito, Spec #5 Promociones, Spec #6 Pedidos).** `apps/api/src/modules/catalogo/index.ts` exporta:
+- `ConsultaCatalogo`: consulta de productos publicados (con versión vigente y precio en centavos) y lectura de una versión histórica inmutable.
+- `DescuentoExistencias`: descuento atómico de existencias al confirmar una venta, que pasa el producto a `agotado` automáticamente al llegar a 0 e invalida caché.
+- Eventos en `catalog.outbox_catalogo`: `catalogo.menu_publicado`, `catalogo.menu_retirado`, `catalogo.disponibilidad_cambiada`, `catalogo.producto_agotado`.
+
+**D-13 Accesibilidad AAA y diseño visual.** Se reutilizan los tokens y componentes de `packages/ui` (`ui.css`, `Button`, `Field`, `Badge`, `ErrorSummary`, `StatusMessage`, `ConfirmDialog`, `SiteHeader`, `SiteFooter`) extendiéndolos con componentes de menú/tarjetas accesibles sin romper contraste ≥ 7:1. Ninguna información depende solo del color (estado «Disponible» / «Agotado — no disponible» siempre en texto). Sin datos inventados del negocio; los productos usados en pruebas se marcan con `[Ensayo]`.
