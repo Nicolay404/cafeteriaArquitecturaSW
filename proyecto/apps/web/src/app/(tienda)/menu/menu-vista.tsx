@@ -1,15 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Badge, Cargando, SiteFooter, SiteHeader, StatusMessage } from '@cafeteria/ui';
-import {
-  ETIQUETAS_ALERGENOS,
-  formatearPrecioUsd,
-} from '../../../../../../packages/contracts/src/catalogo.ts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Cargando, SiteFooter, SiteHeader, StatusMessage } from '@cafeteria/ui';
 import type {
   Alergeno,
   MenuPublicoResponse,
 } from '../../../../../../packages/contracts/src/catalogo.ts';
+import { TarjetaProducto, idCategoriaSeguro } from './tarjeta-producto.tsx';
 
 const TIENDA_NAV = [
   { href: '/menu', label: 'Menú', current: true },
@@ -23,14 +20,26 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
   const [error, setError] = useState<string | null>(null);
   const [categoriaActiva, setCategoriaActiva] = useState<string>('');
   const [alergenosExcluidos, setAlergenosExcluidos] = useState<Alergeno[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const secuenciaRef = useRef(0);
 
   const cargar = useCallback(async (excluidos: readonly Alergeno[]) => {
+    // Cancelar petición anterior para que una respuesta lenta nunca pise un filtro más reciente (#10).
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++secuenciaRef.current;
+
     setCargando(true);
     setError(null);
     try {
       const qs =
         excluidos.length > 0 ? `?excluirAlergenos=${encodeURIComponent(excluidos.join(','))}` : '';
-      const res = await fetch(`/api/catalogo/menu${qs}`, { cache: 'no-store' });
+      const res = await fetch(`/api/catalogo/menu${qs}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (seq !== secuenciaRef.current) return;
       if (res.status === 404) {
         setError('El menú en línea todavía no está habilitado.');
         setDatos(null);
@@ -39,19 +48,28 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { mensaje?: string };
         setError(body.mensaje ?? 'No pudimos cargar el menú. Inténtalo en un momento.');
+        // Nunca dejar visibles productos que podrían contener un alérgeno recién excluido (#10).
+        setDatos((prev) => (prev ? { ...prev, categorias: [] } : null));
         return;
       }
       const json = (await res.json()) as MenuPublicoResponse;
+      if (seq !== secuenciaRef.current) return;
       setDatos(json);
-    } catch {
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+      if (seq !== secuenciaRef.current) return;
       setError('No pudimos conectar con el servicio. Inténtalo de nuevo en un momento.');
+      setDatos((prev) => (prev ? { ...prev, categorias: [] } : null));
     } finally {
-      setCargando(false);
+      if (seq === secuenciaRef.current) setCargando(false);
     }
   }, []);
 
   useEffect(() => {
     if (!inicial) void cargar([]);
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [inicial, cargar]);
 
   function alternarAlergeno(codigo: Alergeno) {
@@ -153,7 +171,7 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
           </section>
         )}
 
-        {datos && !cargando && categoriasVisibles.length === 0 && (
+        {datos && !cargando && !error && categoriasVisibles.length === 0 && (
           <section className="catalogo-vacio" aria-labelledby="vacio-titulo">
             <h2 id="vacio-titulo">No hay productos disponibles con estos criterios</h2>
             <p>
@@ -164,61 +182,24 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
           </section>
         )}
 
-        {categoriasVisibles.map((categoria) => (
-          <section
-            key={categoria.nombre}
-            className="catalogo-categoria"
-            aria-labelledby={`cat-${categoria.nombre}`}
-          >
-            <h2 id={`cat-${categoria.nombre}`}>{categoria.nombre}</h2>
-            <div className="catalogo-cuadricula">
-              {categoria.productos.map((producto) => (
-                <article
-                  key={producto.id}
-                  className={
-                    producto.disponible
-                      ? 'producto-tarjeta'
-                      : 'producto-tarjeta producto-tarjeta-agotado'
-                  }
-                >
-                  {producto.imagenUrl && (
-                    <img
-                      className="producto-foto"
-                      src={producto.imagenUrl}
-                      alt={producto.textoAlternativo}
-                      loading="lazy"
-                    />
-                  )}
-                  <div className="producto-cuerpo">
-                    <div className="producto-cabecera">
-                      <h3>{producto.nombre}</h3>
-                      <span className="producto-precio">
-                        {formatearPrecioUsd(producto.precioCentavos)}
-                      </span>
-                    </div>
-                    {producto.descripcion && (
-                      <p className="producto-descripcion">{producto.descripcion}</p>
-                    )}
-                    <p className="producto-alergenos">
-                      <strong>Alérgenos:</strong>{' '}
-                      {producto.alergenos.length > 0
-                        ? producto.alergenos.map((a) => ETIQUETAS_ALERGENOS[a]).join(', ')
-                        : 'Sin alérgenos declarados'}
-                    </p>
-                    <div className="producto-estado-fila">
-                      <Badge tone={producto.disponible ? 'ok' : 'error'}>
-                        {producto.estadoTexto}
-                      </Badge>
-                      {!producto.disponible && (
-                        <span className="producto-alergenos">No se puede añadir al carrito</span>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ))}
+        {!error &&
+          categoriasVisibles.map((categoria, indice) => {
+            const headingId = idCategoriaSeguro(categoria.nombre, indice);
+            return (
+              <section
+                key={categoria.nombre}
+                className="catalogo-categoria"
+                aria-labelledby={headingId}
+              >
+                <h2 id={headingId}>{categoria.nombre}</h2>
+                <div className="catalogo-cuadricula">
+                  {categoria.productos.map((producto) => (
+                    <TarjetaProducto key={producto.id} producto={producto} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
       </main>
       <SiteFooter />
     </div>
