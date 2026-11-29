@@ -39,19 +39,19 @@ export class CatalogoRepository {
     }));
 
     const { rows: dispRows } = await this.db.query<{
-      id: string;
+      producto_id: string;
       disponibilidad: Disponibilidad;
       existencias: number | null;
     }>(
-      `SELECT p.id, p.disponibilidad, p.existencias
-       FROM catalog.producto p
-       JOIN catalog.menu m ON m.id = p.menu_id
+      `SELECT o.producto_id, o.disponibilidad, o.existencias
+       FROM catalog.producto_operativo o
+       JOIN catalog.menu m ON m.id = o.menu_id
        WHERE m.estado = 'publicado'`,
     );
 
     const disponibilidadPorProducto: Record<string, EstadoOperativoProducto> = {};
     for (const row of dispRows) {
-      disponibilidadPorProducto[row.id] = {
+      disponibilidadPorProducto[row.producto_id] = {
         disponibilidad: row.disponibilidad,
         existencias: row.existencias,
       };
@@ -70,11 +70,11 @@ export class CatalogoRepository {
       existencias: number | null;
     }>(
       `SELECT m.id AS menu_id, v.id AS version_id, v.numero, v.instantanea,
-              p.disponibilidad, p.existencias
-       FROM catalog.producto p
-       JOIN catalog.menu m ON m.id = p.menu_id
+              o.disponibilidad, o.existencias
+       FROM catalog.producto_operativo o
+       JOIN catalog.menu m ON m.id = o.menu_id
        JOIN catalog.menu_version v ON v.id = m.version_actual_id
-       WHERE p.id = $1 AND m.estado = 'publicado'`,
+       WHERE o.producto_id = $1 AND m.estado = 'publicado'`,
       [productoId],
     );
     const row = rows[0];

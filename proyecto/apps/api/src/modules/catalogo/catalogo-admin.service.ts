@@ -146,6 +146,52 @@ async function reemplazarHorarios(
   }
 }
 
+/**
+ * Sincroniza `catalog.producto_operativo` con la instantánea recién publicada o restaurada.
+ * Los productos ya publicados conservan su disponibilidad, existencias y revisión operativas
+ * (un producto agotado nunca vuelve a disponible en silencio).
+ */
+async function sincronizarEstadoOperativo(
+  tx: Db,
+  menuId: string,
+  instantanea: InstantaneaMenu,
+  inicialPorProducto: ReadonlyMap<
+    string,
+    { disponibilidad: Disponibilidad; existencias: number | null }
+  >,
+): Promise<void> {
+  const publicados: string[] = [];
+  for (const cat of instantanea.categorias) {
+    for (const prod of cat.productos) {
+      publicados.push(prod.id);
+      const inicial = inicialPorProducto.get(prod.id);
+      const disp: Disponibilidad = inicial?.disponibilidad ?? 'disponible';
+      const existencias = inicial?.existencias ?? null;
+      await tx.query(
+        `INSERT INTO catalog.producto_operativo
+           (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (producto_id) DO UPDATE
+           SET menu_id = EXCLUDED.menu_id,
+               menu_nombre = EXCLUDED.menu_nombre,
+               categoria_nombre = EXCLUDED.categoria_nombre,
+               nombre = EXCLUDED.nombre,
+               actualizado_en = now()`,
+        [prod.id, menuId, instantanea.nombre, cat.nombre, prod.nombre, disp, existencias],
+      );
+    }
+  }
+  if (publicados.length === 0) {
+    await tx.query(`DELETE FROM catalog.producto_operativo WHERE menu_id = $1`, [menuId]);
+  } else {
+    await tx.query(
+      `DELETE FROM catalog.producto_operativo
+       WHERE menu_id = $1 AND NOT (producto_id = ANY($2::uuid[]))`,
+      [menuId, publicados],
+    );
+  }
+}
+
 export class CatalogoAdminService {
   private readonly now: () => number;
 
@@ -439,7 +485,7 @@ export class CatalogoAdminService {
     menuId: string,
     input: ProductoCreateRequest,
     actorId: string,
-  ): Promise<ProductoAdmin> {
+  ): Promise<{ producto: ProductoAdmin; menuRevision: number }> {
     return this.deps.db.transaction(async (tx) => {
       const { rows: catRows } = await tx.query<{ id: string }>(
         `SELECT id FROM catalog.categoria WHERE id = $1 AND menu_id = $2`,
@@ -475,6 +521,11 @@ export class CatalogoAdminService {
         ],
       );
       const prodId = rows[0]!.id;
+      const { rows: revRows } = await tx.query<{ revision: number }>(
+        `UPDATE catalog.menu SET revision = revision + 1, actualizado_en = now()
+         WHERE id = $1 RETURNING revision`,
+        [menuId],
+      );
       const { rows: full } = await tx.query<ProductoRow>(
         `SELECT p.id, p.menu_id, p.categoria_id, p.nombre, p.descripcion, p.precio_centavos,
                 p.imagen_id, i.nombre_archivo AS imagen_nombre, p.texto_alternativo,
@@ -496,7 +547,7 @@ export class CatalogoAdminService {
           alergenos: producto.alergenos,
         },
       });
-      return producto;
+      return { producto, menuRevision: revRows[0]!.revision };
     });
   }
 
@@ -504,7 +555,7 @@ export class CatalogoAdminService {
     productoId: string,
     input: ProductoPatchRequest,
     actorId: string,
-  ): Promise<ProductoAdmin> {
+  ): Promise<{ producto: ProductoAdmin; menuRevision: number }> {
     return this.deps.db.transaction(async (tx) => {
       const { rows: prevRows } = await tx.query<ProductoRow>(
         `SELECT p.id, p.menu_id, p.categoria_id, p.nombre, p.descripcion, p.precio_centavos,
@@ -564,6 +615,12 @@ export class CatalogoAdminService {
         );
       }
 
+      const { rows: revRows } = await tx.query<{ revision: number }>(
+        `UPDATE catalog.menu SET revision = revision + 1, actualizado_en = now()
+         WHERE id = $1 RETURNING revision`,
+        [prev.menu_id],
+      );
+
       const { rows: full } = await tx.query<ProductoRow>(
         `SELECT p.id, p.menu_id, p.categoria_id, p.nombre, p.descripcion, p.precio_centavos,
                 p.imagen_id, i.nombre_archivo AS imagen_nombre, p.texto_alternativo,
@@ -595,7 +652,7 @@ export class CatalogoAdminService {
           alergenos: despues.alergenos,
         },
       });
-      return despues;
+      return { producto: despues, menuRevision: revRows[0]!.revision };
     });
   }
 
@@ -607,12 +664,15 @@ export class CatalogoAdminService {
     await this.deps.db.transaction(async (tx) => {
       const { rows } = await tx.query<{
         id: string;
+        menu_id: string;
         nombre: string;
         precio_centavos: number;
         revision: number;
-      }>(`SELECT id, nombre, precio_centavos, revision FROM catalog.producto WHERE id = $1`, [
-        productoId,
-      ]);
+      }>(
+        `SELECT id, menu_id, nombre, precio_centavos, revision
+         FROM catalog.producto WHERE id = $1`,
+        [productoId],
+      );
       const prev = rows[0];
       if (!prev) throw new CatalogoError(404, 'no_encontrado', 'No encontramos ese producto.');
       if (prev.revision !== revisionEsperada) {
@@ -623,6 +683,10 @@ export class CatalogoAdminService {
         );
       }
       await tx.query(`DELETE FROM catalog.producto WHERE id = $1`, [productoId]);
+      await tx.query(
+        `UPDATE catalog.menu SET revision = revision + 1, actualizado_en = now() WHERE id = $1`,
+        [prev.menu_id],
+      );
       await registrarAuditoria(tx, {
         entidad: 'producto',
         entidadId: productoId,
@@ -719,6 +783,14 @@ export class CatalogoAdminService {
         [versionRow.id, menuId],
       );
 
+      const inicialPorProducto = new Map(
+        detalle.productos.map((p) => [
+          p.id,
+          { disponibilidad: p.disponibilidad, existencias: p.existencias },
+        ]),
+      );
+      await sincronizarEstadoOperativo(tx, menuId, instantanea, inicialPorProducto);
+
       await registrarAuditoria(tx, {
         entidad: 'version',
         entidadId: versionRow.id,
@@ -759,6 +831,7 @@ export class CatalogoAdminService {
     const menu = await this.deps.db.transaction(async (tx) => {
       await this.incrementarRevisionMenu(tx, menuId, revisionEsperada);
       await tx.query(`UPDATE catalog.menu SET estado = 'retirado' WHERE id = $1`, [menuId]);
+      await tx.query(`DELETE FROM catalog.producto_operativo WHERE menu_id = $1`, [menuId]);
       await registrarAuditoria(tx, {
         entidad: 'menu',
         entidadId: menuId,
@@ -830,7 +903,7 @@ export class CatalogoAdminService {
       const ultima = ultimaRows[0]!;
       const nuevoNumero = ultima.numero + 1;
 
-      // Sincronizar tablas editables con la instantánea restaurada para futuras ediciones.
+      // Sincronizar tablas editables en sitio (sin reiniciar revisiones de productos existentes).
       await tx.query(`UPDATE catalog.menu SET nombre = $1, descripcion = $2 WHERE id = $3`, [
         objetivo.nombre,
         objetivo.descripcion,
@@ -838,25 +911,18 @@ export class CatalogoAdminService {
       ]);
       await reemplazarHorarios(tx, menuId, objetivo.horarios);
 
-      // Conservar disponibilidad operativa actual de los productos que sigan existiendo.
-      const { rows: dispPrev } = await tx.query<{
-        id: string;
-        disponibilidad: Disponibilidad;
-        existencias: number | null;
-      }>(`SELECT id, disponibilidad, existencias FROM catalog.producto WHERE menu_id = $1`, [
-        menuId,
-      ]);
-      const dispMap = new Map(dispPrev.map((d) => [d.id, d]));
-
-      await tx.query(`DELETE FROM catalog.producto WHERE menu_id = $1`, [menuId]);
-      await tx.query(`DELETE FROM catalog.categoria WHERE menu_id = $1`, [menuId]);
-
+      const catIds = objetivo.categorias.map((c) => c.id);
+      const prodIds: string[] = [];
       for (const cat of objetivo.categorias) {
         await tx.query(
-          `INSERT INTO catalog.categoria (id, menu_id, nombre, orden) VALUES ($1, $2, $3, $4)`,
+          `INSERT INTO catalog.categoria (id, menu_id, nombre, orden)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (id) DO UPDATE
+             SET nombre = EXCLUDED.nombre, orden = EXCLUDED.orden, actualizada_en = now()`,
           [cat.id, menuId, cat.nombre, cat.orden],
         );
         for (const prod of cat.productos) {
+          prodIds.push(prod.id);
           let imagenId: string | null = null;
           if (prod.imagenNombre) {
             const { rows: imgRows } = await tx.query<{ id: string }>(
@@ -865,12 +931,22 @@ export class CatalogoAdminService {
             );
             imagenId = imgRows[0]?.id ?? null;
           }
-          const prevOp = dispMap.get(prod.id);
           await tx.query(
             `INSERT INTO catalog.producto
                (id, menu_id, categoria_id, nombre, descripcion, precio_centavos, imagen_id,
                 texto_alternativo, alergenos, disponibilidad, existencias, orden)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'disponible', NULL, $10)
+             ON CONFLICT (id) DO UPDATE
+               SET categoria_id = EXCLUDED.categoria_id,
+                   nombre = EXCLUDED.nombre,
+                   descripcion = EXCLUDED.descripcion,
+                   precio_centavos = EXCLUDED.precio_centavos,
+                   imagen_id = EXCLUDED.imagen_id,
+                   texto_alternativo = EXCLUDED.texto_alternativo,
+                   alergenos = EXCLUDED.alergenos,
+                   orden = EXCLUDED.orden,
+                   revision = catalog.producto.revision + 1,
+                   actualizado_en = now()`,
             [
               prod.id,
               menuId,
@@ -881,13 +957,30 @@ export class CatalogoAdminService {
               imagenId,
               prod.textoAlternativo,
               prod.alergenos,
-              prevOp?.disponibilidad ?? 'disponible',
-              prevOp?.existencias ?? null,
               prod.orden,
             ],
           );
         }
       }
+      if (prodIds.length === 0) {
+        await tx.query(`DELETE FROM catalog.producto WHERE menu_id = $1`, [menuId]);
+      } else {
+        await tx.query(
+          `DELETE FROM catalog.producto WHERE menu_id = $1 AND NOT (id = ANY($2::uuid[]))`,
+          [menuId, prodIds],
+        );
+      }
+      if (catIds.length === 0) {
+        await tx.query(`DELETE FROM catalog.categoria WHERE menu_id = $1`, [menuId]);
+      } else {
+        await tx.query(
+          `DELETE FROM catalog.categoria WHERE menu_id = $1 AND NOT (id = ANY($2::uuid[]))`,
+          [menuId, catIds],
+        );
+      }
+
+      // El estado operativo publicado preserva agotado/existencias/revisión existentes.
+      await sincronizarEstadoOperativo(tx, menuId, objetivo, new Map());
 
       const resumenCambios = calcularResumenCambios(ultima.instantanea, objetivo, numeroObjetivo);
       const { rows: vRows } = await tx.query<{

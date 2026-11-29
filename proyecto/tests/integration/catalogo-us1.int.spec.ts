@@ -156,6 +156,15 @@ describe('US1 — consulta pública del menú e imágenes seguras (integración)
        RETURNING id`,
       [menuId, JSON.stringify(instantanea), actor],
     );
+    await pg.query(
+      `INSERT INTO catalog.producto_operativo
+         (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias)
+       VALUES
+         ($1, $4, 'Desayuno [Ensayo]', 'Bebidas [Ensayo]', 'Café filtrado [Ensayo]', 'disponible', NULL),
+         ($2, $4, 'Desayuno [Ensayo]', 'Bebidas [Ensayo]', 'Croissant [Ensayo]', 'agotado', 0),
+         ($3, $4, 'Desayuno [Ensayo]', 'Bebidas [Ensayo]', 'Latte [Ensayo]', 'disponible', 5)`,
+      [prodOkId, prodAgotadoId, prodLecheId, menuId],
+    );
     await pg.query(`UPDATE catalog.menu SET version_actual_id = $1 WHERE id = $2`, [
       vRows[0]!.id,
       menuId,

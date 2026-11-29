@@ -101,6 +101,12 @@ test.describe('US4 — disponibilidad del día por personal (E2E + axe AAA)', ()
          VALUES ($1, 1, $2::jsonb, '{"tipo":"publicacion_inicial","restauradaDesdeVersion":null,"cambios":[]}'::jsonb, $3) RETURNING id`,
         [menuId, JSON.stringify(inst), actor],
       );
+      await pool.query(
+        `INSERT INTO catalog.producto_operativo
+           (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias)
+         VALUES ($1, $2, 'Carta US4 [Ensayo]', 'Bebidas US4 [Ensayo]', $3, 'disponible', NULL)`,
+        [prodId, menuId, nombreProd],
+      );
       await pool.query(`UPDATE catalog.menu SET version_actual_id = $1 WHERE id = $2`, [
         vRows[0]!.id,
         menuId,

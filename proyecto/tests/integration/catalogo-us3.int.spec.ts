@@ -61,6 +61,7 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
       },
     });
     const prod = prodRes.body['producto'] as { id: string; revision: number };
+    menuRev = prodRes.body['menuRevision'] as number;
 
     const pub1 = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
       method: 'POST',
@@ -70,13 +71,34 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
     expect(pub1.status).toBe(200);
     menuRev = (pub1.body['menu'] as { revision: number }).revision;
 
+    // Marcar producto como agotado en estado operativo para comprobar que restaurar NO lo revierte.
+    const personal = await env.crearPersonalConMfa('personal-us3@ejemplo.com');
+    const agotar = await env.api(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
+      method: 'PATCH',
+      actor: personal,
+      body: { disponibilidad: 'agotado' },
+    });
+    expect(agotar.status).toBe(200);
+
     // Edición concurrente (FR-011): admin1 y admin2 tienen prod.revision; admin1 guarda primero.
+    const menuRevAntesDeEditar = menuRev;
     const editOk = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
       method: 'PATCH',
       actor: admin1,
       body: { revisionEsperada: prod.revision, precioCentavos: 375 },
     });
     expect(editOk.status).toBe(200);
+    menuRev = editOk.body['menuRevision'] as number;
+    const prodRevTrasEdit = (editOk.body['producto'] as { revision: number }).revision;
+
+    // FR-011 (#8): admin2 con la revisión anterior del menú NO puede publicar cambios que no vio.
+    const pubConRevVieja = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
+      method: 'POST',
+      actor: admin2,
+      body: { revisionEsperada: menuRevAntesDeEditar },
+    });
+    expect(pubConRevVieja.status).toBe(409);
+    expect(pubConRevVieja.body['codigo']).toBe('conflicto_edicion');
 
     const editConflicto = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
       method: 'PATCH',
@@ -98,6 +120,7 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
     // La tienda muestra v2 (375), pero ConsultaCatalogo.obtenerVersion(menuId, 1) conserva v1 intacta (250).
     const tiendaV2 = (await env.api('/api/catalogo/menu')).body as unknown as MenuPublicoResponse;
     expect(tiendaV2.categorias[0]!.productos[0]!.precioCentavos).toBe(375);
+    expect(tiendaV2.categorias[0]!.productos[0]!.disponible).toBe(false);
 
     const v1Inmutable = await env.created.catalogo.obtenerVersion(detalle.menu.id, 1);
     expect(v1Inmutable?.instantanea.categorias[0]!.productos[0]!.precioCentavos).toBe(250);
@@ -120,7 +143,8 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
       expect.objectContaining({ campo: 'precioCentavos', antes: 250, despues: 375 }),
     );
 
-    // Restaurar v1 -> crea v3 con restauradaDesdeVersion = 1 y la tienda vuelve a 250 (US3.3).
+    // Restaurar v1 -> crea v3 con restauradaDesdeVersion = 1, la tienda vuelve a 250,
+    // el producto sigue agotado y su revisión NO se reinicia a 1 (#6).
     const restRes = await env.api(
       `/api/admin/catalogo/menus/${detalle.menu.id}/versiones/1/restaurar`,
       {
@@ -136,6 +160,12 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
 
     const tiendaV3 = (await env.api('/api/catalogo/menu')).body as unknown as MenuPublicoResponse;
     expect(tiendaV3.categorias[0]!.productos[0]!.precioCentavos).toBe(250);
+    expect(tiendaV3.categorias[0]!.productos[0]!.disponible).toBe(false);
+
+    const detTrasRest = (
+      await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}`, { actor: admin1 })
+    ).body as unknown as MenuDetalleAdmin;
+    expect(detTrasRest.productos[0]!.revision).toBeGreaterThan(prodRevTrasEdit);
 
     // Auditoría inmutable registra cambio de precio, publicaciones y restauración (FR-012).
     const audRes = await env.api('/api/admin/catalogo/auditoria?limite=50', { actor: admin1 });

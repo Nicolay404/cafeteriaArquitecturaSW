@@ -127,6 +127,15 @@ test.describe('US1 — consulta pública del menú (E2E + axe AAA)', () => {
          RETURNING id`,
         [menuId, JSON.stringify(instantanea), actor],
       );
+      await pg.query(
+        `INSERT INTO catalog.producto_operativo
+           (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias)
+         VALUES
+           ($1, $4, 'Carta [Ensayo] E2E', 'Bebidas [Ensayo]', 'Café negro [Ensayo]', 'disponible', NULL),
+           ($2, $4, 'Carta [Ensayo] E2E', 'Bebidas [Ensayo]', 'Latte cremoso [Ensayo]', 'disponible', 5),
+           ($3, $4, 'Carta [Ensayo] E2E', 'Panadería [Ensayo]', 'Pan de yuca [Ensayo]', 'agotado', 0)`,
+        [prodCafeId, prodLatteId, prodPanId, menuId],
+      );
       await pg.query(`UPDATE catalog.menu SET version_actual_id = $1 WHERE id = $2`, [
         vRows[0]!.id,
         menuId,
