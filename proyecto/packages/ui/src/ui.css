@@ -1663,8 +1663,304 @@ a.boton.boton-contorno-claro:hover {
   border: 0;
 }
 
+/* === Catálogo dinámico (Spec #3) — WCAG 2.2 AAA, mobile-first, 0 desborde a 320 px === */
+.tienda-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--piedra);
+  color: var(--tinta);
+  font-family: var(--fuente-cuerpo);
+  line-height: 1.6;
+}
+
+.tienda-main {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.tienda-encabezado {
+  margin-bottom: 1.5rem;
+}
+
+.tienda-encabezado h1 {
+  font-family: var(--fuente-display);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0 0 0.5rem;
+  color: var(--tinta);
+}
+
+.tienda-filtros {
+  background: var(--blanco);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.25rem;
+  margin-bottom: 1.75rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.tienda-filtros fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.tienda-filtros legend {
+  font-weight: 700;
+  color: var(--tinta);
+  margin-bottom: 0.75rem;
+  padding: 0;
+}
+
+.pildoras-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pildora-filtro {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radio-pildora);
+  border: 2px solid var(--espresso);
+  background: var(--blanco);
+  color: var(--espresso);
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.pildora-filtro:hover {
+  background: var(--tinte);
+}
+
+.pildora-filtro[aria-pressed='true'] {
+  background: var(--espresso);
+  color: var(--blanco);
+}
+
+.pildora-filtro:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.alergenos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.alergeno-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radio-campo);
+  border: 2px solid var(--borde);
+  background: var(--blanco);
+  color: var(--tinta);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.alergeno-opcion input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--espresso);
+  flex-shrink: 0;
+}
+
+.catalogo-categoria {
+  margin-bottom: 2.25rem;
+}
+
+.catalogo-categoria h2 {
+  font-family: var(--fuente-display);
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
+  font-weight: 800;
+  margin: 0 0 1rem;
+  color: var(--tinta);
+}
+
+.catalogo-cuadricula {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .tienda-main {
+    padding: 2rem 1.5rem 3.5rem;
+  }
+  .catalogo-cuadricula {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .catalogo-cuadricula {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.producto-tarjeta {
+  background: var(--blanco);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.producto-tarjeta-agotado {
+  background: var(--tinte);
+  border-color: var(--borde);
+}
+
+.producto-foto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  background: var(--piedra);
+}
+
+.producto-cuerpo {
+  padding: 1.125rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  flex: 1;
+}
+
+.producto-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.producto-cabecera h3 {
+  margin: 0;
+  font-family: var(--fuente-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.producto-precio {
+  font-family: var(--fuente-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--espresso);
+  white-space: nowrap;
+}
+
+.producto-descripcion {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.975rem;
+}
+
+.producto-alergenos {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tinta-suave);
+}
+
+.producto-estado-fila {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.proximos-horarios {
+  background: var(--aviso-fondo);
+  border: 2px solid var(--aviso);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.25rem;
+  margin-bottom: 1.75rem;
+  color: var(--tinta);
+}
+
+.proximos-horarios h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  color: var(--tinta);
+}
+
+.proximos-horarios ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.catalogo-vacio {
+  background: var(--blanco);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.75rem 1.5rem;
+}
+
+.catalogo-vacio h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--tinta);
+}
+
+.catalogo-vacio p {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+/* Paneles de administración y disponibilidad (Spec #3) */
+.catalogo-panel-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.catalogo-tarjeta-panel {
+  background: var(--blanco);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.25rem;
+}
+
+.catalogo-tabla-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.catalogo-acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boton,
+  .pildora-filtro,
   .cuenta-cuerpo a,
   .cuenta-nav a,
   .portada-tarjeta,
