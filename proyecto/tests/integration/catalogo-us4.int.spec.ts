@@ -42,7 +42,6 @@ describe('T023 — US4: disponibilidad del día, existencias y denegación de pr
       body: { nombre: 'Repostería [Ensayo]', orden: 0, revisionEsperada: detalle.menu.revision },
     });
     const catId = (catRes.body['categoria'] as { id: string }).id;
-    const menuRev = catRes.body['menuRevision'] as number;
 
     const prodRes = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/productos`, {
       method: 'POST',
@@ -59,14 +58,27 @@ describe('T023 — US4: disponibilidad del día, existencias y denegación de pr
       },
     });
     const prod = prodRes.body['producto'] as { id: string; revision: number };
+    const menuRevTrasProd = prodRes.body['menuRevision'] as number;
 
     await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
       method: 'POST',
       actor: admin,
-      body: { revisionEsperada: menuRev },
+      body: { revisionEsperada: menuRevTrasProd },
     });
 
-    // 1. Personal consulta la lista operativa.
+    // Añadir un producto al borrador sin publicar (#5): el personal NO debe verlo.
+    await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/productos`, {
+      method: 'POST',
+      actor: admin,
+      body: {
+        categoriaId: catId,
+        nombre: 'Borrador oculto [Ensayo]',
+        descripcion: 'Sin publicar',
+        precioCentavos: 200,
+      },
+    });
+
+    // 1. Personal consulta la lista operativa: solo ve el producto publicado, nunca el borrador.
     const listaRes = await env.api('/api/personal/catalogo/disponibilidad', { actor: personal });
     expect(listaRes.status).toBe(200);
     const productos = listaRes.body['productos'] as ProductoDisponibilidadPersonal[];
@@ -106,20 +118,63 @@ describe('T023 — US4: disponibilidad del día, existencias y denegación de pr
     expect(tiendaAgotado.categorias[0]!.productos[0]!.disponible).toBe(false);
     expect(tiendaAgotado.categorias[0]!.productos[0]!.estadoTexto).toBe('Agotado — no disponible');
 
-    // 5. Personal repone 2 existencias y marca disponible.
+    // 5. Personal repone 3 existencias y marca disponible.
     const reponer = await env.api(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
       method: 'PATCH',
       actor: personal,
-      body: { disponibilidad: 'disponible', existencias: 2 },
+      body: { disponibilidad: 'disponible', existencias: 3 },
     });
     expect(reponer.status).toBe(200);
+    const revOperativaAntesVenta = (reponer.body['producto'] as { revision: number }).revision;
 
-    // 6. Puerto DescuentoExistencias (Spec #6): al descontar 2 unidades llega a 0 -> agotado automático.
-    const desc = await env.created.disponibilidad.descontarPorVenta(
+    // #7: descontarPorVenta rechaza producto inexistente (404) y existencias insuficientes (409).
+    await expect(
+      env.created.disponibilidad.descontarPorVenta(
+        [{ productoId: randomUUID(), cantidad: 1 }],
+        randomUUID(),
+      ),
+    ).rejects.toThrow(/no existe/);
+
+    await expect(
+      env.created.disponibilidad.descontarPorVenta(
+        [{ productoId: prod.id, cantidad: 5 }],
+        randomUUID(),
+      ),
+    ).rejects.toThrow(/existencias suficientes/);
+
+    // 6. Puerto DescuentoExistencias (Spec #6): descuenta 2 unidades (queda 1) y es idempotente por pedidoId.
+    const pedido1 = randomUUID();
+    const desc1 = await env.created.disponibilidad.descontarPorVenta(
       [{ productoId: prod.id, cantidad: 2 }],
+      pedido1,
+    );
+    expect(desc1.aplicados).toEqual([
+      { productoId: prod.id, existenciasRestantes: 1, agotado: false },
+    ]);
+    const desc1Repetido = await env.created.disponibilidad.descontarPorVenta(
+      [{ productoId: prod.id, cantidad: 2 }],
+      pedido1,
+    );
+    expect(desc1Repetido).toEqual(desc1);
+
+    // #7: actualizarDisponibilidad con revisión vieja tras la venta falla con 409 (no pisa la venta).
+    const pisaVenta = await env.api(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
+      method: 'PATCH',
+      actor: personal,
+      body: {
+        disponibilidad: 'disponible',
+        existencias: 10,
+        revisionEsperada: revOperativaAntesVenta,
+      },
+    });
+    expect(pisaVenta.status).toBe(409);
+
+    // Descontar la última unidad -> pasa a agotado automáticamente.
+    const desc2 = await env.created.disponibilidad.descontarPorVenta(
+      [{ productoId: prod.id, cantidad: 1 }],
       randomUUID(),
     );
-    expect(desc.aplicados).toEqual([
+    expect(desc2.aplicados).toEqual([
       { productoId: prod.id, existenciasRestantes: 0, agotado: true },
     ]);
 
@@ -127,5 +182,16 @@ describe('T023 — US4: disponibilidad del día, existencias y denegación de pr
       .body as unknown as MenuPublicoResponse;
     expect(tiendaTrasVenta.categorias[0]!.productos[0]!.disponible).toBe(false);
     expect(tiendaTrasVenta.categorias[0]!.productos[0]!.existencias).toBe(0);
+
+    // #5: eliminar el producto en el borrador SIN publicar NO altera su disponibilidad publicada (sigue agotado).
+    const delBorrador = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
+      method: 'DELETE',
+      actor: admin,
+      body: { revisionEsperada: prod.revision },
+    });
+    expect(delBorrador.status).toBe(204);
+    const tiendaTrasBorrarBorrador = (await env.api('/api/catalogo/menu'))
+      .body as unknown as MenuPublicoResponse;
+    expect(tiendaTrasBorrarBorrador.categorias[0]!.productos[0]!.disponible).toBe(false);
   });
 });

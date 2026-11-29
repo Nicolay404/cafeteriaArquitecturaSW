@@ -70,12 +70,14 @@ describe('T014 — US2: crear borrador, subir imagen, previsualizar y publicar e
     });
     expect(prodRes.status).toBe(201);
     const prod = prodRes.body['producto'] as { id: string; revision: number };
+    let menuRev = prodRes.body['menuRevision'] as number;
+    expect(menuRev).toBe(revTrasCat + 1);
 
     // 3. Intentar publicar sin imagen/alt/alérgenos -> bloqueado (422).
     const pubBloqueada = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
       method: 'POST',
       actor: admin,
-      body: { revisionEsperada: revTrasCat },
+      body: { revisionEsperada: menuRev },
     });
     expect(pubBloqueada.status).toBe(422);
     expect(pubBloqueada.body['codigo']).toBe('publicacion_incompleta');
@@ -107,6 +109,7 @@ describe('T014 — US2: crear borrador, subir imagen, previsualizar y publicar e
       },
     });
     expect(editProd.status).toBe(200);
+    menuRev = editProd.body['menuRevision'] as number;
 
     // 6. Previsualizar borrador antes de publicar (US2.4).
     const prev = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/previsualizacion`, {
@@ -122,7 +125,7 @@ describe('T014 — US2: crear borrador, subir imagen, previsualizar y publicar e
     const pubOk = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
       method: 'POST',
       actor: admin,
-      body: { revisionEsperada: revTrasCat },
+      body: { revisionEsperada: menuRev },
     });
     expect(pubOk.status).toBe(200);
     const tiendaDespues = (await env.api('/api/catalogo/menu'))

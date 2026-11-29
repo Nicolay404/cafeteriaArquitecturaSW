@@ -265,12 +265,11 @@ export class CatalogoAdminController {
   ) {
     await requireCatalogoEnabled(this.deps);
     response.setHeader('Cache-Control', 'no-store');
-    const producto = await this.deps.admin.crearProducto(
+    return this.deps.admin.crearProducto(
       assertUuid(id),
       parse(productoCreateRequest, body),
       request.sesion!.cuentaId,
     );
-    return { producto };
   }
 
   @Patch('productos/:id')
@@ -283,12 +282,11 @@ export class CatalogoAdminController {
   ) {
     await requireCatalogoEnabled(this.deps);
     response.setHeader('Cache-Control', 'no-store');
-    const producto = await this.deps.admin.editarProducto(
+    return this.deps.admin.editarProducto(
       assertUuid(id),
       parse(productoPatchRequest, body),
       request.sesion!.cuentaId,
     );
-    return { producto };
   }
 
   @Delete('productos/:id')
