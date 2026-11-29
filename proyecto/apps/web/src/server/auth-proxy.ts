@@ -23,9 +23,23 @@ const ALLOWED: Record<string, readonly string[]> = {
 const STAFF_ACTION =
   /^personal\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:desactivar|reactivar|restablecer-mfa)$/i;
 
+/** Rutas del propio cliente (US3 y US4); `yo` es el perfil. */
+const CUSTOMER: Record<string, readonly string[]> = {
+  yo: ['GET', 'PATCH', 'DELETE'],
+  'yo/correo': ['POST'],
+  'yo/correo/confirmar': ['POST'],
+  'yo/contrasena': ['POST'],
+  'yo/pedidos': ['GET'],
+  'yo/datos': ['GET'],
+  'yo/consentimientos': ['GET'],
+  'yo/consentimientos/marketing': ['PUT'],
+  'yo/consentimientos/personalizacion': ['PUT'],
+  'yo/exportacion': ['GET'],
+};
+
 const MAX_BODY_BYTES = 10_000;
 const FORWARDED_REQUEST_HEADERS = ['content-type', 'cookie', 'x-csrf-token', 'user-agent'];
-const RETURNED_RESPONSE_HEADERS = ['content-type', 'retry-after'];
+const RETURNED_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'retry-after'];
 
 const unavailable = () =>
   Response.json(
@@ -84,6 +98,17 @@ export async function proxyAuth(
   const route = joinPath(segments);
   if (!route || !Object.hasOwn(ALLOWED, route)) return notFound();
   return forward(request, `/api/auth/${route}`, ALLOWED[route]!, apiOrigin, fetcher);
+}
+
+export async function proxyCustomer(
+  request: Request,
+  segments: readonly string[],
+  apiOrigin: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Response> {
+  const route = joinPath(segments);
+  if (!route || !Object.hasOwn(CUSTOMER, route)) return notFound();
+  return forward(request, `/api/clientes/${route}`, CUSTOMER[route]!, apiOrigin, fetcher);
 }
 
 export async function proxyAdmin(

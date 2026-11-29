@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { proxyAdmin, proxyAuth } from './auth-proxy.ts';
+import { proxyAdmin, proxyAuth, proxyCustomer } from './auth-proxy.ts';
 
 // Puente web → API de identidad: lista cerrada de rutas, destino fijo y cookies intactas.
 const API = 'http://api.interna:3001';
@@ -211,5 +211,51 @@ describe('proxyAdmin', () => {
     );
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('POST');
+  });
+});
+
+describe('proxyCustomer', () => {
+  const send = (method: string, segments: string[], calls: Call[]) =>
+    proxyCustomer(
+      new Request('http://web/x', { method, ...(method === 'GET' ? {} : { body: '{}' }) }),
+      segments,
+      API,
+      upstream(new Response('{}'), calls),
+    );
+
+  it.each([
+    ['GET', 'yo'],
+    ['PATCH', 'yo'],
+    ['DELETE', 'yo'],
+    ['POST', 'yo/correo/confirmar'],
+    ['PUT', 'yo/consentimientos/marketing'],
+    ['GET', 'yo/exportacion'],
+  ])('reenvía %s %s', async (method, route) => {
+    const calls: Call[] = [];
+    expect((await send(method, route.split('/'), calls)).status).toBe(200);
+    expect([calls[0]!.init.method, calls[0]!.url]).toEqual([
+      method,
+      `${API}/api/clientes/${route}`,
+    ]);
+  });
+
+  it.each([[[]], [['otro']], [['yo', 'consentimientos', 'politica_privacidad']], [['yo/datos']]])(
+    'rechaza %j sin llamar a la API',
+    async (segments) => {
+      const calls: Call[] = [];
+      expect((await send('GET', segments, calls)).status).toBe(404);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('respeta el método de cada ruta y deja pasar el nombre del archivo descargado', async () => {
+    expect((await send('POST', ['yo', 'datos'], [])).status).toBe(405);
+    const response = await proxyCustomer(
+      new Request('http://web/x'),
+      ['yo', 'exportacion'],
+      API,
+      upstream(new Response('{}', { headers: { 'content-disposition': 'attachment' } })),
+    );
+    expect(response.headers.get('content-disposition')).toBe('attachment');
   });
 });
