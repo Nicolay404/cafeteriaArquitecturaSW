@@ -1953,11 +1953,17 @@ a.boton.boton-contorno-claro:hover {
   box-shadow: var(--sombra-suave);
 }
 
+.producto-foto-marco {
+  padding: 0.75rem 0.75rem 0;
+  background: transparent;
+}
+
 .producto-foto {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   display: block;
+  border-radius: 14px;
   background: var(--piedra);
   transition: transform 320ms ease-out;
 }
@@ -2178,6 +2184,194 @@ a.boton.boton-contorno-claro:hover {
   color: var(--tinta);
   font-family: var(--fuente-cuerpo);
   font-size: 1rem;
+}
+
+/* Composición editorial en dos columnas del menú (inspirada en carta de especialidad) */
+.tienda-encabezado-editorial {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (min-width: 820px) {
+  .tienda-encabezado-editorial {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 2.25rem;
+  }
+}
+
+.tienda-encabezado-texto {
+  position: relative;
+  min-width: 0;
+}
+
+.tienda-encabezado-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+.tienda-meta-pildora {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.875rem;
+  border-radius: var(--radio-pildora);
+  background: var(--marco-suave);
+  border: 1px solid rgba(250, 243, 232, 0.32);
+  color: var(--piedra);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tienda-encabezado-foto {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(250, 243, 232, 0.24);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+  aspect-ratio: 16 / 10;
+}
+
+.tienda-encabezado-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tienda-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .tienda-workspace {
+    grid-template-columns: 18.5rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.tienda-lateral {
+  background: var(--blanco);
+  border: 1px solid rgba(110, 81, 62, 0.25);
+  border-top: 4px solid var(--marco);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.375rem;
+  box-shadow: var(--sombra-suave);
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .tienda-lateral {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.tienda-busqueda {
+  margin-bottom: 1.25rem;
+}
+
+.tienda-alergenos-bloque {
+  border: 0;
+  padding: 1.125rem 0 0;
+  margin: 0;
+  border-top: 1px solid var(--tinte);
+  min-width: 0;
+}
+
+.tienda-alergenos-bloque legend {
+  font-family: var(--fuente-display);
+  font-size: 0.975rem;
+  font-weight: 700;
+  color: var(--tinta);
+  margin-bottom: 0.75rem;
+  padding: 0;
+}
+
+.alergenos-lista-vertical {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+.alergenos-lista-vertical .alergeno-opcion {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.tienda-resumen-conteo {
+  display: block;
+  margin-top: 1.125rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--piedra);
+  border: 1px solid rgba(110, 81, 62, 0.22);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.tienda-contenido {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.tienda-barra-categorias {
+  background: var(--blanco);
+  border: 1px solid rgba(110, 81, 62, 0.24);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.125rem 1.25rem;
+  box-shadow: var(--sombra-suave);
+}
+
+.tienda-barra-categorias fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.tienda-barra-categorias legend {
+  font-family: var(--fuente-display);
+  font-size: 0.975rem;
+  font-weight: 700;
+  color: var(--tinta);
+  margin-bottom: 0.75rem;
+  padding: 0;
+}
+
+.catalogo-vacio-editorial {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+@media (min-width: 720px) {
+  .catalogo-vacio-editorial {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+.catalogo-vacio-foto {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(110, 81, 62, 0.22);
+  aspect-ratio: 4 / 3;
+}
+
+.catalogo-vacio-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
