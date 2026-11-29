@@ -671,7 +671,8 @@ a.boton-secundario:hover {
 
 @container (width < 700px) {
   .tabla-personal,
-  .tabla-personal caption,
+  /* Un título solo para lectores de pantalla no puede ensancharse: desbordaría la página. */
+  .tabla-personal caption:not(.solo-lectores),
   .tabla-personal thead,
   .tabla-personal tbody,
   .tabla-personal tr,

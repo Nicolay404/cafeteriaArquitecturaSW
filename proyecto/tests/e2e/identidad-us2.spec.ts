@@ -195,6 +195,13 @@ test.describe('US2 — segundo factor y personal', () => {
     await expect(row).toContainText('Activa');
     await accessible(admin, '/personal');
     await fitsSmallScreen(admin, '/personal');
+    // Apilada en pantalla pequeña, el título visible de la tabla ocupa todo su ancho.
+    const wide = admin.viewportSize()!;
+    await admin.setViewportSize({ width: 320, height: 800 });
+    const table = await admin.getByRole('table').boundingBox();
+    const caption = await admin.locator('.tabla-personal caption').boundingBox();
+    expect(caption!.width).toBeGreaterThanOrEqual(table!.width - 2);
+    await admin.setViewportSize(wide);
     await row.getByRole('button', { name: 'Restablecer 2FA' }).click();
     const dialog = admin.getByRole('dialog');
     await expect(dialog).toBeVisible();
