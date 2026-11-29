@@ -30,13 +30,22 @@ interface SesionInfo {
 export function DisponibilidadPanel() {
   const [sesion, setSesion] = useState<SesionInfo | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
   const [productos, setProductos] = useState<ProductoDisponibilidadPersonal[]>([]);
   const [stockDraft, setStockDraft] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const cargar = useCallback(async () => {
-    const res = await fetch('/api/personal/catalogo/disponibilidad', { cache: 'no-store' });
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/personal/catalogo/disponibilidad', { cache: 'no-store' });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { mensaje?: string };
+        setMensaje({
+          kind: 'error',
+          text: err.mensaje ?? 'No pudimos cargar los productos publicados.',
+        });
+        return;
+      }
       const json = (await res.json()) as { productos: ProductoDisponibilidadPersonal[] };
       setProductos(json.productos);
       const map: Record<string, string> = {};
@@ -44,6 +53,8 @@ export function DisponibilidadPanel() {
         map[p.id] = p.existencias === null ? '' : String(p.existencias);
       }
       setStockDraft(map);
+    } catch {
+      setMensaje({ kind: 'error', text: 'No pudimos conectar con el servicio.' });
     }
   }, []);
 
@@ -56,6 +67,8 @@ export function DisponibilidadPanel() {
           setSesion(s);
           if ((s.rol === 'personal' || s.rol === 'admin') && s.mfaVerificado) await cargar();
         }
+      } catch {
+        setMensaje({ kind: 'error', text: 'No pudimos comprobar tu sesión.' });
       } finally {
         setCargando(false);
       }
@@ -67,33 +80,40 @@ export function DisponibilidadPanel() {
     disponibilidad: Disponibilidad,
     existencias?: number | null,
   ) {
-    if (!sesion) return;
+    if (!sesion || enviando) return;
+    setEnviando(true);
     setMensaje(null);
-    const res = await fetch(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
-      method: 'PATCH',
-      headers: {
-        'content-type': 'application/json',
-        'x-csrf-token': sesion.csrf,
-      },
-      body: JSON.stringify({
-        disponibilidad,
-        ...(existencias !== undefined ? { existencias } : {}),
-        revisionEsperada: prod.revision,
-      }),
-    });
-    if (!res.ok) {
-      const err = (await res.json().catch(() => ({}))) as { mensaje?: string };
-      setMensaje({
-        kind: 'error',
-        text: err.mensaje ?? 'No pudimos actualizar la disponibilidad.',
+    try {
+      const res = await fetch(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          'x-csrf-token': sesion.csrf,
+        },
+        body: JSON.stringify({
+          disponibilidad,
+          ...(existencias !== undefined ? { existencias } : {}),
+          revisionEsperada: prod.revision,
+        }),
       });
-      return;
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { mensaje?: string };
+        setMensaje({
+          kind: 'error',
+          text: err.mensaje ?? 'No pudimos actualizar la disponibilidad.',
+        });
+        return;
+      }
+      await cargar();
+      setMensaje({
+        kind: 'ok',
+        text: `«${prod.nombre}» actualizado a ${disponibilidad === 'disponible' ? 'disponible' : 'agotado'}.`,
+      });
+    } catch {
+      setMensaje({ kind: 'error', text: 'Error de red al actualizar la disponibilidad.' });
+    } finally {
+      setEnviando(false);
     }
-    await cargar();
-    setMensaje({
-      kind: 'ok',
-      text: `«${prod.nombre}» actualizado a ${disponibilidad === 'disponible' ? 'disponible' : 'agotado'}.`,
-    });
   }
 
   async function guardarExistencias(prod: ProductoDisponibilidadPersonal) {
@@ -175,11 +195,16 @@ export function DisponibilidadPanel() {
 
                 <div className="catalogo-acciones-fila">
                   {prod.disponibilidad === 'disponible' ? (
-                    <Button variant="danger" onClick={() => void cambiar(prod, 'agotado')}>
+                    <Button
+                      variant="danger"
+                      busy={enviando}
+                      onClick={() => void cambiar(prod, 'agotado')}
+                    >
                       Marcar agotado
                     </Button>
                   ) : (
                     <Button
+                      busy={enviando}
                       onClick={() =>
                         void cambiar(
                           prod,
@@ -202,7 +227,11 @@ export function DisponibilidadPanel() {
                       setStockDraft((prev) => ({ ...prev, [prod.id]: e.target.value }))
                     }
                   />
-                  <Button variant="secondary" onClick={() => void guardarExistencias(prod)}>
+                  <Button
+                    variant="secondary"
+                    busy={enviando}
+                    onClick={() => void guardarExistencias(prod)}
+                  >
                     Guardar existencias
                   </Button>
                 </div>
