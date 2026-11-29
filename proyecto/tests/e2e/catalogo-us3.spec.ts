@@ -78,20 +78,21 @@ test.describe('US3 — versiones y restauración de un menú publicado (E2E + ax
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Segundo factor activado');
 
     await page.goto('/catalogo');
-    await page.getByLabel(/Nombre del menú/i).fill(nombreMenu);
+    await page.getByLabel('Nombre del menú').fill(nombreMenu);
     await page.getByRole('button', { name: 'Crear borrador' }).click();
-    await page.getByLabel(/Nombre de la categoría/i).fill('Bebidas US3 [Ensayo]');
+    await page.getByLabel('Nombre de la categoría').fill('Bebidas US3 [Ensayo]');
     await page.getByRole('button', { name: 'Añadir categoría' }).click();
 
-    await page.getByLabel(/Nombre del producto/i).fill('Mocaccino [Ensayo]');
-    await page.getByLabel(/Precio en USD/i).fill('2.50');
+    await page.getByLabel('Nombre del producto').fill('Mocaccino [Ensayo]');
+    await page.getByLabel('Precio en USD (IVA incluido)').fill('2.50');
     await page.locator('#prod-imagen').setInputFiles({
       name: 'us3.png',
       mimeType: 'image/png',
       buffer: PNG_1X1,
     });
     await expect(page.getByText(/Imagen subida correctamente/)).toBeVisible();
-    await page.getByLabel(/Texto alternativo/i).fill('Taza de mocaccino de ensayo');
+    await page.getByLabel('Texto alternativo de la imagen').fill('Taza de mocaccino de ensayo');
+    await page.getByLabel('Información de alérgenos declarada').check();
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByText('Mocaccino [Ensayo]')).toBeVisible();
 
@@ -100,17 +101,17 @@ test.describe('US3 — versiones y restauración de un menú publicado (E2E + ax
     await expect(page.getByText(/Menú publicado como versión 1/)).toBeVisible();
 
     // Cambiar precio a $3.75 y publicar v2.
-    await page.getByRole('button', { name: 'Cambiar precio' }).click();
+    await page.getByRole('button', { name: 'Editar producto' }).click();
     await page.getByLabel('Nuevo precio en USD').fill('3.75');
-    await page.getByRole('button', { name: 'Guardar precio' }).click();
-    await expect(page.getByText(/Precio actualizado en el borrador/)).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar cambios del producto' }).click();
+    await expect(page.getByText(/Producto actualizado/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Publicar menú' }).click();
     await expect(page.getByText(/Menú publicado como versión 2/)).toBeVisible();
 
     // Restaurar versión 1 desde el historial.
     await page.getByRole('button', { name: 'Restaurar versión 1' }).click();
-    await page.getByRole('button', { name: 'Restaurar y publicar' }).click();
+    await page.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.getByText(/Versión 1 restaurada y publicada como versión 3/)).toBeVisible();
 
     const axe = await new AxeBuilder({ page })

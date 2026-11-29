@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('DisponibilidadPanel (US4)', () => {
-  it('bloquea la vista si el usuario es cliente', async () => {
+  it('bloquea la vista si el usuario es cliente y muestra error si falla la carga (#11)', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -20,6 +20,24 @@ describe('DisponibilidadPanel (US4)', () => {
     render(<DisponibilidadPage />);
     await waitFor(() => {
       expect(screen.getByText(/Necesitas iniciar sesión como personal/)).toBeTruthy();
+    });
+
+    cleanup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/sesion')) {
+          return new Response(
+            JSON.stringify({ rol: 'personal', mfaVerificado: true, csrf: 'csrf-p' }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ mensaje: 'Error cargando stock' }), { status: 500 });
+      }),
+    );
+    render(<DisponibilidadPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Error cargando stock')).toBeTruthy();
     });
   });
 

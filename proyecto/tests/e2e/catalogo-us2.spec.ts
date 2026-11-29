@@ -99,30 +99,40 @@ test.describe('US2 — crear, previsualizar y publicar un menú (E2E + axe AAA)'
     expect(axe.violations.map((v) => `${v.id} (${v.nodes.length})`)).toEqual([]);
 
     // 3. Crear borrador y comprobar que no aparece en /menu.
-    await page.getByLabel(/Nombre del menú/i).fill(nombreMenu);
+    await page.getByLabel('Nombre del menú').fill(nombreMenu);
     await page.getByRole('button', { name: 'Crear borrador' }).click();
     await expect(page.getByText(`Editando: ${nombreMenu}`)).toBeVisible();
 
-    // 4. Añadir categoría y producto completo con imagen PNG.
-    await page.getByLabel(/Nombre de la categoría/i).fill('Especiales [Ensayo]');
+    // 4. Añadir categoría y producto sin declarar alérgenos (#3: empieza sin marcar) -> publicación bloqueada.
+    await page.getByLabel('Nombre de la categoría').fill('Especiales [Ensayo]');
     await page.getByRole('button', { name: 'Añadir categoría' }).click();
-    await expect(page.getByLabel(/Nombre del producto/i)).toBeVisible();
+    await expect(page.getByLabel('Nombre del producto')).toBeVisible();
 
-    await page.getByLabel(/Nombre del producto/i).fill('Té verde [Ensayo]');
-    await page.getByLabel(/Precio en USD/i).fill('2.75');
+    await page.getByLabel('Nombre del producto').fill('Té verde [Ensayo]');
+    await page.getByLabel('Precio en USD (IVA incluido)').fill('2.75');
     await page.locator('#prod-imagen').setInputFiles({
       name: 'ensayo.png',
       mimeType: 'image/png',
       buffer: PNG_1X1,
     });
     await expect(page.getByText(/Imagen subida correctamente/)).toBeVisible();
-    await page.getByLabel(/Texto alternativo/i).fill('Taza de té verde de ensayo');
+    await page.getByLabel('Texto alternativo de la imagen').fill('Taza de té verde de ensayo');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByText('Té verde [Ensayo]')).toBeVisible();
 
-    // 5. Previsualizar borrador y publicar.
+    // Intentar publicar sin declarar alérgenos -> bloqueado, luego corregimos editando el producto (#2).
+    await page.getByRole('button', { name: 'Publicar menú' }).click();
+    await expect(page.getByText(/necesita información de alérgenos/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Editar producto' }).click();
+    await page.getByLabel('Información de alérgenos declarada (editar)').check();
+    await page.getByRole('button', { name: 'Guardar cambios del producto' }).click();
+    await expect(page.getByText(/Producto actualizado/)).toBeVisible();
+
+    // 5. Previsualizar borrador (con tarjeta completa #4) y publicar.
     await page.getByRole('button', { name: 'Previsualizar borrador' }).click();
     await expect(page.getByText('Previsualización del borrador (vista cliente)')).toBeVisible();
+    await expect(page.getByAltText('Taza de té verde de ensayo')).toBeVisible();
 
     const inicio = performance.now();
     await page.getByRole('button', { name: 'Publicar menú' }).click();
