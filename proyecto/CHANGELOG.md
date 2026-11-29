@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.3.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.2.0...v0.3.0) (2026-11-29)
+
+
+### Features
+
+* **clientes:** consultar, descargar y eliminar los datos personales (US4) ([7def694](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/7def694384bcd0fff83c75de3c939bf3f4ac14dc))
+* **clientes:** preparar el correo pendiente y los eventos de cambio de credenciales ([773e661](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/773e661d02df83b597a2e4accf7d520144405acd))
+* **clientes:** ver y editar el perfil, cambiar correo y contraseña y ver el historial ([c13ff1f](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/c13ff1f396737a3bc5c404832bebbc997fd89446))
+* **contratos:** describir el inventario, los consentimientos, la copia y la eliminación ([833862f](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/833862f9da9344b46bf0daed851e19815521a480))
+* **contratos:** describir el perfil y el historial del cliente ([6d0e36a](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/6d0e36ab44a1e53a5255a2ad7ce3d2a7992769d4))
+* **contratos:** describir las respuestas del segundo factor y del personal ([1d15be2](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/1d15be207f9ecff4504376b677ad6c33bd2db407))
+* **identidad:** añadir TOTP, códigos de recuperación y sus contratos ([bf9a38c](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/bf9a38c98b68c5c966a2dbe5977751834a78624c))
+* **identidad:** configurar y verificar el segundo factor y administrar el personal ([4d361fc](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/4d361fcc73ab4f45c524adda56bc40224e34ff60))
+* **identidad:** crear el primer administrador local desde variables de entorno ([b1eb3a4](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b1eb3a46a9c649a83f2e23cf672e172f35adf14d))
+* **ui:** aplicar la dirección visual aprobada con fuente autoalojada y nuevos componentes ([38c56a8](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/38c56a802d1bbdb48e934474a18d627da37cf75f))
+* **ui:** sistema visual con cabecera, pie, panel fotográfico e iconos compartidos ([5a7f79f](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/5a7f79fa1d9b996ee042954410561c5b4332b53a))
+* **web:** conectar el perfil, el historial y la privacidad por el puente ([a1e9e50](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/a1e9e506b8e98e0b72062fede5a3e1abd87bfd4a))
+* **web:** conectar el segundo factor, la invitación y el personal por el puente ([8746aa5](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/8746aa58eb2f165659407badb033839ae6d90f63))
+* **web:** configurar y verificar el segundo factor, aceptar invitaciones y administrar el personal ([adb4dac](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/adb4dac05c9358ce04f07a6daf0f300a3e1c9a85))
+* **web:** enlazar las pantallas de cuenta y evitar la autocorrección en correos ([da51ce5](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/da51ce5e896ce089dea225c2ad9c7cbc0a8f1a81))
+* **web:** pantallas de perfil, pedidos y privacidad del cliente ([8e98e98](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/8e98e987a72f1fa742043120750be1c3ccefa028))
+* **web:** portada con fotografías, accesos a la cuenta y hero animado ([49c5b35](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/49c5b35832128ab1d8d5aea83331552d024c0bad))
+* **web:** rediseñar las pantallas de cuenta, segundo factor y personal ([c2a9a31](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/c2a9a31564be4035f265c1d56d79e9f36348e9eb))
+
+
+### Bug Fixes
+
+* **config:** tratar fotografías y fuentes como binarios y restaurar sus bytes ([22277b1](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/22277b1bbc80b4beb3ce6a3ad739e1a6e190896e))
+* **identidad:** que el comando del primer administrador arranque como proceso ([37c0a30](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/37c0a3000bf8aa2c56c957846037eee8576ed5b7))
+* **ui:** que los títulos ocultos de las tablas no desborden la pantalla pequeña ([b832f04](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b832f04dd0c5cefa4bb4981c6b9c7b516658652a))
+* **web:** dar un nombre propio a cada tabla de la pantalla de privacidad ([7935464](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/793546438a92858a694281fd9323663e76dfc9c0))
+* **web:** que una carga repetida del perfil no borre lo escrito ([b881a94](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b881a94444938e6535c357fe616ec7cd4667e13b))
+
 ## [0.2.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.1.0...v0.2.0) (2026-11-28)
 
 
