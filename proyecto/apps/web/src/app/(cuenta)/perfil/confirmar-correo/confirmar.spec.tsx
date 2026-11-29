@@ -74,3 +74,49 @@ describe('ConfirmarCorreoNuevo', () => {
     ).toBeTruthy();
   });
 });
+
+describe('ConfirmarCorreoNuevo — respuestas que impiden confirmar', () => {
+  const fallo = (status: number, codigo: string, mensaje: string) => ({
+    status,
+    body: { codigo, mensaje },
+  });
+
+  async function confirmarCon(status: number, codigo: string, mensaje: string) {
+    mockApi({
+      sesion: { body: SESION },
+      '/api/clientes/yo/correo/confirmar': fallo(status, codigo, mensaje),
+    });
+    const user = userEvent.setup();
+    render(<ConfirmarCorreoNuevo token={TOKEN} />);
+    await user.click(await screen.findByRole('button', { name: 'Confirmar correo nuevo' }));
+  }
+
+  it('sin sesión pide iniciarla', async () => {
+    mockApi({ sesion: fallo(401, 'no_autenticado', 'Inicia sesión.') });
+    render(<ConfirmarCorreoNuevo token={TOKEN} />);
+    expect(await screen.findByRole('heading', { name: 'Tu sesión terminó' })).toBeTruthy();
+  });
+
+  it('si no puede comprobar la sesión muestra el motivo', async () => {
+    mockApi({ sesion: fallo(503, 'no_disponible', 'Servicio no disponible.') });
+    render(<ConfirmarCorreoNuevo token={TOKEN} />);
+    expect(await screen.findByText('Servicio no disponible.')).toBeTruthy();
+  });
+
+  it.each([
+    [401, 'no_autenticado', 'Tu sesión terminó'],
+    [403, 'prohibido', 'Acceso no permitido'],
+  ])('al confirmar, un %i cambia de pantalla', async (status, codigo, titulo) => {
+    await confirmarCon(status, codigo, 'No es posible.');
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
+  });
+
+  it.each([
+    [429, /Demasiados intentos\. Espera/],
+    [500, /Algo salió mal/],
+  ])('al confirmar, un %i se explica sin perder el botón', async (status, texto) => {
+    await confirmarCon(status, 'error', 'Algo salió mal.');
+    expect(await screen.findByText(texto)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirmar correo nuevo' })).toBeTruthy();
+  });
+});

@@ -11,7 +11,7 @@ describe('archivos binarios del sitio', () => {
     (name) => {
       const bytes = readFileSync(new URL(name, fonts));
       expect(bytes.subarray(0, 4).toString('ascii')).toBe('wOF2');
-      expect(bytes.length).toBe(bytes.readUInt32BE(8));
+      expect(bytes).toHaveLength(bytes.readUInt32BE(8));
     },
   );
 });
