@@ -1,0 +1,146 @@
+import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import type {
+  AuditoriaRegistroAdmin,
+  MenuDetalleAdmin,
+  MenuPublicoResponse,
+  VersionResumenAdmin,
+} from '../../packages/contracts/src/catalogo.js';
+import { startInfrastructure } from './infrastructure.fixture.js';
+import type { Infrastructure } from './infrastructure.fixture.js';
+import { PNG_VALIDO, crearEntornoCatalogo } from './catalogo-test-helpers.js';
+
+describe('T019 — US3: versionado inmutable, conflicto 409, restauración y auditoría', () => {
+  let infrastructure: Infrastructure;
+  let env: Awaited<ReturnType<typeof crearEntornoCatalogo>>;
+
+  beforeAll(async () => {
+    infrastructure = await startInfrastructure();
+    env = await crearEntornoCatalogo(infrastructure);
+  });
+
+  afterAll(async () => {
+    await env?.close();
+    await infrastructure?.stop();
+  });
+
+  test('crea v2 al cambiar precio sin alterar v1, detecta conflicto 409, restaura v1 como v3 y audita', async () => {
+    const admin1 = await env.crearAdminConMfa('admin1-us3@ejemplo.com');
+    const admin2 = await env.crearAdminConMfa('admin2-us3@ejemplo.com');
+
+    const img = await env.subirImagen(admin1, PNG_VALIDO, 'image/png');
+    expect(img.status).toBe(201);
+    const imagenId = img.body['id'] as string;
+
+    // Crear menú, categoría, producto y publicar v1 con precio 250 ($2,50).
+    const menuRes = await env.api('/api/admin/catalogo/menus', {
+      method: 'POST',
+      actor: admin1,
+      body: { nombre: 'Carta US3 [Ensayo]', descripcion: 'Versión inicial' },
+    });
+    const detalle = menuRes.body as unknown as MenuDetalleAdmin;
+
+    const catRes = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/categorias`, {
+      method: 'POST',
+      actor: admin1,
+      body: { nombre: 'Clásicos [Ensayo]', orden: 0, revisionEsperada: detalle.menu.revision },
+    });
+    const catId = (catRes.body['categoria'] as { id: string }).id;
+    let menuRev = catRes.body['menuRevision'] as number;
+
+    const prodRes = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/productos`, {
+      method: 'POST',
+      actor: admin1,
+      body: {
+        categoriaId: catId,
+        nombre: 'Americano [Ensayo]',
+        descripcion: 'Receta original de ensayo',
+        precioCentavos: 250,
+        imagenId,
+        textoAlternativo: 'Taza de americano de ensayo',
+        alergenos: [],
+      },
+    });
+    const prod = prodRes.body['producto'] as { id: string; revision: number };
+
+    const pub1 = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
+      method: 'POST',
+      actor: admin1,
+      body: { revisionEsperada: menuRev },
+    });
+    expect(pub1.status).toBe(200);
+    menuRev = (pub1.body['menu'] as { revision: number }).revision;
+
+    // Edición concurrente (FR-011): admin1 y admin2 tienen prod.revision; admin1 guarda primero.
+    const editOk = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
+      method: 'PATCH',
+      actor: admin1,
+      body: { revisionEsperada: prod.revision, precioCentavos: 375 },
+    });
+    expect(editOk.status).toBe(200);
+
+    const editConflicto = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
+      method: 'PATCH',
+      actor: admin2,
+      body: { revisionEsperada: prod.revision, precioCentavos: 999 },
+    });
+    expect(editConflicto.status).toBe(409);
+    expect(editConflicto.body['codigo']).toBe('conflicto_edicion');
+
+    // Publicar v2 con precio 375.
+    const pub2 = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
+      method: 'POST',
+      actor: admin1,
+      body: { revisionEsperada: menuRev },
+    });
+    expect(pub2.status).toBe(200);
+    menuRev = (pub2.body['menu'] as { revision: number }).revision;
+
+    // La tienda muestra v2 (375), pero ConsultaCatalogo.obtenerVersion(menuId, 1) conserva v1 intacta (250).
+    const tiendaV2 = (await env.api('/api/catalogo/menu')).body as unknown as MenuPublicoResponse;
+    expect(tiendaV2.categorias[0]!.productos[0]!.precioCentavos).toBe(375);
+
+    const v1Inmutable = await env.created.catalogo.obtenerVersion(detalle.menu.id, 1);
+    expect(v1Inmutable?.instantanea.categorias[0]!.productos[0]!.precioCentavos).toBe(250);
+    expect(v1Inmutable?.instantanea.categorias[0]!.productos[0]!.descripcion).toBe(
+      'Receta original de ensayo',
+    );
+
+    const productoVigente = await env.created.catalogo.obtenerProductoPublicado(prod.id);
+    expect(productoVigente?.numeroVersion).toBe(2);
+    expect(productoVigente?.precioCentavos).toBe(375);
+
+    // Historial de versiones con autor, fecha y diff de precio (US3.4).
+    const verRes = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/versiones`, {
+      actor: admin1,
+    });
+    expect(verRes.status).toBe(200);
+    const versiones = verRes.body['versiones'] as VersionResumenAdmin[];
+    expect(versiones.map((v) => v.numero)).toEqual([2, 1]);
+    expect(versiones[0]!.resumenCambios.cambios).toContainEqual(
+      expect.objectContaining({ campo: 'precioCentavos', antes: 250, despues: 375 }),
+    );
+
+    // Restaurar v1 -> crea v3 con restauradaDesdeVersion = 1 y la tienda vuelve a 250 (US3.3).
+    const restRes = await env.api(
+      `/api/admin/catalogo/menus/${detalle.menu.id}/versiones/1/restaurar`,
+      {
+        method: 'POST',
+        actor: admin1,
+        body: { revisionEsperada: menuRev },
+      },
+    );
+    expect(restRes.status).toBe(200);
+    const v3 = restRes.body['version'] as VersionResumenAdmin;
+    expect(v3.numero).toBe(3);
+    expect(v3.restauradaDesdeVersion).toBe(1);
+
+    const tiendaV3 = (await env.api('/api/catalogo/menu')).body as unknown as MenuPublicoResponse;
+    expect(tiendaV3.categorias[0]!.productos[0]!.precioCentavos).toBe(250);
+
+    // Auditoría inmutable registra cambio de precio, publicaciones y restauración (FR-012).
+    const audRes = await env.api('/api/admin/catalogo/auditoria?limite=50', { actor: admin1 });
+    expect(audRes.status).toBe(200);
+    const acciones = (audRes.body['registros'] as AuditoriaRegistroAdmin[]).map((r) => r.accion);
+    expect(acciones).toEqual(expect.arrayContaining(['cambiar_precio', 'publicar', 'restaurar']));
+  });
+});
