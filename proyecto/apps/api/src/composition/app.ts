@@ -3,6 +3,14 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
 import {
+  CatalogoCache,
+  CatalogoRepository,
+  CatalogoService,
+  ImagenesService,
+  PgAlmacenImagenes,
+  buildCatalogoModule,
+} from '../modules/catalogo/index.js';
+import {
   ConsentsService,
   PersonasRepository,
   PiiCipher,
@@ -43,6 +51,8 @@ export interface AppConfig extends PlatformConfig {
   piiIndexKey: string;
   sessionSecret: string;
   hibpEnabled: boolean;
+  /** Zona horaria local de la cafetería (IANA); por defecto America/Guayaquil. */
+  cafeTimezone?: string;
   /** Pedidos del cliente; sin el módulo Pedidos (Spec #6) no hay ninguno. */
   pedidos?: PedidosPorCliente;
   /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
@@ -118,17 +128,40 @@ export async function createApp(config: AppConfig) {
     isEnabled: () => flags.isEnabled('identidad-habilitada'),
   });
 
+  const catalogoCache = new CatalogoCache({
+    redisUrl: config.redisUrl,
+    prefix: `${prefix}:catalogo`,
+  });
+  const catalogoRepo = new CatalogoRepository(db);
+  const catalogoService = new CatalogoService({
+    repo: catalogoRepo,
+    cache: catalogoCache,
+    zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
+    ...(config.clock ? { now: config.clock } : {}),
+  });
+  const imagenesService = new ImagenesService(new PgAlmacenImagenes(db));
+  const catalogo = buildCatalogoModule({
+    catalogo: catalogoService,
+    imagenes: imagenesService,
+    isEnabled: () => flags.isEnabled('catalogo-habilitado'),
+  });
+
   // Al cerrar la aplicación (app.close o una señal) se liberan las conexiones propias.
   const cleanup = {
     async onModuleDestroy() {
       await mail.idle();
       smtp.close();
-      await Promise.allSettled([limiter.close(), sessions.close(), pool.end()]);
+      await Promise.allSettled([
+        limiter.close(),
+        sessions.close(),
+        catalogoCache.close(),
+        pool.end(),
+      ]);
     },
   };
 
   @Module({
-    imports: [buildPlatformModule(config), identidad, clientes],
+    imports: [buildPlatformModule(config), identidad, clientes, catalogo],
     providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
   })
   class AppModule {}
@@ -138,5 +171,5 @@ export async function createApp(config: AppConfig) {
   // se confía en esa cabecera si llega desde una dirección privada, nunca desde Internet.
   app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.enableShutdownHooks();
-  return { app, mail, rights };
+  return { app, mail, rights, catalogo: catalogoService, imagenes: imagenesService, catalogoCache };
 }
