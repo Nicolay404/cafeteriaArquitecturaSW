@@ -2,9 +2,9 @@
 
 Requisitos: Docker, pnpm y Node del `.node-version`. Todo se ejecuta desde `proyecto/`.
 
-1. `pnpm install` y copiar `.env.example` a `.env` (claves `PII_KEY_1`, `PII_INDEX_KEY` y `SESSION_PEPPER` de prueba incluidas en `.env.example`; nunca usarlas fuera de local).
-2. `pnpm infra:up` (Postgres, Redis, RabbitMQ y Mailpit) y `pnpm db:migrate`.
-3. `pnpm flags:set identidad-habilitada on` y `pnpm identity:seed-admin` (crea el primer administrador; se niega en producción).
+1. `pnpm install` y copiar `.env.example` a `.env` (claves `PII_KEY_1`, `PII_INDEX_KEY` y `SESSION_SECRET` de prueba incluidas en `.env.example`; nunca usarlas fuera de local).
+2. `docker compose -p cafeteria-local -f infra/compose.yaml --env-file .env up -d --wait` (Postgres, Redis, RabbitMQ y Mailpit) y `pnpm db:migrate`.
+3. `pnpm flags:set identidad-habilitada on` y `pnpm identity:seed-admin` con `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en el entorno (crea el primer administrador; se niega fuera de local).
 4. `pnpm dev`; los correos se leen en Mailpit (`http://127.0.0.1:8025`).
 
 ## Recorridos de aceptación
