@@ -5,6 +5,7 @@ import {
   port,
   required,
   secret,
+  timezone,
   url,
 } from '../../../../packages/config/src/env.js';
 import type { ConfigInput } from '../../../../packages/config/src/env.js';
@@ -28,5 +29,6 @@ export function readApiConfig(input: ConfigInput = {}) {
     piiIndexKey: secret(environment, 'PII_INDEX_KEY', common.appEnv),
     sessionSecret: secret(environment, 'SESSION_SECRET', common.appEnv),
     hibpEnabled: choice(environment, 'HIBP_ENABLED', ['true', 'false'] as const) === 'true',
+    cafeTimezone: timezone(environment, 'CAFE_TIMEZONE'),
   });
 }

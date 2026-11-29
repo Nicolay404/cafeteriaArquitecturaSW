@@ -96,6 +96,22 @@ export function secret(environment: Environment, variable: string, appEnv: strin
   return value;
 }
 
+export function timezone(
+  environment: Environment,
+  variable: string,
+  fallback = 'America/Guayaquil',
+): string {
+  const raw = environment[variable];
+  const value = raw === undefined ? fallback : raw.trim();
+  if (!value) throw new ConfigurationError(variable);
+  try {
+    new Intl.DateTimeFormat('es-EC', { timeZone: value });
+  } catch {
+    throw new ConfigurationError(variable);
+  }
+  return value;
+}
+
 export function base(environment: Environment) {
   return {
     nodeEnv: choice(environment, 'NODE_ENV', ['development', 'test', 'production'] as const),

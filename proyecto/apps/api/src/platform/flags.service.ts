@@ -4,7 +4,12 @@ import { createClient } from 'redis';
 // puede apagar en runtime, sin redeploy. Son interruptores de entrega (ocultar lo incompleto), no
 // reglas de negocio. Una clave nueva se añade aquí a propósito: lo que no figura no se puede escribir.
 //   identidad-habilitada: rutas de Identidad y Clientes del Spec #2 mientras no estén cerradas.
-export const TECHNICAL_FLAGS = ['capacidad-tecnica-de-prueba', 'identidad-habilitada'] as const;
+//   catalogo-habilitado: rutas de Catálogo dinámico del Spec #3 mientras no estén cerradas.
+export const TECHNICAL_FLAGS = [
+  'capacidad-tecnica-de-prueba',
+  'identidad-habilitada',
+  'catalogo-habilitado',
+] as const;
 export type TechnicalFlag = (typeof TECHNICAL_FLAGS)[number];
 
 export interface FlagTecnico {

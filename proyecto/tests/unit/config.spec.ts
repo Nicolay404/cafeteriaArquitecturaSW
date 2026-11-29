@@ -38,6 +38,18 @@ describe('secretos de Identidad (Spec #2)', () => {
   it('HIBP_ENABLED solo acepta true o false', () => {
     expect(() => readApiConfig(input({ HIBP_ENABLED: 'si' }))).toThrow('HIBP_ENABLED');
   });
+
+  it('CAFE_TIMEZONE usa America/Guayaquil por defecto y rechaza zonas inválidas', () => {
+    expect(readApiConfig(input()).cafeTimezone).toBe('America/Guayaquil');
+    expect(readApiConfig(input({ CAFE_TIMEZONE: undefined })).cafeTimezone).toBe(
+      'America/Guayaquil',
+    );
+    expect(readApiConfig(input({ CAFE_TIMEZONE: 'America/Bogota' })).cafeTimezone).toBe(
+      'America/Bogota',
+    );
+    expect(() => readApiConfig(input({ CAFE_TIMEZONE: '' }))).toThrow('CAFE_TIMEZONE');
+    expect(() => readApiConfig(input({ CAFE_TIMEZONE: 'Marte/Olimpo' }))).toThrow('CAFE_TIMEZONE');
+  });
 });
 
 describe('explicit environment configuration', () => {
