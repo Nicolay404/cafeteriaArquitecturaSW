@@ -1,4 +1,8 @@
-import type { PedidoResumen } from '../../../../../packages/contracts/src/clientes.js';
+import type {
+  DatosDeCuenta,
+  PedidoResumen,
+} from '../../../../../packages/contracts/src/clientes.js';
+import type { Db } from '../../../../../packages/contracts/src/db.js';
 
 // Interfaces públicas del módulo Clientes (constitución V: los módulos se hablan por interfaces,
 // no por tablas ni por clases internas). La PII solo la maneja Clientes; el resto pide aquí lo
@@ -34,6 +38,19 @@ export interface CuentaDeCliente {
     ctx: ContextoDePeticion,
   ): Promise<void>;
   confirmarCambioDeCorreo(cuentaId: string, token: string, ctx: ContextoDePeticion): Promise<void>;
+  cuentaDe(personaId: string): Promise<string | null>;
+  /** Datos de la cuenta de acceso para la copia que pide su dueño (nunca contraseñas ni secretos). */
+  datosDeCuenta(cuentaId: string): Promise<DatosDeCuenta>;
+  /** Dentro de la transacción de quien elimina: borra credenciales y libera el correo. */
+  eliminar(cuentaId: string, tx: Db): Promise<void>;
+  /** Una vez confirmada la eliminación: corta las sesiones y registra el evento. */
+  trasEliminar(cuentaId: string): Promise<void>;
+}
+
+/** Correos que Clientes envía a su titular. */
+export interface AvisosAlCliente {
+  cuentaEliminada(correo: string): void;
+  eliminacionPendiente(correo: string): void;
 }
 
 /**

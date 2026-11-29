@@ -3,8 +3,10 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
 import {
+  ConsentsService,
   PersonasRepository,
   PiiCipher,
+  RightsService,
   ProfileService,
   SinPedidos,
   buildClientesModule,
@@ -95,9 +97,24 @@ export async function createApp(config: AppConfig) {
   });
 
   const cuentas = new CustomerAccountService({ ...shared, sessions });
+  const pedidos = config.pedidos ?? new SinPedidos();
+  const consents = new ConsentsService(db);
+  const rights = new RightsService({
+    db,
+    personas,
+    consents,
+    pedidos,
+    cuentas,
+    avisos: {
+      cuentaEliminada: (to) => mail.send({ to, kind: 'cuenta_eliminada' }),
+      eliminacionPendiente: (to) => mail.send({ to, kind: 'eliminacion_pendiente' }),
+    },
+  });
   const clientes = buildClientesModule({
     cuentas,
-    profile: new ProfileService({ personas, pedidos: config.pedidos ?? new SinPedidos() }),
+    profile: new ProfileService({ personas, pedidos }),
+    consents,
+    rights,
     isEnabled: () => flags.isEnabled('identidad-habilitada'),
   });
 
@@ -121,5 +138,5 @@ export async function createApp(config: AppConfig) {
   // se confía en esa cabecera si llega desde una dirección privada, nunca desde Internet.
   app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.enableShutdownHooks();
-  return { app, mail };
+  return { app, mail, rights };
 }

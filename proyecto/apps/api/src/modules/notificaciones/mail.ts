@@ -12,7 +12,9 @@ export type MailKind =
   | 'invitacion'
   | 'bloqueo'
   | 'cambio_correo_confirmar'
-  | 'cambio_correo_aviso';
+  | 'cambio_correo_aviso'
+  | 'cuenta_eliminada'
+  | 'eliminacion_pendiente';
 
 export interface MailData {
   nombre?: string;
@@ -115,6 +117,25 @@ export function renderMail(kind: MailKind, data: MailData = {}): RenderedMail {
           need(data.enlace, 'enlace'),
           '',
           footer,
+        ].join('\n'),
+      };
+    case 'cuenta_eliminada':
+      return {
+        subject: 'Eliminamos tu cuenta',
+        text: [
+          'Hola:',
+          '',
+          'Eliminamos tu cuenta y tus datos personales, como pediste. Este es el último mensaje que te enviamos.',
+        ].join('\n'),
+      };
+    case 'eliminacion_pendiente':
+      return {
+        subject: 'Eliminaremos tu cuenta al terminar tu pedido',
+        text: [
+          'Hola:',
+          '',
+          'Recibimos tu pedido de eliminar la cuenta. Tienes un pedido en curso: eliminaremos tus datos cuando termine.',
+          'Si no fuiste tú, cambia tu contraseña ahora.',
         ].join('\n'),
       };
     case 'cambio_correo_aviso':

@@ -76,6 +76,8 @@ describe('T011 — correo con Mailpit real', () => {
       'bloqueo',
       'cambio_correo_confirmar',
       'cambio_correo_aviso',
+      'cuenta_eliminada',
+      'eliminacion_pendiente',
     ];
     for (const kind of kinds) {
       const { subject, text } = renderMail(kind, { enlace: link, nombre: 'Ana', minutos: 30 });
