@@ -43,12 +43,13 @@ export class PersonasRepository implements ContactoDeCuenta {
     );
     const id = rows[0]!.id;
     // Una persona invitada por un administrador todavía NO aceptó la política: no se registra por ella.
-    if (!options.aceptoLaPolitica) return id;
-    await tx.query(
-      `INSERT INTO customers.consentimiento (persona_id, finalidad, estado, version_politica)
-       VALUES ($1, 'politica_privacidad', 'otorgado', $2)`,
-      [id, POLITICA_VERSION],
-    );
+    if (options.aceptoLaPolitica) {
+      await tx.query(
+        `INSERT INTO customers.consentimiento (persona_id, finalidad, estado, version_politica)
+         VALUES ($1, 'politica_privacidad', 'otorgado', $2)`,
+        [id, POLITICA_VERSION],
+      );
+    }
     return id;
   }
 
