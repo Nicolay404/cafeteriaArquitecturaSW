@@ -17,10 +17,24 @@ describe('Panel de la cuenta', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Cargando/);
   });
 
-  it('con sesión saluda por el nombre', async () => {
+  it('con sesión de cliente saluda y muestra enlaces a perfil, pedidos y privacidad', async () => {
     mockApi({ sesion: { body: { rol: 'cliente', nombre: 'Ana Pérez', csrf: 'c' } } });
     render(<Panel />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Ana Pérez' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Mi perfil' }).getAttribute('href')).toBe('/perfil');
+    expect(screen.getByRole('link', { name: 'Mis pedidos' }).getAttribute('href')).toBe('/pedidos');
+    expect(screen.getByRole('link', { name: 'Privacidad y mis datos' }).getAttribute('href')).toBe(
+      '/privacidad',
+    );
+  });
+
+  it('con sesión de personal o admin no muestra enlaces de cliente', async () => {
+    mockApi({ sesion: { body: { rol: 'personal', nombre: 'Luis', csrf: 'c' } } });
+    render(<Panel />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Luis' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Perfil' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Pedidos' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Privacidad' })).toBeNull();
   });
 
   it('sin nombre usa un título neutro', async () => {

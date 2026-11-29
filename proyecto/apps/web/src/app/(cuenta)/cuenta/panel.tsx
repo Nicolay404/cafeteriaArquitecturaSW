@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccountShell, Badge, Button, StatusMessage } from '@cafeteria/ui';
 import type { NavItem } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
+import { navCliente } from '../reautenticar-dialogo.tsx';
 
 interface Sesion {
   rol: string;
@@ -20,7 +21,7 @@ const ETIQUETA_ROL: Record<string, string> = {
 };
 
 // Punto de llegada tras iniciar sesión. Muestra el estado de la sesión, accesos según el rol
-// (segundo factor y administración de personal) y permite cerrar sesión.
+// (perfil, pedidos y privacidad solo para cliente; personal para admin) y permite cerrar sesión.
 export function Panel() {
   const [state, setState] = useState<'loading' | 'out' | 'error' | Sesion>('loading');
   const [busy, setBusy] = useState(false);
@@ -65,18 +66,25 @@ export function Panel() {
       </AccountShell>
     );
 
+  const esCliente = state.rol === 'cliente';
   const esAdmin = state.rol === 'admin';
   const faltaVerificarMfa = state.mfaConfigurado === true && state.mfaVerificado === false;
   const faltaConfigurarMfa = state.mfaConfigurado === false;
-  const nav: NavItem[] = [
-    { href: '/cuenta', label: 'Mi cuenta', current: true },
-    ...(esAdmin ? [{ href: '/personal', label: 'Personal' }] : []),
-  ];
+  const nav: NavItem[] = esCliente
+    ? navCliente('cuenta')
+    : [
+        { href: '/cuenta', label: 'Mi cuenta', current: true },
+        ...(esAdmin ? [{ href: '/personal', label: 'Personal' }] : []),
+      ];
 
   return (
     <AccountShell
       title={state.nombre ? `Hola, ${state.nombre}` : 'Mi cuenta'}
-      intro="Iniciaste sesión correctamente. Tu perfil, tu historial de pedidos y tus datos personales estarán disponibles aquí pronto."
+      intro={
+        esCliente
+          ? 'Iniciaste sesión correctamente. Desde aquí puedes gestionar tu perfil, consultar tus pedidos y ejercer tus derechos de privacidad.'
+          : 'Iniciaste sesión correctamente.'
+      }
       size="medium"
       nav={nav}
     >
@@ -115,13 +123,29 @@ export function Panel() {
       </section>
 
       <div className="acciones">
+        {esCliente ? (
+          <>
+            <a className="boton" href="/perfil">
+              Mi perfil
+            </a>
+            <a className="boton boton-secundario" href="/pedidos">
+              Mis pedidos
+            </a>
+            <a className="boton boton-secundario" href="/privacidad">
+              Privacidad y mis datos
+            </a>
+          </>
+        ) : null}
         {esAdmin ? (
           <a className="boton" href="/personal">
             Administrar personal
           </a>
         ) : null}
         {faltaConfigurarMfa ? (
-          <a className={esAdmin ? 'boton boton-secundario' : 'boton'} href="/mfa/configurar">
+          <a
+            className={esAdmin || esCliente ? 'boton boton-secundario' : 'boton'}
+            href="/mfa/configurar"
+          >
             Configurar segundo factor
           </a>
         ) : null}
