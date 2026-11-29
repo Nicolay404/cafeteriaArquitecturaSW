@@ -1,0 +1,217 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Badge,
+  Button,
+  Cargando,
+  Field,
+  SiteFooter,
+  SiteHeader,
+  StatusMessage,
+} from '@cafeteria/ui';
+import type {
+  Disponibilidad,
+  ProductoDisponibilidadPersonal,
+} from '../../../../../../packages/contracts/src/catalogo.ts';
+
+const PERSONAL_NAV = [
+  { href: '/cuenta', label: 'Mi cuenta' },
+  { href: '/disponibilidad', label: 'Disponibilidad', current: true },
+  { href: '/menu', label: 'Ver tienda' },
+] as const;
+
+interface SesionInfo {
+  rol: string;
+  csrf: string;
+  mfaVerificado: boolean;
+}
+
+export function DisponibilidadPanel() {
+  const [sesion, setSesion] = useState<SesionInfo | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [productos, setProductos] = useState<ProductoDisponibilidadPersonal[]>([]);
+  const [stockDraft, setStockDraft] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  const cargar = useCallback(async () => {
+    const res = await fetch('/api/personal/catalogo/disponibilidad', { cache: 'no-store' });
+    if (res.ok) {
+      const json = (await res.json()) as { productos: ProductoDisponibilidadPersonal[] };
+      setProductos(json.productos);
+      const map: Record<string, string> = {};
+      for (const p of json.productos) {
+        map[p.id] = p.existencias === null ? '' : String(p.existencias);
+      }
+      setStockDraft(map);
+    }
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/auth/sesion', { cache: 'no-store' });
+        if (res.ok) {
+          const s = (await res.json()) as SesionInfo;
+          setSesion(s);
+          if ((s.rol === 'personal' || s.rol === 'admin') && s.mfaVerificado) await cargar();
+        }
+      } finally {
+        setCargando(false);
+      }
+    })();
+  }, [cargar]);
+
+  async function cambiar(
+    prod: ProductoDisponibilidadPersonal,
+    disponibilidad: Disponibilidad,
+    existencias?: number | null,
+  ) {
+    if (!sesion) return;
+    setMensaje(null);
+    const res = await fetch(`/api/personal/catalogo/productos/${prod.id}/disponibilidad`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        'x-csrf-token': sesion.csrf,
+      },
+      body: JSON.stringify({
+        disponibilidad,
+        ...(existencias !== undefined ? { existencias } : {}),
+        revisionEsperada: prod.revision,
+      }),
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { mensaje?: string };
+      setMensaje({
+        kind: 'error',
+        text: err.mensaje ?? 'No pudimos actualizar la disponibilidad.',
+      });
+      return;
+    }
+    await cargar();
+    setMensaje({
+      kind: 'ok',
+      text: `«${prod.nombre}» actualizado a ${disponibilidad === 'disponible' ? 'disponible' : 'agotado'}.`,
+    });
+  }
+
+  async function guardarExistencias(prod: ProductoDisponibilidadPersonal) {
+    const raw = (stockDraft[prod.id] ?? '').trim();
+    const valor = raw === '' ? null : Number(raw);
+    if (valor !== null && (!Number.isInteger(valor) || valor < 0)) {
+      setMensaje({
+        kind: 'error',
+        text: 'Escribe un número entero igual o mayor a 0, o deja vacío para sin límite.',
+      });
+      return;
+    }
+    const disp: Disponibilidad = valor === 0 ? 'agotado' : 'disponible';
+    await cambiar(prod, disp, valor);
+  }
+
+  if (cargando) {
+    return (
+      <div className="tienda-shell">
+        <SiteHeader nav={PERSONAL_NAV} />
+        <div className="tienda-main">
+          <Cargando>Cargando disponibilidad del día…</Cargando>
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (!sesion || (sesion.rol !== 'personal' && sesion.rol !== 'admin') || !sesion.mfaVerificado) {
+    return (
+      <div className="tienda-shell">
+        <SiteHeader nav={PERSONAL_NAV} />
+        <div className="tienda-main">
+          <h1>Disponibilidad del día</h1>
+          <StatusMessage kind="error">
+            Necesitas iniciar sesión como personal o administrador con segundo factor verificado.
+          </StatusMessage>
+          <p>
+            <a href="/acceso">Ir a iniciar sesión</a>
+          </p>
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  return (
+    <div className="tienda-shell">
+      <SiteHeader nav={PERSONAL_NAV} />
+      <div className="tienda-main">
+        <header className="tienda-encabezado">
+          <h1>Disponibilidad del día</h1>
+          <p className="cuenta-intro">
+            Marca productos como agotados o disponibles y ajusta sus existencias. Los precios y
+            descripciones solo los cambia un administrador.
+          </p>
+        </header>
+
+        {mensaje && <StatusMessage kind={mensaje.kind}>{mensaje.text}</StatusMessage>}
+
+        {productos.length === 0 ? (
+          <section className="catalogo-vacio">
+            <h2>No hay productos publicados</h2>
+            <p>Cuando un administrador publique un menú, sus productos aparecerán aquí.</p>
+          </section>
+        ) : (
+          <div className="catalogo-panel-grid">
+            {productos.map((prod) => (
+              <article key={prod.id} className="catalogo-tarjeta-panel">
+                <div className="catalogo-acciones-fila">
+                  <strong>{prod.nombre}</strong>
+                  <span>
+                    {prod.menuNombre} — {prod.categoriaNombre}
+                  </span>
+                  <Badge tone={prod.disponibilidad === 'disponible' ? 'ok' : 'error'}>
+                    {prod.disponibilidad === 'disponible' ? 'Disponible' : 'Agotado'}
+                  </Badge>
+                </div>
+
+                <div className="catalogo-acciones-fila">
+                  {prod.disponibilidad === 'disponible' ? (
+                    <Button variant="danger" onClick={() => void cambiar(prod, 'agotado')}>
+                      Marcar agotado
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() =>
+                        void cambiar(
+                          prod,
+                          'disponible',
+                          prod.existencias === 0 ? null : prod.existencias,
+                        )
+                      }
+                    >
+                      Marcar disponible
+                    </Button>
+                  )}
+
+                  <Field
+                    id={`stock-${prod.id}`}
+                    name={`stock-${prod.id}`}
+                    label={`Existencias de ${prod.nombre}`}
+                    hint="Vacío = sin control numérico."
+                    value={stockDraft[prod.id] ?? ''}
+                    onChange={(e) =>
+                      setStockDraft((prev) => ({ ...prev, [prod.id]: e.target.value }))
+                    }
+                  />
+                  <Button variant="secondary" onClick={() => void guardarExistencias(prod)}>
+                    Guardar existencias
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+      <SiteFooter />
+    </div>
+  );
+}
