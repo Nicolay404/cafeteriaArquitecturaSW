@@ -30,7 +30,21 @@ test.describe('inicio básico', () => {
     const links = await Promise.all(
       (await page.locator('a').all()).map((link) => link.getAttribute('href')),
     );
-    expect([...new Set(links)].sort()).toEqual(['#contenido', '/', '/acceso', '/registro']);
+    expect([...new Set(links)].sort()).toEqual([
+      '#contenido',
+      '/',
+      '/acceso',
+      '/api/health',
+      '/catalogo',
+      '/cuenta',
+      '/disponibilidad',
+      '/menu',
+      '/pedidos',
+      '/perfil',
+      '/personal',
+      '/privacidad',
+      '/registro',
+    ]);
     for (const photo of await page.locator('img:visible').all()) {
       await photo.scrollIntoViewIfNeeded();
       await expect(photo).toHaveJSProperty('complete', true);

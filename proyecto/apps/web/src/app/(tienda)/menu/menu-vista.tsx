@@ -9,7 +9,11 @@ import type {
 import { TarjetaProducto, idCategoriaSeguro } from './tarjeta-producto.tsx';
 
 const TIENDA_NAV = [
+  { href: '/', label: 'Inicio' },
   { href: '/menu', label: 'Menú', current: true },
+  { href: '/catalogo', label: 'Catálogo' },
+  { href: '/disponibilidad', label: 'Disponibilidad' },
+  { href: '/cuenta', label: 'Mi cuenta' },
   { href: '/acceso', label: 'Iniciar sesión' },
   { href: '/registro', label: 'Crear cuenta', cta: true },
 ] as const;

@@ -16,9 +16,11 @@ import type {
 } from '../../../../../../packages/contracts/src/catalogo.ts';
 
 const PERSONAL_NAV = [
-  { href: '/cuenta', label: 'Mi cuenta' },
+  { href: '/', label: 'Inicio' },
+  { href: '/menu', label: 'Menú' },
   { href: '/disponibilidad', label: 'Disponibilidad', current: true },
-  { href: '/menu', label: 'Ver tienda' },
+  { href: '/catalogo', label: 'Catálogo' },
+  { href: '/cuenta', label: 'Mi cuenta' },
 ] as const;
 
 interface SesionInfo {
