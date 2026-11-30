@@ -14,8 +14,9 @@ import {
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../cliente-api.ts';
 import { SPLIT_ACCESO } from '../paneles-visuales.ts';
+import { construirNav } from '../../../components/navegacion.tsx';
 
-const NAV = [{ href: '/registro', label: 'Crear cuenta' }] as const;
+const NAV = construirNav(null, '/acceso');
 
 export function FormularioAcceso() {
   const [values, setValues] = useState({ correo: '', contrasena: '' });

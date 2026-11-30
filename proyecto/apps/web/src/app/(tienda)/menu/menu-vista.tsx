@@ -1,22 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Cargando, SiteFooter, SiteHeader, StatusMessage } from '@cafeteria/ui';
+import { Cargando, SiteFooter, StatusMessage } from '@cafeteria/ui';
 import type {
   Alergeno,
   MenuPublicoResponse,
 } from '../../../../../../packages/contracts/src/catalogo.ts';
+import { CabeceraPrincipal } from '../../../components/navegacion.tsx';
 import { TarjetaProducto, idCategoriaSeguro } from './tarjeta-producto.tsx';
-
-const TIENDA_NAV = [
-  { href: '/', label: 'Inicio' },
-  { href: '/menu', label: 'Menú', current: true },
-  { href: '/catalogo', label: 'Catálogo' },
-  { href: '/disponibilidad', label: 'Disponibilidad' },
-  { href: '/cuenta', label: 'Mi cuenta' },
-  { href: '/acceso', label: 'Iniciar sesión' },
-  { href: '/registro', label: 'Crear cuenta', cta: true },
-] as const;
 
 export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null }) {
   const [datos, setDatos] = useState<MenuPublicoResponse | null>(inicial ?? null);
@@ -104,9 +95,13 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
     : categoriasPorCategoria;
   const totalProductos = categoriasVisibles.reduce((acc, c) => acc + c.productos.length, 0);
 
+  const hayFiltrosActivos =
+    alergenosExcluidos.length > 0 || categoriaActiva !== '' || termino !== '';
+  const mostrarFiltros = categorias.length > 0 || alergenosExcluidos.length > 0;
+
   return (
     <div className="tienda-shell">
-      <SiteHeader nav={TIENDA_NAV} />
+      <CabeceraPrincipal rutaActual="/menu" />
       <main id="contenido" tabIndex={-1} className="tienda-main">
         <header className="tienda-encabezado tienda-encabezado-editorial">
           <div className="tienda-encabezado-texto">
@@ -117,10 +112,12 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
             </p>
             {datos && (
               <div className="tienda-encabezado-meta">
-                <span className="tienda-meta-pildora">
-                  {categorias.length}{' '}
-                  {categorias.length === 1 ? 'categoría activa' : 'categorías activas'}
-                </span>
+                {categorias.length > 0 && (
+                  <span className="tienda-meta-pildora">
+                    {categorias.length}{' '}
+                    {categorias.length === 1 ? 'categoría activa' : 'categorías activas'}
+                  </span>
+                )}
                 <span className="tienda-meta-pildora">Precios en USD · IVA incluido</span>
               </div>
             )}
@@ -135,44 +132,46 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
         {cargando && !datos && <Cargando>Cargando el menú…</Cargando>}
 
         {datos && (
-          <div className="tienda-workspace">
-            <aside className="tienda-lateral" aria-label="Filtros del menú">
-              <div className="tienda-busqueda campo">
-                <label htmlFor="menu-busqueda">Buscar en la carta</label>
-                <input
-                  id="menu-busqueda"
-                  type="search"
-                  value={busqueda}
-                  placeholder="Ej. espresso, café, té…"
-                  onChange={(e) => setBusqueda(e.target.value)}
-                />
-              </div>
-
-              <fieldset className="tienda-alergenos-bloque">
-                <legend>Excluir productos que contengan alérgenos</legend>
-                <div className="alergenos-lista alergenos-lista-vertical">
-                  {datos.alergenosDisponibles.map((alergeno) => {
-                    const marcado = alergenosExcluidos.includes(alergeno.codigo);
-                    return (
-                      <label key={alergeno.codigo} className="alergeno-opcion">
-                        <input
-                          type="checkbox"
-                          checked={marcado}
-                          onChange={() => alternarAlergeno(alergeno.codigo)}
-                        />
-                        <span>Sin {alergeno.etiqueta.toLocaleLowerCase('es-EC')}</span>
-                      </label>
-                    );
-                  })}
+          <div className={mostrarFiltros ? 'tienda-workspace' : 'tienda-contenido'}>
+            {mostrarFiltros && (
+              <aside className="tienda-lateral" aria-label="Filtros del menú">
+                <div className="tienda-busqueda campo">
+                  <label htmlFor="menu-busqueda">Buscar en la carta</label>
+                  <input
+                    id="menu-busqueda"
+                    type="search"
+                    value={busqueda}
+                    placeholder="Ej. espresso, café, té…"
+                    onChange={(e) => setBusqueda(e.target.value)}
+                  />
                 </div>
-              </fieldset>
 
-              <output aria-live="polite" className="tienda-resumen-conteo">
-                {cargando
-                  ? 'Actualizando menú…'
-                  : `Mostrando ${totalProductos} ${totalProductos === 1 ? 'producto' : 'productos'}.`}
-              </output>
-            </aside>
+                <fieldset className="tienda-alergenos-bloque">
+                  <legend>Excluir productos que contengan alérgenos</legend>
+                  <div className="alergenos-lista alergenos-lista-vertical">
+                    {datos.alergenosDisponibles.map((alergeno) => {
+                      const marcado = alergenosExcluidos.includes(alergeno.codigo);
+                      return (
+                        <label key={alergeno.codigo} className="alergeno-opcion">
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() => alternarAlergeno(alergeno.codigo)}
+                          />
+                          <span>Sin {alergeno.etiqueta.toLocaleLowerCase('es-EC')}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <output aria-live="polite" className="tienda-resumen-conteo">
+                  {cargando
+                    ? 'Actualizando menú…'
+                    : `Mostrando ${totalProductos} ${totalProductos === 1 ? 'producto' : 'productos'}.`}
+                </output>
+              </aside>
+            )}
 
             <div className="tienda-contenido">
               {categorias.length > 0 && (
@@ -223,9 +222,13 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
                   aria-labelledby="vacio-titulo"
                 >
                   <div className="catalogo-vacio-texto">
-                    <h2 id="vacio-titulo">No hay productos disponibles con estos criterios</h2>
+                    <h2 id="vacio-titulo">
+                      {hayFiltrosActivos
+                        ? 'No hay productos disponibles con estos criterios'
+                        : 'Menú no disponible en este momento'}
+                    </h2>
                     <p>
-                      {alergenosExcluidos.length > 0 || categoriaActiva || termino
+                      {hayFiltrosActivos
                         ? 'Prueba quitando algún filtro de búsqueda, categoría o alérgenos para ver más opciones.'
                         : 'En este momento no hay un menú publicado y vigente. Vuelve a consultar en el próximo horario.'}
                     </p>

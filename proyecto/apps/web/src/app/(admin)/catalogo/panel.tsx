@@ -9,7 +9,6 @@ import {
   ErrorSummary,
   Field,
   SiteFooter,
-  SiteHeader,
   StatusMessage,
 } from '@cafeteria/ui';
 import type { FormError } from '@cafeteria/ui';
@@ -31,15 +30,7 @@ import type {
 } from '../../../../../../packages/contracts/src/catalogo.ts';
 import { TarjetaProducto, idCategoriaSeguro } from '../../(tienda)/menu/tarjeta-producto.tsx';
 import { HorariosEditor } from './horarios-editor.tsx';
-
-const ADMIN_NAV = [
-  { href: '/', label: 'Inicio' },
-  { href: '/menu', label: 'Menú' },
-  { href: '/catalogo', label: 'Catálogo', current: true },
-  { href: '/disponibilidad', label: 'Disponibilidad' },
-  { href: '/personal', label: 'Personal' },
-  { href: '/cuenta', label: 'Mi cuenta' },
-] as const;
+import { CabeceraPrincipal, normalizarRol } from '../../../components/navegacion.tsx';
 
 interface SesionInfo {
   rol: string;
@@ -504,7 +495,7 @@ export function CatalogoAdminPanel() {
   if (cargando) {
     return (
       <div className="tienda-shell">
-        <SiteHeader nav={ADMIN_NAV} />
+        <CabeceraPrincipal rutaActual="/catalogo" rol={normalizarRol(sesion?.rol)} />
         <div className="tienda-main">
           <Cargando>Cargando administración del catálogo…</Cargando>
         </div>
@@ -516,7 +507,7 @@ export function CatalogoAdminPanel() {
   if (!sesion || sesion.rol !== 'admin' || !sesion.mfaVerificado) {
     return (
       <div className="tienda-shell">
-        <SiteHeader nav={ADMIN_NAV} />
+        <CabeceraPrincipal rutaActual="/catalogo" rol={normalizarRol(sesion?.rol)} />
         <div className="tienda-main">
           <h1>Administración del catálogo</h1>
           <StatusMessage kind="error">
@@ -550,7 +541,7 @@ export function CatalogoAdminPanel() {
 
   return (
     <div className="tienda-shell">
-      <SiteHeader nav={ADMIN_NAV} />
+      <CabeceraPrincipal rutaActual="/catalogo" rol={normalizarRol(sesion?.rol)} />
       <div className="tienda-main">
         <header className="tienda-encabezado">
           <h1>Administración del catálogo</h1>

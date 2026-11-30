@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccountShell, Badge, Button, Cargando, Icono, StatusMessage } from '@cafeteria/ui';
 import type { NavItem } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
-import { navCliente } from '../reautenticar-dialogo.tsx';
+import { construirNav, normalizarRol } from '../../../components/navegacion.tsx';
 
 interface Sesion {
   rol: string;
@@ -42,17 +42,17 @@ export function Panel() {
 
   if (state === 'loading')
     return (
-      <AccountShell title="Mi cuenta" size="wide">
+      <AccountShell title="Mi cuenta" size="wide" nav={construirNav(null, '/cuenta')}>
         <Cargando>Cargando tu cuenta…</Cargando>
       </AccountShell>
     );
 
   if (state === 'out')
     return (
-      <AccountShell title="Tu sesión terminó">
+      <AccountShell title="Tu sesión terminó" nav={construirNav(null, '/cuenta')}>
         <StatusMessage kind="error">Inicia sesión para ver tu cuenta.</StatusMessage>
         <p className="cuenta-alternativa">
-          <a href="/acceso">Iniciar sesión</a>
+          <a href="/acceso">Ir a iniciar sesión</a>
         </p>
       </AccountShell>
     );
@@ -70,19 +70,7 @@ export function Panel() {
   const esAdmin = state.rol === 'admin';
   const faltaVerificarMfa = state.mfaConfigurado === true && state.mfaVerificado === false;
   const faltaConfigurarMfa = state.mfaConfigurado === false;
-  const nav: NavItem[] = esCliente
-    ? navCliente('cuenta')
-    : [
-        { href: '/menu', label: 'Menú' },
-        { href: '/cuenta', label: 'Mi cuenta', current: true },
-        { href: '/disponibilidad', label: 'Disponibilidad' },
-        ...(esAdmin
-          ? [
-              { href: '/catalogo', label: 'Catálogo' },
-              { href: '/personal', label: 'Personal' },
-            ]
-          : []),
-      ];
+  const nav: NavItem[] = construirNav(normalizarRol(state.rol), '/cuenta');
 
   return (
     <AccountShell

@@ -34,15 +34,7 @@ test.describe('inicio básico', () => {
       '#contenido',
       '/',
       '/acceso',
-      '/api/health',
-      '/catalogo',
-      '/cuenta',
-      '/disponibilidad',
       '/menu',
-      '/pedidos',
-      '/perfil',
-      '/personal',
-      '/privacidad',
       '/registro',
     ]);
     for (const photo of await page.locator('img:visible').all()) {
@@ -118,6 +110,31 @@ test.describe('inicio básico', () => {
       'document.documentElement.scrollWidth - document.documentElement.clientWidth',
     )) as number;
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('enlaces independientes miden al menos 44x44 px (portada, acceso y catálogo)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const link of await page.locator('.portada-tarjeta a').all()) {
+      const box = await link.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.goto('/acceso');
+    const olvido = page.getByRole('link', { name: 'Olvidé mi contraseña' });
+    await expect(olvido).toBeVisible();
+    const olvidoBox = await olvido.boundingBox();
+    expect(olvidoBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(olvidoBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await page.goto('/catalogo');
+    const irAcceso = page.getByRole('link', { name: 'Ir a iniciar sesión' });
+    await expect(irAcceso).toBeVisible();
+    const irAccesoBox = await irAcceso.boundingBox();
+    expect(irAccesoBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(irAccesoBox?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 });
 

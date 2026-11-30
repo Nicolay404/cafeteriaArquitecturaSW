@@ -14,6 +14,9 @@ import {
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../cliente-api.ts';
 import { SPLIT_ACCESO } from '../paneles-visuales.ts';
+import { construirNav } from '../../../components/navegacion.tsx';
+
+const NAV = construirNav(null, '/registro');
 
 const CAMPOS = [
   ['nombre', 'Nombre'],
@@ -55,7 +58,7 @@ export function FormularioRegistro() {
 
   if (sent)
     return (
-      <AccountShell title="Revisa tu correo">
+      <AccountShell title="Revisa tu correo" nav={NAV}>
         <StatusMessage kind="ok">
           Si el correo es válido, enviamos un mensaje a <strong>{sent}</strong> para confirmar tu
           cuenta. El enlace caduca en 24 horas.
@@ -76,7 +79,7 @@ export function FormularioRegistro() {
     <AccountShell
       title="Crear cuenta"
       intro="Con tu cuenta podrás hacer pedidos y ver tu historial. Te pediremos solo lo necesario."
-      nav={[{ href: '/acceso', label: 'Iniciar sesión' }]}
+      nav={NAV}
       split={SPLIT_ACCESO}
     >
       {general ? <StatusMessage kind="error">{general}</StatusMessage> : null}

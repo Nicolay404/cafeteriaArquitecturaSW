@@ -314,7 +314,7 @@ export function SiteHeader({ nav }: Readonly<{ nav?: readonly NavItem[] }>) {
           <span>Cafetería</span>
         </a>
         {nav && nav.length > 0 ? (
-          <nav className="cuenta-nav" aria-label="Navegación de cuenta">
+          <nav className="cuenta-nav" aria-label="Navegación principal">
             {nav.map((item) => (
               <a
                 key={item.href}
@@ -337,7 +337,7 @@ export function SiteFooter() {
     <footer className="cuenta-pie">
       <div className="cuenta-pie-interior">
         <p>
-          <strong>Cafetería</strong> · Espacio de cuenta y privacidad.
+          <strong>Cafetería</strong> · Carta digital y servicios en línea.
         </p>
         <p className="cuenta-pie-credito">
           Fotografías (CC0): Ross Parmly, Drew Coffman y Verena Yunita Yapi.

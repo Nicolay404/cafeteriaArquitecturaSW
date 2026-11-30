@@ -1726,23 +1726,6 @@ a.boton.boton-contorno-claro:hover {
   animation: catalogo-entrar 320ms ease-out both;
 }
 
-.tienda-encabezado::before {
-  content: 'CAFETERÍA';
-  position: absolute;
-  left: -0.04em;
-  top: 50%;
-  transform: translateY(-52%);
-  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-  font-size: clamp(4.5rem, 13vw, 10.5rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: rgba(250, 243, 232, 0.055);
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-}
-
 .tienda-encabezado::after {
   content: '';
   position: absolute;
@@ -2391,26 +2374,9 @@ a.boton.boton-contorno-claro:hover {
   display: block;
 }
 
-/* Realce editorial de la portada (Spec #3, sin eliminar ninguna regla del Spec #2) */
+/* Realce editorial de la portada y objetivos táctiles >= 44x44 px (Spec #3) */
 .portada-hero {
   background: radial-gradient(circle at 72% 38%, #472512 0%, var(--marco) 56%, #1a0c05 100%);
-}
-
-.portada-hero::before {
-  content: 'CAFETERÍA';
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-  font-size: clamp(5rem, 16vw, 14rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: rgba(250, 243, 232, 0.045);
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
 }
 
 .portada-hero-texto h1 {
@@ -2419,11 +2385,15 @@ a.boton.boton-contorno-claro:hover {
   letter-spacing: -0.025em;
 }
 
-.portada-enlaces-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem 0.5rem;
+.portada-tarjeta a,
+.cuenta-alternativa a,
+.tienda-main > p > a,
+.tienda-main .catalogo-tarjeta-panel a {
+  display: inline-flex;
   align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-block: 0.25rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
