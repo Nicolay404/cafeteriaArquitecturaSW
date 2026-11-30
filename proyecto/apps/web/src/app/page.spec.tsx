@@ -16,13 +16,28 @@ describe('portada', () => {
     expect(html).toContain('<main id="contenido" tabindex="-1"');
     expect(html).toContain('<h1>Cafetería</h1>');
     expect(html).toContain('todavía no están disponibles');
-    expect(html).not.toMatch(/<form|<button|href="\/(menu|login|carrito)/);
+    expect(html).not.toMatch(/<form|<button|href="\/(login|carrito)/);
   });
 
-  it('solo enlaza a las pantallas de cuenta que existen', () => {
+  it('solo enlaza a las pantallas reales de los Specs 1, 2 y 3', () => {
     const html = renderToStaticMarkup(<Home />);
     const destinos = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
-    expect(new Set(destinos)).toEqual(new Set(['/', '/acceso', '/registro']));
+    expect(new Set(destinos)).toEqual(
+      new Set([
+        '/',
+        '/menu',
+        '/catalogo',
+        '/disponibilidad',
+        '/cuenta',
+        '/perfil',
+        '/pedidos',
+        '/privacidad',
+        '/personal',
+        '/acceso',
+        '/registro',
+        '/api/health',
+      ]),
+    );
   });
 
   it('sirve sus propias fotografías, todas con texto alternativo', () => {

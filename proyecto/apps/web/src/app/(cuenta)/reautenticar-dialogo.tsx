@@ -10,6 +10,7 @@ import type { ApiResult } from './cliente-api.ts';
 
 export function navCliente(current: 'cuenta' | 'perfil' | 'pedidos' | 'privacidad'): NavItem[] {
   return [
+    { href: '/menu', label: 'Menú' },
     { href: '/cuenta', label: 'Mi cuenta', current: current === 'cuenta' },
     { href: '/perfil', label: 'Perfil', current: current === 'perfil' },
     { href: '/pedidos', label: 'Pedidos', current: current === 'pedidos' },

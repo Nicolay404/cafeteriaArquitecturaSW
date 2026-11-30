@@ -73,8 +73,15 @@ export function Panel() {
   const nav: NavItem[] = esCliente
     ? navCliente('cuenta')
     : [
+        { href: '/menu', label: 'Menú' },
         { href: '/cuenta', label: 'Mi cuenta', current: true },
-        ...(esAdmin ? [{ href: '/personal', label: 'Personal' }] : []),
+        { href: '/disponibilidad', label: 'Disponibilidad' },
+        ...(esAdmin
+          ? [
+              { href: '/catalogo', label: 'Catálogo' },
+              { href: '/personal', label: 'Personal' },
+            ]
+          : []),
       ];
 
   return (

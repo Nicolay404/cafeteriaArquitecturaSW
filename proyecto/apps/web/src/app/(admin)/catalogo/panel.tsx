@@ -33,10 +33,12 @@ import { TarjetaProducto, idCategoriaSeguro } from '../../(tienda)/menu/tarjeta-
 import { HorariosEditor } from './horarios-editor.tsx';
 
 const ADMIN_NAV = [
-  { href: '/cuenta', label: 'Mi cuenta' },
-  { href: '/personal', label: 'Personal' },
+  { href: '/', label: 'Inicio' },
+  { href: '/menu', label: 'Menú' },
   { href: '/catalogo', label: 'Catálogo', current: true },
-  { href: '/menu', label: 'Ver tienda' },
+  { href: '/disponibilidad', label: 'Disponibilidad' },
+  { href: '/personal', label: 'Personal' },
+  { href: '/cuenta', label: 'Mi cuenta' },
 ] as const;
 
 interface SesionInfo {
