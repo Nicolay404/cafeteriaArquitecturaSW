@@ -167,6 +167,55 @@ describe('T019 — US3: versionado inmutable, conflicto 409, restauración y aud
     ).body as unknown as MenuDetalleAdmin;
     expect(detTrasRest.productos[0]!.revision).toBeGreaterThan(prodRevTrasEdit);
 
+    // #7: Retirar el producto agotado en v4 y luego restaurar v1 (v5) -> sigue agotado.
+    let revMenuActual = detTrasRest.menu.revision;
+    const prod2Res = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/productos`, {
+      method: 'POST',
+      actor: admin1,
+      body: {
+        categoriaId: detTrasRest.categorias[0]!.id,
+        nombre: 'Té temporal [Ensayo]',
+        descripcion: 'Producto temporal para publicar v4 sin el agotado',
+        precioCentavos: 200,
+        imagenId: detTrasRest.productos[0]!.imagenId,
+        textoAlternativo: 'Taza de té de ensayo',
+        alergenos: [],
+        orden: 1,
+      },
+    });
+    expect(prod2Res.status).toBe(201);
+    revMenuActual = prod2Res.body['menuRevision'] as number;
+
+    const delProdRes = await env.api(`/api/admin/catalogo/productos/${prod.id}`, {
+      method: 'DELETE',
+      actor: admin1,
+      body: { revisionEsperada: detTrasRest.productos[0]!.revision },
+    });
+    expect(delProdRes.status).toBe(204);
+    revMenuActual += 1;
+
+    const pub4 = await env.api(`/api/admin/catalogo/menus/${detalle.menu.id}/publicar`, {
+      method: 'POST',
+      actor: admin1,
+      body: { revisionEsperada: revMenuActual },
+    });
+    expect(pub4.status).toBe(200);
+    revMenuActual = (pub4.body['menu'] as { revision: number }).revision;
+
+    const rest5 = await env.api(
+      `/api/admin/catalogo/menus/${detalle.menu.id}/versiones/1/restaurar`,
+      {
+        method: 'POST',
+        actor: admin1,
+        body: { revisionEsperada: revMenuActual },
+      },
+    );
+    expect(rest5.status).toBe(200);
+
+    const tiendaV5 = (await env.api('/api/catalogo/menu')).body as unknown as MenuPublicoResponse;
+    expect(tiendaV5.categorias[0]!.productos[0]!.id).toBe(prod.id);
+    expect(tiendaV5.categorias[0]!.productos[0]!.disponible).toBe(false);
+
     // Auditoría inmutable registra cambio de precio, publicaciones y restauración (FR-012).
     const audRes = await env.api('/api/admin/catalogo/auditoria?limite=50', { actor: admin1 });
     expect(audRes.status).toBe(200);
