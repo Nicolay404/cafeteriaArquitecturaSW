@@ -1,12 +1,22 @@
-// Repositorio de promociones sobre el esquema propio `promotions` (T008; migración 040).
-// Es también la FuentePromociones del cotizador: devuelve las activas cuya ventana no ha
-// terminado. Bloqueo optimista por `version` (R9): dos administradores no se pisan.
+// Repositorio de promociones sobre el esquema propio `promotions` (T008, T018, T020; migración 040).
+// - Es la FuentePromociones del cotizador: devuelve las activas cuya ventana no ha terminado.
+// - Bloqueo optimista por `version` (R9): dos administradores no se pisan.
+// - Auditoría (FR-014): cada cambio administrativo escribe en `promotion_changes`, en la misma
+//   transacción, el estado antes y después. Un cambio rechazado no deja rastro.
+// - Usos de cupón (spec 006): todo o nada por pedido, idempotentes por (promoción, pedido) y sin
+//   superar el límite aunque varios pedidos compitan por el último uso.
 
 import { randomUUID } from 'node:crypto';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import type { FuentePromociones } from '../aplicacion/cotizador.service.js';
 import { siguienteEstado, type AccionEstado, type DatosPromocion } from '../dominio/promocion.js';
-import type { Alcance, EstadoPromocion, Promocion, ValorPromocion } from '../dominio/tipos.js';
+import type {
+  Alcance,
+  EstadoPromocion,
+  Promocion,
+  ResultadoUsos,
+  ValorPromocion,
+} from '../dominio/tipos.js';
 
 export class PromocionNoEncontrada extends Error {
   constructor(id: string) {
@@ -36,6 +46,19 @@ export class CuponDuplicado extends Error {
   }
 }
 
+export type AccionAuditada = 'crear' | 'editar' | AccionEstado;
+
+export interface CambioPromocion {
+  readonly id: number;
+  readonly promocionId: string;
+  readonly actorId: string;
+  readonly accion: AccionAuditada;
+  /** Estado de la promoción antes del cambio (null al crearla), serializado como JSON. */
+  readonly antes: Record<string, unknown> | null;
+  readonly despues: Record<string, unknown> | null;
+  readonly creadoEn: Date;
+}
+
 interface Fila {
   id: string;
   nombre: string;
@@ -53,6 +76,8 @@ interface Fila {
   estado: EstadoPromocion;
   version: number;
 }
+
+type Consultor = Pick<Pool | PoolClient, 'query'>;
 
 const COLUMNAS = `id, nombre, valor, alcance, inicio, fin, etiqueta_festividad, prioridad, acumulable,
   monto_minimo_centavos, cupon_codigo, cupon_limite_usos, usos, estado, version`;
@@ -84,7 +109,7 @@ function aPromocion(f: Fila): Promocion {
   };
 }
 
-/** Parámetros $3..$13 comunes a crear y actualizar. */
+/** Parámetros $3..$14 comunes a crear y actualizar. */
 function parametros(d: DatosPromocion): unknown[] {
   return [
     d.nombre,
@@ -102,8 +127,12 @@ function parametros(d: DatosPromocion): unknown[] {
   ];
 }
 
+function codigoError(error: unknown): { code?: string; constraint?: string } {
+  return error as { code?: string; constraint?: string };
+}
+
 function esCuponDuplicado(error: unknown): boolean {
-  const e = error as { code?: string; constraint?: string };
+  const e = codigoError(error);
   return e.code === '23505' && e.constraint === 'promotions_cupon_unico';
 }
 
@@ -113,17 +142,67 @@ export class RepositorioPromociones implements FuentePromociones {
     private readonly generarId: () => string = randomUUID,
   ) {}
 
+  private async enTransaccion<T>(trabajo: (cliente: PoolClient) => Promise<T>): Promise<T> {
+    const cliente = await this.pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      const resultado = await trabajo(cliente);
+      await cliente.query('COMMIT');
+      return resultado;
+    } catch (error) {
+      await cliente.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      cliente.release();
+    }
+  }
+
+  private async auditar(
+    cliente: Consultor,
+    promocionId: string,
+    actorId: string,
+    accion: AccionAuditada,
+    antes: Promocion | null,
+    despues: Promocion,
+  ): Promise<void> {
+    await cliente.query(
+      `INSERT INTO promotions.promotion_changes (promocion_id, actor_id, accion, antes, despues)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        promocionId,
+        actorId,
+        accion,
+        antes === null ? null : JSON.stringify(antes),
+        JSON.stringify(despues),
+      ],
+    );
+  }
+
+  /** Lee la promoción bloqueando su fila hasta el fin de la transacción. */
+  private async bloquear(cliente: Consultor, id: string): Promise<Promocion> {
+    const { rows } = await cliente.query<Fila>(
+      `SELECT ${COLUMNAS} FROM promotions.promotions WHERE id = $1 FOR UPDATE`,
+      [id],
+    );
+    if (!rows[0]) throw new PromocionNoEncontrada(id);
+    return aPromocion(rows[0]);
+  }
+
   async crear(datos: DatosPromocion, actorId: string): Promise<Promocion> {
     try {
-      const { rows } = await this.pool.query<Fila>(
-        `INSERT INTO promotions.promotions (id, creada_por, nombre, tipo, valor, alcance, inicio, fin,
-           etiqueta_festividad, prioridad, acumulable, monto_minimo_centavos, cupon_codigo,
-           cupon_limite_usos, actualizada_por)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $2)
-         RETURNING ${COLUMNAS}`,
-        [this.generarId(), actorId, ...parametros(datos)],
-      );
-      return aPromocion(rows[0] as Fila);
+      return await this.enTransaccion(async (cliente) => {
+        const { rows } = await cliente.query<Fila>(
+          `INSERT INTO promotions.promotions (id, creada_por, nombre, tipo, valor, alcance, inicio,
+             fin, etiqueta_festividad, prioridad, acumulable, monto_minimo_centavos, cupon_codigo,
+             cupon_limite_usos, actualizada_por)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $2)
+           RETURNING ${COLUMNAS}`,
+          [this.generarId(), actorId, ...parametros(datos)],
+        );
+        const creada = aPromocion(rows[0] as Fila);
+        await this.auditar(cliente, creada.id, actorId, 'crear', null, creada);
+        return creada;
+      });
     } catch (error) {
       if (esCuponDuplicado(error)) throw new CuponDuplicado(datos.cupon?.codigo ?? '');
       throw error;
@@ -165,27 +244,29 @@ export class RepositorioPromociones implements FuentePromociones {
     datos: DatosPromocion,
     actorId: string,
   ): Promise<Promocion> {
-    let rows: Fila[];
     try {
-      ({ rows } = await this.pool.query<Fila>(
-        `UPDATE promotions.promotions SET
-           nombre = $3, tipo = $4, valor = $5, alcance = $6, inicio = $7, fin = $8,
-           etiqueta_festividad = $9, prioridad = $10, acumulable = $11, monto_minimo_centavos = $12,
-           cupon_codigo = $13, cupon_limite_usos = $14,
-           version = version + 1, actualizada_por = $15, actualizada_en = now()
-         WHERE id = $1 AND version = $2 AND estado <> 'archivada'
-         RETURNING ${COLUMNAS}`,
-        [id, versionEsperada, ...parametros(datos), actorId],
-      ));
+      return await this.enTransaccion(async (cliente) => {
+        const antes = await this.bloquear(cliente, id);
+        if (antes.estado === 'archivada') throw new PromocionArchivada();
+        if (antes.version !== versionEsperada) throw new ConflictoVersion();
+        const { rows } = await cliente.query<Fila>(
+          `UPDATE promotions.promotions SET
+             nombre = $2, tipo = $3, valor = $4, alcance = $5, inicio = $6, fin = $7,
+             etiqueta_festividad = $8, prioridad = $9, acumulable = $10,
+             monto_minimo_centavos = $11, cupon_codigo = $12, cupon_limite_usos = $13,
+             version = version + 1, actualizada_por = $14, actualizada_en = now()
+           WHERE id = $1
+           RETURNING ${COLUMNAS}`,
+          [id, ...parametros(datos), actorId],
+        );
+        const despues = aPromocion(rows[0] as Fila);
+        await this.auditar(cliente, id, actorId, 'editar', antes, despues);
+        return despues;
+      });
     } catch (error) {
       if (esCuponDuplicado(error)) throw new CuponDuplicado(datos.cupon?.codigo ?? '');
       throw error;
     }
-    if (rows[0]) return aPromocion(rows[0]);
-    const actual = await this.obtener(id);
-    if (!actual) throw new PromocionNoEncontrada(id);
-    if (actual.estado === 'archivada') throw new PromocionArchivada();
-    throw new ConflictoVersion();
   }
 
   async cambiarEstado(
@@ -194,18 +275,107 @@ export class RepositorioPromociones implements FuentePromociones {
     accion: AccionEstado,
     actorId: string,
   ): Promise<Promocion> {
-    const actual = await this.obtener(id);
-    if (!actual) throw new PromocionNoEncontrada(id);
-    if (actual.version !== versionEsperada) throw new ConflictoVersion();
-    const estado = siguienteEstado(actual.estado, accion);
-    const { rows } = await this.pool.query<Fila>(
-      `UPDATE promotions.promotions
-       SET estado = $3, version = version + 1, actualizada_por = $4, actualizada_en = now()
-       WHERE id = $1 AND version = $2
-       RETURNING ${COLUMNAS}`,
-      [id, versionEsperada, estado, actorId],
+    return this.enTransaccion(async (cliente) => {
+      const antes = await this.bloquear(cliente, id);
+      if (antes.version !== versionEsperada) throw new ConflictoVersion();
+      const estado = siguienteEstado(antes.estado, accion);
+      const { rows } = await cliente.query<Fila>(
+        `UPDATE promotions.promotions
+         SET estado = $2, version = version + 1, actualizada_por = $3, actualizada_en = now()
+         WHERE id = $1
+         RETURNING ${COLUMNAS}`,
+        [id, estado, actorId],
+      );
+      const despues = aPromocion(rows[0] as Fila);
+      await this.auditar(cliente, id, actorId, accion, antes, despues);
+      return despues;
+    });
+  }
+
+  /** Cambios de una promoción, del más antiguo al más reciente (FR-014). */
+  async historial(promocionId: string): Promise<CambioPromocion[]> {
+    const { rows } = await this.pool.query<{
+      id: string;
+      promocion_id: string;
+      actor_id: string;
+      accion: AccionAuditada;
+      antes: Record<string, unknown> | null;
+      despues: Record<string, unknown> | null;
+      creado_en: Date;
+    }>(
+      `SELECT id, promocion_id, actor_id, accion, antes, despues, creado_en
+       FROM promotions.promotion_changes WHERE promocion_id = $1 ORDER BY id`,
+      [promocionId],
     );
-    if (!rows[0]) throw new ConflictoVersion();
-    return aPromocion(rows[0]);
+    return rows.map((f) => ({
+      id: Number(f.id),
+      promocionId: f.promocion_id,
+      actorId: f.actor_id,
+      accion: f.accion,
+      antes: f.antes,
+      despues: f.despues,
+      creadoEn: f.creado_en,
+    }));
+  }
+
+  /**
+   * Consume un uso de cada promoción para el pedido (spec 006). Todo o nada: si alguna llegó a
+   * su límite, no se consume ninguna. Reintentar con el mismo pedido no vuelve a contar.
+   * Las promociones se procesan ordenadas por id para que dos pedidos no se bloqueen en cruz.
+   */
+  async registrarUsos(pedidoId: string, promocionIds: readonly string[]): Promise<ResultadoUsos> {
+    const ids = [...new Set(promocionIds)].sort();
+    if (ids.length === 0) return { ok: true };
+    try {
+      return await this.enTransaccion(async (cliente) => {
+        const agotadas: string[] = [];
+        for (const id of ids) {
+          const nuevo = await cliente.query(
+            `INSERT INTO promotions.coupon_redemptions (promocion_id, pedido_id)
+             VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING promocion_id`,
+            [id, pedidoId],
+          );
+          if (nuevo.rowCount === 0) continue; // ya contado para este pedido
+          const consumido = await cliente.query(
+            `UPDATE promotions.promotions SET usos = usos + 1
+             WHERE id = $1 AND (cupon_limite_usos IS NULL OR usos < cupon_limite_usos)`,
+            [id],
+          );
+          if (consumido.rowCount === 0) agotadas.push(id);
+        }
+        if (agotadas.length > 0) throw new UsosAgotados(agotadas);
+        return { ok: true } as const;
+      });
+    } catch (error) {
+      if (error instanceof UsosAgotados) return { ok: false, agotadas: error.agotadas };
+      const e = codigoError(error);
+      if (e.code === '23503') throw new PromocionNoEncontrada(ids.join(', '));
+      throw error;
+    }
+  }
+
+  /** Devuelve los usos consumidos por un pedido cancelado. Idempotente. */
+  async liberarUsos(pedidoId: string): Promise<void> {
+    await this.enTransaccion(async (cliente) => {
+      const { rows } = await cliente.query<{ promocion_id: string }>(
+        `DELETE FROM promotions.coupon_redemptions WHERE pedido_id = $1
+         RETURNING promocion_id`,
+        [pedidoId],
+      );
+      for (const { promocion_id } of [...rows].sort((a, b) =>
+        a.promocion_id < b.promocion_id ? -1 : 1,
+      ))
+        await cliente.query(
+          `UPDATE promotions.promotions SET usos = usos - 1 WHERE id = $1 AND usos > 0`,
+          [promocion_id],
+        );
+    });
+  }
+}
+
+/** Señal interna para deshacer la transacción cuando alguna promoción agotó sus usos. */
+class UsosAgotados extends Error {
+  constructor(readonly agotadas: string[]) {
+    super('Promociones sin usos disponibles');
   }
 }
