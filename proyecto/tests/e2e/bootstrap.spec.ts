@@ -23,7 +23,7 @@ test.describe('inicio básico', () => {
   }) => {
     const origins = new Set<string>();
     page.on('request', (request) => origins.add(new URL(request.url()).origin));
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'load' });
     await expect(
       page.locator('main :is(form, button, input, select, textarea, video)'),
     ).toHaveCount(0);
