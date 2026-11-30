@@ -29,11 +29,12 @@
 
 - `proyecto/infra/migrations/020_catalog.sql` (esquema `catalog`, bloque `020`–`029`, estrictamente expansiva).
 - `proyecto/infra/migrations/021_catalog_operativo.sql` (`catalog.producto_operativo` separando el estado operativo publicado del borrador y `catalog.descuento_venta` para idempotencia por `pedido_id`, estrictamente expansiva).
+- `proyecto/infra/migrations/022_catalog_operativo_activo.sql` (columna `activo` en `catalog.producto_operativo` para conservar el estado `agotado` al restaurar versiones previas de productos retirados en una versión intermedia, estrictamente expansiva).
 
 ## Qué queda pendiente, «no medido» o «no evaluable»
 
 1. **Criterios de éxito no medidos empíricamente:**
-   - **`SC-001` (no medido):** tiempo real de comprensión y localización de productos por usuarios reales en pruebas de usabilidad.
+   - **`SC-001` (no medido):** el 95 % de las cargas del menú en menos de 1 segundo (p95 real bajo carga de producción/staging).
    - **`SC-003` (no medido):** tiempo real de creación y publicación de un menú por un administrador real en prueba de usabilidad.
 2. **Dependencias del Spec #6 (Pedidos) — no evaluable hasta entonces:**
    - **US3.2 / SC-004:** conservación real de precio y descripción dentro de un pedido ya creado (interfaz `ConsultaCatalogo` lista y probada en integración).
