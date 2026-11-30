@@ -46,7 +46,7 @@ export class CatalogoRepository {
       `SELECT o.producto_id, o.disponibilidad, o.existencias
        FROM catalog.producto_operativo o
        JOIN catalog.menu m ON m.id = o.menu_id
-       WHERE m.estado = 'publicado'`,
+       WHERE m.estado = 'publicado' AND o.activo = true`,
     );
 
     const disponibilidadPorProducto: Record<string, EstadoOperativoProducto> = {};
@@ -74,7 +74,7 @@ export class CatalogoRepository {
        FROM catalog.producto_operativo o
        JOIN catalog.menu m ON m.id = o.menu_id
        JOIN catalog.menu_version v ON v.id = m.version_actual_id
-       WHERE o.producto_id = $1 AND m.estado = 'publicado'`,
+       WHERE o.producto_id = $1 AND m.estado = 'publicado' AND o.activo = true`,
       [productoId],
     );
     const row = rows[0];

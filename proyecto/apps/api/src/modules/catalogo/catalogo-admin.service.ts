@@ -169,24 +169,31 @@ async function sincronizarEstadoOperativo(
       const existencias = inicial?.existencias ?? null;
       await tx.query(
         `INSERT INTO catalog.producto_operativo
-           (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+           (producto_id, menu_id, menu_nombre, categoria_nombre, nombre, disponibilidad, existencias, activo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, true)
          ON CONFLICT (producto_id) DO UPDATE
            SET menu_id = EXCLUDED.menu_id,
                menu_nombre = EXCLUDED.menu_nombre,
                categoria_nombre = EXCLUDED.categoria_nombre,
                nombre = EXCLUDED.nombre,
+               activo = true,
                actualizado_en = now()`,
         [prod.id, menuId, instantanea.nombre, cat.nombre, prod.nombre, disp, existencias],
       );
     }
   }
   if (publicados.length === 0) {
-    await tx.query(`DELETE FROM catalog.producto_operativo WHERE menu_id = $1`, [menuId]);
+    await tx.query(
+      `UPDATE catalog.producto_operativo
+       SET activo = false, actualizado_en = now()
+       WHERE menu_id = $1 AND activo = true`,
+      [menuId],
+    );
   } else {
     await tx.query(
-      `DELETE FROM catalog.producto_operativo
-       WHERE menu_id = $1 AND NOT (producto_id = ANY($2::uuid[]))`,
+      `UPDATE catalog.producto_operativo
+       SET activo = false, actualizado_en = now()
+       WHERE menu_id = $1 AND activo = true AND NOT (producto_id = ANY($2::uuid[]))`,
       [menuId, publicados],
     );
   }
@@ -831,7 +838,12 @@ export class CatalogoAdminService {
     const menu = await this.deps.db.transaction(async (tx) => {
       await this.incrementarRevisionMenu(tx, menuId, revisionEsperada);
       await tx.query(`UPDATE catalog.menu SET estado = 'retirado' WHERE id = $1`, [menuId]);
-      await tx.query(`DELETE FROM catalog.producto_operativo WHERE menu_id = $1`, [menuId]);
+      await tx.query(
+        `UPDATE catalog.producto_operativo
+         SET activo = false, actualizado_en = now()
+         WHERE menu_id = $1 AND activo = true`,
+        [menuId],
+      );
       await registrarAuditoria(tx, {
         entidad: 'menu',
         entidadId: menuId,

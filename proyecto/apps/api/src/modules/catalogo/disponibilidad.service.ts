@@ -37,7 +37,7 @@ export class DisponibilidadService implements DescuentoExistencias {
               o.nombre, o.disponibilidad, o.existencias, o.revision
        FROM catalog.producto_operativo o
        JOIN catalog.menu m ON m.id = o.menu_id
-       WHERE m.estado = 'publicado'
+       WHERE m.estado = 'publicado' AND o.activo = true
        ORDER BY o.menu_nombre, o.categoria_nombre, o.nombre`,
     );
     return rows.map((r) => ({
@@ -65,7 +65,7 @@ export class DisponibilidadService implements DescuentoExistencias {
                 o.nombre, o.disponibilidad, o.existencias, o.revision
          FROM catalog.producto_operativo o
          JOIN catalog.menu m ON m.id = o.menu_id
-         WHERE o.producto_id = $1 AND m.estado = 'publicado'
+         WHERE o.producto_id = $1 AND m.estado = 'publicado' AND o.activo = true
          FOR UPDATE OF o`,
         [productoId],
       );
@@ -193,7 +193,7 @@ export class DisponibilidadService implements DescuentoExistencias {
           `SELECT o.producto_id, o.disponibilidad, o.existencias, o.revision
            FROM catalog.producto_operativo o
            JOIN catalog.menu m ON m.id = o.menu_id
-           WHERE o.producto_id = $1 AND m.estado = 'publicado'
+           WHERE o.producto_id = $1 AND m.estado = 'publicado' AND o.activo = true
            FOR UPDATE OF o`,
           [productoId],
         );
