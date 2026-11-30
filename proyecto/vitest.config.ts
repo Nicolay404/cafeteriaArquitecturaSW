@@ -7,12 +7,13 @@ export default defineConfig({
     projects: [
       { test: { name: 'unit', environment: 'node', include: ['tests/unit/**/*.spec.ts'] } },
       'apps/web/vitest.config.ts',
+      'packages/ui/vitest.config.ts',
     ],
     coverage: {
       provider: 'v8',
       include: [
         'apps/web/src/**/*.{ts,tsx}',
-        'packages/*/src/**/*.ts',
+        'packages/*/src/**/*.{ts,tsx}',
         'scripts/**/*.ts',
         'apps/api/src/platform/config.ts',
         'apps/worker/src/config.ts',

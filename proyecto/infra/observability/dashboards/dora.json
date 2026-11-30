@@ -1,0 +1,442 @@
+{
+  "uid": "cafeteria-dora",
+  "title": "DORA",
+  "tags": ["cafeteria", "entrega"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "annotations": {
+    "list": [
+      {
+        "name": "Despliegues",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki-equipo"
+        },
+        "enable": true,
+        "iconColor": "blue",
+        "expr": "{service_name=\"cafeteria-delivery\"} | cafeteria_type=\"despliegue\""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Cómo leer este panel",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Producción y staging van por separado: staging no cuenta como producción.** «Sin datos» significa que no hubo muestras, no que el valor sea cero. Todo es un ensayo local; no hay producción real."
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Despliegues correctos (producción)",
+      "description": "En la ventana de 30 días.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_frecuencia_de_despliegue{entorno=\"production\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Plazo de entrega (producción)",
+      "description": "Del primer commit incluido al despliegue correcto.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_plazo_de_entrega{entorno=\"production\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Tasa de fallo de cambios (producción)",
+      "description": "Despliegues no correctos entre el total.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_tasa_de_fallo_de_cambios{entorno=\"production\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Tiempo de restauración (producción)",
+      "description": "De la detección a la versión restaurada.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_tiempo_de_restauracion{entorno=\"production\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Despliegues correctos (staging)",
+      "description": "En la ventana de 30 días.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_frecuencia_de_despliegue{entorno=\"staging\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Plazo de entrega (staging)",
+      "description": "Del primer commit incluido al despliegue correcto.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_plazo_de_entrega{entorno=\"staging\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Tasa de fallo de cambios (staging)",
+      "description": "Despliegues no correctos entre el total.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_tasa_de_fallo_de_cambios{entorno=\"staging\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Tiempo de restauración (staging)",
+      "description": "De la detección a la versión restaurada.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_tiempo_de_restauracion{entorno=\"staging\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "Despliegues y reversiones",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-equipo"
+          },
+          "expr": "{service_name=\"cafeteria-delivery\"} | cafeteria_type=~\"despliegue|rollback\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

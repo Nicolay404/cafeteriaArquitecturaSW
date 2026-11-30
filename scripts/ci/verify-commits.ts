@@ -142,8 +142,9 @@ export async function verifyCommits(options: {
     const subject = await subjectOf(sha);
     const message = await run(top, 'show', '-s', '--format=%B', sha);
     const [messageCommand, ...messageArgs] = options.commands.message;
+    // Dentro de proyecto/: allí está «packageManager»; desde la raíz Corepack usa otro pnpm.
     const lint = await runner(messageCommand!, messageArgs, {
-      cwd: top,
+      cwd: join(top, 'proyecto'),
       input: message,
     });
     if (lint.code !== 0) {
@@ -246,7 +247,7 @@ async function verifyInWorktree(
 }
 
 export const defaultCommands: VerifyCommands = {
-  message: ['pnpm', '--dir', 'proyecto', 'exec', 'commitlint', '--config', 'commitlint.config.cjs'],
+  message: ['pnpm', 'exec', 'commitlint', '--config', 'commitlint.config.cjs'],
   install: ['pnpm', 'install', '--frozen-lockfile'],
   full: [
     ['pnpm', 'typecheck'],

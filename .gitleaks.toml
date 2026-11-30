@@ -1,10 +1,13 @@
-# Gitleaks: reglas por defecto más UNA excepción mínima y justificada.
+# Gitleaks: reglas por defecto más DOS excepciones mínimas y justificadas.
 # Sintaxis [allowlist] (válida desde 8.x): la acción de GitHub instala una versión anterior a 8.25,
 # que ignora en silencio [[allowlists]].
 [extend]
 useDefault = true
 
 [allowlist]
-description = "El identificador del proyecto de Sonar es público (aparece en la URL del panel), no una credencial."
+description = "Valores públicos que no son credenciales: el identificador del proyecto de Sonar (aparece en la URL del panel) y el nombre de un algoritmo citado en las guías de la skill modern-web-guidance."
 regexTarget = "match"
-regexes = ['''^sonar\.projectKey=Nicolay404_cafeteriaArquitecturaSW$''']
+regexes = [
+  '''^sonar\.projectKey=Nicolay404_cafeteriaArquitecturaSW$''',
+  '''MLKEM768-X25519''',
+]

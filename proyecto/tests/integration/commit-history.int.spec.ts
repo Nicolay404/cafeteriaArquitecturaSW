@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyCommits } from '../../../scripts/ci/verify-commits.js';
+import { defaultCommands, verifyCommits } from '../../../scripts/ci/verify-commits.js';
 import type { CommandRunner, VerifyCommands } from '../../../scripts/ci/verify-commits.js';
 
 // T023/T026 — FR-002: cada commit del PR se verifica por separado, no solo la cabeza.
@@ -162,6 +162,25 @@ describe('verificación commit a commit', () => {
     expect(report.commits).toHaveLength(1);
     expect(report.commits[0]).toMatchObject({ sha: invalid, status: 'fallo', stage: 'mensaje' });
     expect(log).toEqual(['commitlint']);
+  });
+
+  // Desde la raíz no hay «packageManager»: Corepack bajaría el pnpm más reciente, que se niega
+  // a trabajar en proyecto/ en cuanto sale una versión nueva.
+  test('pnpm se invoca siempre dentro de proyecto/, donde está su versión fijada', async () => {
+    const start = git(repo, 'rev-parse', 'HEAD');
+    commit(repo, 'docs(specs): otra nota', { 'specs/otra.md': 'x\n' });
+    const seen: string[] = [];
+    await verifyCommits({
+      repo,
+      base: start,
+      commands: defaultCommands,
+      runner: async (_command, _args, options) => {
+        seen.push(options.cwd);
+        return { code: 0, output: '' };
+      },
+    });
+    expect(seen).toEqual([join(repo, 'proyecto')]);
+    expect(defaultCommands.message).not.toContain('--dir');
   });
 
   test('un historial con merges no es lineal y se rechaza', async () => {

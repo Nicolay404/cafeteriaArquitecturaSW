@@ -1,6 +1,6 @@
 {
   "name": "cafeteria",
-  "version": "0.0.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.21.0",
@@ -25,6 +25,7 @@
     "husky": "9.1.7",
     "jest": "30.5.2",
     "lint-staged": "17.6.0",
+    "otplib": "13.6.0",
     "pg": "8.23.1",
     "prettier": "3.10.1",
     "redis": "6.3.1",
@@ -52,6 +53,13 @@
     "infra:check": "tsx scripts/infra-check.ts",
     "prepare": "cd .. && husky",
     "flags:set": "tsx scripts/flags-set.ts",
-    "db:migrate": "tsx scripts/db/migrate.ts"
+    "db:migrate": "tsx scripts/db/migrate.ts",
+    "candidate:package": "tsx scripts/ci/package-candidate.ts",
+    "release": "tsx scripts/deploy/release-local.ts release",
+    "release:approve": "tsx scripts/deploy/release-local.ts approve",
+    "telemetry:run": "tsx scripts/telemetry/run.ts",
+    "observability:setup": "tsx scripts/telemetry/grafana-setup.ts",
+    "staging": "tsx scripts/deploy/staging.ts",
+    "identity:seed-admin": "tsx scripts/identity/seed-admin.ts"
   }
 }

@@ -68,7 +68,10 @@ describe('CLI contra servicios reales', () => {
     });
 
     test('se niega fuera de local sin escribir', async () => {
-      const result = await run(['capacidad-tecnica-de-prueba', 'on'], env({ APP_ENV: 'staging' }));
+      const result = await run(
+        ['capacidad-tecnica-de-prueba', 'on'],
+        env({ APP_ENV: 'production' }),
+      );
       expect(result.code).toBe(1);
       expect(result.text).toMatch(/no autorizada/);
     });
@@ -108,12 +111,12 @@ describe('CLI contra servicios reales', () => {
       const first = await run([], environment);
       expect(first).toEqual({
         code: 0,
-        text: 'Migraciones aplicadas: 001; ya aplicadas: ninguna',
+        text: 'Migraciones aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022; ya aplicadas: ninguna',
       });
       const second = await run(['--'], environment);
       expect(second).toEqual({
         code: 0,
-        text: 'Migraciones aplicadas: ninguna; ya aplicadas: 001',
+        text: 'Migraciones aplicadas: ninguna; ya aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022',
       });
     });
 

@@ -1,0 +1,194 @@
+import 'reflect-metadata';
+import { Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { Pool } from 'pg';
+import {
+  CatalogoAdminService,
+  CatalogoCache,
+  CatalogoRepository,
+  CatalogoService,
+  DisponibilidadService,
+  ImagenesService,
+  PgAlmacenImagenes,
+  buildCatalogoModule,
+} from '../modules/catalogo/index.js';
+import {
+  ConsentsService,
+  PersonasRepository,
+  PiiCipher,
+  RightsService,
+  ProfileService,
+  SinPedidos,
+  buildClientesModule,
+} from '../modules/clientes/index.js';
+import type { PedidosPorCliente } from '../modules/clientes/index.js';
+import {
+  BackgroundMail,
+  CustomerAccountService,
+  HibpChecker,
+  LoginService,
+  MfaService,
+  PasswordPolicy,
+  RateLimiter,
+  RegistrationService,
+  SecurityEvents,
+  SessionStore,
+  StaffService,
+  buildIdentidadModule,
+} from '../modules/identidad/index.js';
+import { SmtpMail } from '../modules/notificaciones/index.js';
+import { FlagsService } from '../platform/flags.service.js';
+import { buildPlatformModule } from '../platform/platform.module.js';
+import type { PlatformConfig } from '../platform/platform.module.js';
+import { PgDatabase } from './pg-database.js';
+
+// Raíz de composición: el único lugar que conoce a la vez `pg`, Redis, SMTP y los módulos de
+// dominio. Construye los servicios con sus dependencias y arma la aplicación Nest.
+export interface AppConfig extends PlatformConfig {
+  appEnv: string;
+  webOrigin: string;
+  smtpHost: string;
+  smtpPort: number;
+  piiKeys: Readonly<Record<number, string>>;
+  piiIndexKey: string;
+  sessionSecret: string;
+  hibpEnabled: boolean;
+  /** Zona horaria local de la cafetería (IANA); por defecto America/Guayaquil. */
+  cafeTimezone?: string;
+  /** Pedidos del cliente; sin el módulo Pedidos (Spec #6) no hay ninguno. */
+  pedidos?: PedidosPorCliente;
+  /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
+  clock?: () => number;
+}
+
+export async function createApp(config: AppConfig) {
+  const pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
+  pool.on('error', () => {});
+  const db = new PgDatabase(pool);
+  const prefix = config.flagsPrefix.replace(/:flags$/, '');
+
+  const cipher = new PiiCipher({ keys: config.piiKeys, indexKey: config.piiIndexKey });
+  const personas = new PersonasRepository(db, cipher);
+  const limiter = new RateLimiter({ redisUrl: config.redisUrl, prefix: `${prefix}:limite` });
+  const sessions = new SessionStore({
+    redisUrl: config.redisUrl,
+    prefix: `${prefix}:sesiones`,
+    secret: config.sessionSecret,
+    ...(config.clock ? { now: config.clock } : {}),
+  });
+  const events = new SecurityEvents(db);
+  const smtp = new SmtpMail({ host: config.smtpHost, port: config.smtpPort });
+  const mail = new BackgroundMail(smtp);
+  const policy = new PasswordPolicy(config.hibpEnabled ? new HibpChecker() : undefined);
+  const flags = new FlagsService(config);
+
+  const shared = {
+    db,
+    personas,
+    cipher,
+    policy,
+    limiter,
+    events,
+    mail,
+    webOrigin: config.webOrigin,
+  };
+  const identidad = buildIdentidadModule({
+    registration: new RegistrationService(shared),
+    login: new LoginService({
+      ...shared,
+      sessions,
+      ...(config.clock ? { now: config.clock } : {}),
+    }),
+    mfa: new MfaService({ ...shared, sessions }),
+    staff: new StaffService({ ...shared, sessions }),
+    sessions,
+    events,
+    ...(config.clock ? { now: config.clock } : {}),
+    isEnabled: () => flags.isEnabled('identidad-habilitada'),
+    cookieSecure: config.appEnv !== 'local',
+  });
+
+  const cuentas = new CustomerAccountService({ ...shared, sessions });
+  const pedidos = config.pedidos ?? new SinPedidos();
+  const consents = new ConsentsService(db);
+  const rights = new RightsService({
+    db,
+    personas,
+    consents,
+    pedidos,
+    cuentas,
+    avisos: {
+      cuentaEliminada: (to) => mail.send({ to, kind: 'cuenta_eliminada' }),
+      eliminacionPendiente: (to) => mail.send({ to, kind: 'eliminacion_pendiente' }),
+    },
+  });
+  const clientes = buildClientesModule({
+    cuentas,
+    profile: new ProfileService({ personas, pedidos }),
+    consents,
+    rights,
+    isEnabled: () => flags.isEnabled('identidad-habilitada'),
+  });
+
+  const catalogoCache = new CatalogoCache({
+    redisUrl: config.redisUrl,
+    prefix: `${prefix}:catalogo`,
+  });
+  const catalogoRepo = new CatalogoRepository(db);
+  const catalogoService = new CatalogoService({
+    repo: catalogoRepo,
+    cache: catalogoCache,
+    zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
+    ...(config.clock ? { now: config.clock } : {}),
+  });
+  const catalogoAdmin = new CatalogoAdminService({
+    db,
+    cache: catalogoCache,
+    zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
+    ...(config.clock ? { now: config.clock } : {}),
+  });
+  const disponibilidadService = new DisponibilidadService({ db, cache: catalogoCache });
+  const imagenesService = new ImagenesService(new PgAlmacenImagenes(db));
+  const catalogo = buildCatalogoModule({
+    catalogo: catalogoService,
+    admin: catalogoAdmin,
+    disponibilidad: disponibilidadService,
+    imagenes: imagenesService,
+    isEnabled: () => flags.isEnabled('catalogo-habilitado'),
+  });
+
+  // Al cerrar la aplicación (app.close o una señal) se liberan las conexiones propias.
+  const cleanup = {
+    async onModuleDestroy() {
+      await mail.idle();
+      smtp.close();
+      await Promise.allSettled([
+        limiter.close(),
+        sessions.close(),
+        catalogoCache.close(),
+        pool.end(),
+      ]);
+    },
+  };
+
+  @Module({
+    imports: [buildPlatformModule(config), identidad, clientes, catalogo],
+    providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
+  })
+  class AppModule {}
+
+  const app = await NestFactory.create(AppModule, { logger: false });
+  // La web (otro contenedor de la red privada) reenvía la IP del visitante en X-Forwarded-For: solo
+  // se confía en esa cabecera si llega desde una dirección privada, nunca desde Internet.
+  app.getHttpAdapter().getInstance().set('trust proxy', 'loopback, linklocal, uniquelocal');
+  app.enableShutdownHooks();
+  return {
+    app,
+    mail,
+    rights,
+    catalogo: catalogoService,
+    disponibilidad: disponibilidadService,
+    imagenes: imagenesService,
+    catalogoCache,
+  };
+}

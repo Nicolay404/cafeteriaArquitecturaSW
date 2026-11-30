@@ -1,0 +1,186 @@
+{
+  "uid": "cafeteria-salud",
+  "title": "Salud del pipeline",
+  "tags": ["cafeteria", "entrega"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Éxito en main",
+      "description": "Ejecuciones en main.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_exito_en_main{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Duración media de un job",
+      "description": "Todas las ramas.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_duracion_de_job{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Fallos intermitentes",
+      "description": "Fallaron en un intento y pasaron en otro. El fallo original se conserva.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-equipo"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-equipo"
+          },
+          "expr": "last_over_time(cafeteria_fallos_intermitentes{entorno=\"ci\"}[30d])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 25,
+      "type": "logs",
+      "title": "Ejecuciones fallidas (incluidos los intentos originales)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-equipo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-equipo"
+          },
+          "expr": "{service_name=\"cafeteria-delivery\"} | cafeteria_type=\"ejecucion\" | json | resultado=\"failure\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

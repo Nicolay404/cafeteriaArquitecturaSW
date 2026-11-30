@@ -54,7 +54,45 @@ describe('T050 — flags técnicos con Redis real', () => {
   });
 
   test('la lista de claves permitidas es explícita y mínima', () => {
-    expect([...TECHNICAL_FLAGS]).toEqual([FLAG]);
+    expect([...TECHNICAL_FLAGS]).toEqual([FLAG, 'identidad-habilitada', 'catalogo-habilitado']);
+  });
+
+  test('catalogo-habilitado está apagado por defecto y se enciende sin redeploy', async () => {
+    const flags = new FlagsService({ redisUrl: infrastructure.redisUrl, flagsPrefix: prefix });
+    expect(await flags.isEnabled('catalogo-habilitado')).toBe(false);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'catalogo-habilitado',
+      enabled: true,
+    });
+    expect(await flags.isEnabled('catalogo-habilitado')).toBe(true);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'catalogo-habilitado',
+      enabled: false,
+    });
+    expect(await flags.isEnabled('catalogo-habilitado')).toBe(false);
+  });
+
+  test('identidad-habilitada está apagado por defecto y se enciende sin redeploy', async () => {
+    const flags = new FlagsService({ redisUrl: infrastructure.redisUrl, flagsPrefix: prefix });
+    expect(await flags.isEnabled('identidad-habilitada')).toBe(false);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'identidad-habilitada',
+      enabled: true,
+    });
+    expect(await flags.isEnabled('identidad-habilitada')).toBe(true);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'identidad-habilitada',
+      enabled: false,
+    });
+    expect(await flags.isEnabled('identidad-habilitada')).toBe(false);
   });
 
   test('sin valor, el flag está apagado y la capacidad se oculta', async () => {
@@ -168,8 +206,15 @@ describe('T050 — quién puede escribir', () => {
     expect(() => authorizeFlagWrite(local)).not.toThrow();
   });
 
+  test('se permite en el staging LOCAL, que tiene su Redis en loopback', () => {
+    expect(() => authorizeFlagWrite({ ...local, APP_ENV: 'staging' })).not.toThrow();
+  });
+
   test.each([
-    ['staging', { ...local, APP_ENV: 'staging' }],
+    [
+      'staging con un Redis remoto',
+      { ...local, APP_ENV: 'staging', REDIS_URL: 'redis://redis.ejemplo.test:6379' },
+    ],
     ['producción', { ...local, APP_ENV: 'production' }],
     [
       'un Redis remoto aunque diga local',

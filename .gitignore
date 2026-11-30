@@ -36,3 +36,9 @@ secrets/
 # Tipos generados por Next durante dev/build
 next-env.d.ts
 quality-reports/
+proyecto/candidates/
+proyecto/.release/
+# Contraseñas del Grafana local de ensayo
+proyecto/infra/observability/observability.env
+# Informes de las pruebas de carga locales
+proyecto/load-report/

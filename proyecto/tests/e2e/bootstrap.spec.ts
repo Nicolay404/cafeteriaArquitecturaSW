@@ -18,14 +18,41 @@ test.describe('inicio básico', () => {
     await expect(page.getByText('todavía no están disponibles')).toBeVisible();
   });
 
-  test('no ofrece controles ni recursos hacia flujos que todavía no existen', async ({ page }) => {
+  test('solo enlaza a la cuenta y carga sus fotografías sin recursos externos', async ({
+    page,
+  }) => {
+    const origins = new Set<string>();
+    page.on('request', (request) => origins.add(new URL(request.url()).origin));
+    await page.goto('/', { waitUntil: 'load' });
+    await expect(
+      page.locator('main :is(form, button, input, select, textarea, video)'),
+    ).toHaveCount(0);
+    const links = await Promise.all(
+      (await page.locator('a').all()).map((link) => link.getAttribute('href')),
+    );
+    expect([...new Set(links)].sort()).toEqual([
+      '#contenido',
+      '/',
+      '/acceso',
+      '/menu',
+      '/registro',
+    ]);
+    for (const photo of await page.locator('img:visible').all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect(photo).toHaveJSProperty('complete', true);
+      await expect(photo).not.toHaveJSProperty('naturalWidth', 0);
+    }
+    expect([...origins]).toEqual([new URL(page.url()).origin]);
+  });
+
+  test('la animación del inicio es finita y termina antes de cinco segundos', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
-    // Solo el contenido de la página: el overlay de desarrollo de Next vive en un shadow DOM propio.
-    const flows = 'form, button, input, select, textarea, img, video';
-    await expect(page.locator(`main :is(${flows})`)).toHaveCount(0);
-    await expect(page.locator(`body > :is(${flows})`)).toHaveCount(0);
-    await expect(page.locator('main a')).toHaveCount(0);
-    await expect(page.locator('body > a')).toHaveCount(1);
+    const ends = (await page.evaluate(
+      'document.getAnimations().map((a) => a.effect.getComputedTiming().endTime)',
+    )) as number[];
+    expect(ends.length).toBeGreaterThan(0);
+    expect(Math.max(...ends)).toBeLessThanOrEqual(5000);
   });
 
   test('el primer Tab muestra el enlace de salto y Enter lleva el foco al contenido', async ({
@@ -46,11 +73,12 @@ test.describe('inicio básico', () => {
     await expect(page.locator('#contenido')).toBeFocused();
   });
 
-  test('el contenido sigue visible con movimiento reducido', async ({ page }) => {
+  test('con movimiento reducido no se anima nada y el contenido está visible', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('main')).toBeVisible();
+    expect(await page.evaluate('document.getAnimations().length')).toBe(0);
   });
 
   test('axe no encuentra violaciones (WCAG A/AA 2.2, mejores prácticas y AAA automatizable)', async ({
@@ -82,6 +110,31 @@ test.describe('inicio básico', () => {
       'document.documentElement.scrollWidth - document.documentElement.clientWidth',
     )) as number;
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('enlaces independientes miden al menos 44x44 px (portada, acceso y catálogo)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const link of await page.locator('.portada-tarjeta a').all()) {
+      const box = await link.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.goto('/acceso');
+    const olvido = page.getByRole('link', { name: 'Olvidé mi contraseña' });
+    await expect(olvido).toBeVisible();
+    const olvidoBox = await olvido.boundingBox();
+    expect(olvidoBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(olvidoBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await page.goto('/catalogo');
+    const irAcceso = page.getByRole('link', { name: 'Ir a iniciar sesión' });
+    await expect(irAcceso).toBeVisible();
+    const irAccesoBox = await irAcceso.boundingBox();
+    expect(irAccesoBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(irAccesoBox?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 });
 
