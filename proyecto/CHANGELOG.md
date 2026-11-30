@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.5.0...v0.6.0) (2026-11-30)
+
+
+### Features
+
+* **pagos:** implementar metodos de pago, contratos, migraciones y pruebas ([d63ac45](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d63ac4597cc2a1b2f344a9c53cde737f778ffea8))
+
 ## [0.5.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.4.0...v0.5.0) (2026-11-30)
 
 
