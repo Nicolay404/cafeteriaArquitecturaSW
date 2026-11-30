@@ -19,25 +19,11 @@ describe('portada', () => {
     expect(html).not.toMatch(/<form|<button|href="\/(login|carrito)/);
   });
 
-  it('solo enlaza a las pantallas reales de los Specs 1, 2 y 3', () => {
+  it('solo enlaza a las pantallas públicas para clientes y sin texto técnico', () => {
     const html = renderToStaticMarkup(<Home />);
     const destinos = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
-    expect(new Set(destinos)).toEqual(
-      new Set([
-        '/',
-        '/menu',
-        '/catalogo',
-        '/disponibilidad',
-        '/cuenta',
-        '/perfil',
-        '/pedidos',
-        '/privacidad',
-        '/personal',
-        '/acceso',
-        '/registro',
-        '/api/health',
-      ]),
-    );
+    expect(new Set(destinos)).toEqual(new Set(['/', '/menu', '/acceso', '/registro']));
+    expect(html).not.toMatch(/Spec #1|\/api\/health|\bMFA\b|infraestructura/i);
   });
 
   it('sirve sus propias fotografías, todas con texto alternativo', () => {

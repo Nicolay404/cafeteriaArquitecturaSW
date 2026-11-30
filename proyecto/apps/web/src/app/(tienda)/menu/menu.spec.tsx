@@ -109,7 +109,10 @@ describe('MenuVista (US1)', () => {
 
     const signals: AbortSignal[] = [];
     let llamada = 0;
-    const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('/api/auth/sesion')) {
+        return new Response('{}', { status: 401 });
+      }
       if (init?.signal) signals.push(init.signal);
       llamada += 1;
       if (llamada === 1) return primera;
@@ -152,12 +155,17 @@ describe('MenuVista (US1)', () => {
     });
   });
 
-  it('muestra un mensaje claro cuando no hay productos disponibles', () => {
+  it('sin menús publicados muestra título propio y oculta filtros y conteo de 0 categorías (#5)', () => {
     render(
       <MenuVista
         inicial={{ ...respuestaBase, menusVigentes: [], proximosMenus: [], categorias: [] }}
       />,
     );
-    expect(screen.getByText('No hay productos disponibles con estos criterios')).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Menú no disponible en este momento' }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/criterios/i)).toBeNull();
+    expect(screen.queryByText(/0 categorías activas/i)).toBeNull();
+    expect(screen.queryByLabelText('Filtros del menú')).toBeNull();
   });
 });

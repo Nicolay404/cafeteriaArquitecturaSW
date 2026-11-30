@@ -8,14 +8,10 @@ import type { NavItem } from '@cafeteria/ui';
 import { esperaLegible, llamar, validar } from './cliente-api.ts';
 import type { ApiResult } from './cliente-api.ts';
 
+import { construirNav } from '../../components/navegacion.tsx';
+
 export function navCliente(current: 'cuenta' | 'perfil' | 'pedidos' | 'privacidad'): NavItem[] {
-  return [
-    { href: '/menu', label: 'Menú' },
-    { href: '/cuenta', label: 'Mi cuenta', current: current === 'cuenta' },
-    { href: '/perfil', label: 'Perfil', current: current === 'perfil' },
-    { href: '/pedidos', label: 'Pedidos', current: current === 'pedidos' },
-    { href: '/privacidad', label: 'Privacidad', current: current === 'privacidad' },
-  ];
+  return construirNav('cliente', current === 'cuenta' ? '/cuenta' : `/${current}`);
 }
 
 /** Solo 401 `no_autenticado` indica sesión terminada; `contrasena_incorrecta` no cierra sesión. */

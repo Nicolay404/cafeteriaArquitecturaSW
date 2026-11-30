@@ -16,18 +16,24 @@ import {
   StatusMessage,
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../../(cuenta)/cliente-api.ts';
+import { construirNav, normalizarRol } from '../../../components/navegacion.tsx';
+import type { RolNavegacion } from '../../../components/navegacion.tsx';
 
 type LoadState =
   | { kind: 'loading' }
   | { kind: 'unauth' }
-  | { kind: 'forbidden'; needsMfa: boolean; mfaConfigured: boolean; message: string }
-  | { kind: 'error'; message: string }
+  | {
+      kind: 'forbidden';
+      rol: RolNavegacion;
+      needsMfa: boolean;
+      mfaConfigured: boolean;
+      message: string;
+    }
+  | { kind: 'error'; rol: RolNavegacion; message: string }
   | { kind: 'ready'; csrf: string; items: PersonalItem[] };
 
-const NAV = [
-  { href: '/cuenta', label: 'Mi cuenta' },
-  { href: '/personal', label: 'Personal', current: true },
-] as const;
+const NAV_ADMIN = construirNav('admin', '/personal');
+const NAV_SIN_SESION = construirNav(null, '/personal');
 
 function estadoBadge(estado: PersonalItem['estado']) {
   if (estado === 'activa') return <Badge tone="ok">Activa</Badge>;
@@ -64,10 +70,12 @@ export function PanelPersonal() {
       setState(
         sesion.status === 401
           ? { kind: 'unauth' }
-          : { kind: 'error', message: sesion.error.mensaje },
+          : { kind: 'error', rol: null, message: sesion.error.mensaje },
       );
       return;
     }
+
+    const rol = normalizarRol(sesion.data.rol);
 
     if (!list.ok) {
       if (list.status === 401) {
@@ -77,13 +85,14 @@ export function PanelPersonal() {
       if (list.status === 403) {
         setState({
           kind: 'forbidden',
+          rol,
           needsMfa: sesion.data.rol === 'admin' && !sesion.data.mfaVerificado,
           mfaConfigured: sesion.data.mfaConfigurado,
           message: list.error.mensaje,
         });
         return;
       }
-      setState({ kind: 'error', message: list.error.mensaje });
+      setState({ kind: 'error', rol, message: list.error.mensaje });
       return;
     }
 
@@ -237,19 +246,19 @@ export function PanelPersonal() {
 
   if (state.kind === 'loading')
     return (
-      <AccountShell title="Administración de personal" size="wide" nav={NAV}>
+      <AccountShell title="Administración de personal" size="wide" nav={NAV_SIN_SESION}>
         <Cargando>Cargando la lista de personal…</Cargando>
       </AccountShell>
     );
 
   if (state.kind === 'unauth')
     return (
-      <AccountShell title="Tu sesión terminó">
+      <AccountShell title="Tu sesión terminó" nav={NAV_SIN_SESION}>
         <StatusMessage kind="error">
           Inicia sesión con una cuenta de administrador para gestionar el personal.
         </StatusMessage>
         <p className="cuenta-alternativa">
-          <a href="/acceso">Iniciar sesión</a>
+          <a href="/acceso">Ir a iniciar sesión</a>
         </p>
       </AccountShell>
     );
@@ -259,7 +268,7 @@ export function PanelPersonal() {
       <AccountShell
         title="Acceso no permitido"
         size="medium"
-        nav={[{ href: '/cuenta', label: 'Mi cuenta' }]}
+        nav={construirNav(state.rol, '/personal')}
       >
         <StatusMessage kind="error">{state.message}</StatusMessage>
         <p className="cuenta-alternativa">
@@ -276,7 +285,11 @@ export function PanelPersonal() {
 
   if (state.kind === 'error')
     return (
-      <AccountShell title="Administración de personal" size="wide" nav={NAV}>
+      <AccountShell
+        title="Administración de personal"
+        size="wide"
+        nav={construirNav(state.rol, '/personal')}
+      >
         <StatusMessage kind="error">{state.message}</StatusMessage>
       </AccountShell>
     );
@@ -295,7 +308,7 @@ export function PanelPersonal() {
       title="Administración de personal"
       intro="Invita cuentas de personal, controla su acceso y restablece el segundo factor cuando sea necesario."
       size="wide"
-      nav={NAV}
+      nav={NAV_ADMIN}
       headerAction={
         <Button
           type="button"

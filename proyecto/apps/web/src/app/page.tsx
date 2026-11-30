@@ -1,31 +1,20 @@
 import '@cafeteria/ui/ui.css';
-import { Icono, SiteFooter, SiteHeader } from '@cafeteria/ui';
-
-const PORTADA_NAV = [
-  { href: '/menu', label: 'Menú' },
-  { href: '/catalogo', label: 'Catálogo' },
-  { href: '/disponibilidad', label: 'Disponibilidad' },
-  { href: '/cuenta', label: 'Mi cuenta' },
-  { href: '/acceso', label: 'Iniciar sesión' },
-  { href: '/registro', label: 'Crear cuenta', cta: true },
-] as const;
+import { Icono, SiteFooter } from '@cafeteria/ui';
+import { CabeceraPrincipal } from '../components/navegacion.tsx';
 
 export default function Home() {
   return (
     <div className="portada">
-      <SiteHeader nav={PORTADA_NAV} />
+      <CabeceraPrincipal rutaActual="/" />
       <main id="contenido" tabIndex={-1} className="portada-main">
         <section className="portada-hero" aria-label="Bienvenida">
           <div className="portada-hero-interior">
             <div className="portada-hero-texto">
-              <span className="portada-etiqueta">
-                Cafetería de especialidad · Plataforma digital
-              </span>
+              <span className="portada-etiqueta">Cafetería · Carta y cuenta</span>
               <h1>Cafetería</h1>
               <p className="portada-hero-sub">
-                Explora la carta dinámica con precios y alérgenos en tiempo real, gestiona tu cuenta
-                y privacidad, y administra el catálogo y la disponibilidad diaria desde un solo
-                lugar.
+                Consulta el menú del día con precios y alérgenos actualizados, prepara tu cuenta y
+                decide en todo momento sobre tus datos personales.
               </p>
               <p className="portada-hero-aviso">
                 Los pedidos y pagos en línea todavía no están disponibles.
@@ -83,10 +72,10 @@ export default function Home() {
 
         <section className="portada-seccion" aria-labelledby="portada-cuenta-titulo">
           <div className="portada-seccion-cabeza">
-            <h2 id="portada-cuenta-titulo">Accesos directos a toda la plataforma</h2>
+            <h2 id="portada-cuenta-titulo">Qué puedes hacer hoy</h2>
             <p className="portada-seccion-intro">
-              Navega directamente a cada módulo disponible: carta dinámica, gestión operativa,
-              identidad, privacidad y estado del servicio.
+              Explora la carta vigente y mantén tu cuenta lista mientras habilitamos los pedidos en
+              línea.
             </p>
           </div>
 
@@ -96,14 +85,14 @@ export default function Home() {
                 <span className="tarjeta-icono" aria-hidden="true">
                   <Icono nombre="recibo" />
                 </span>
-                <h3>Menú dinámico</h3>
+                <h3>Menú del día</h3>
                 <p>
-                  Consulta la carta vigente por categorías, filtra excluyendo alérgenos, revisa
-                  precios con IVA incluido y disponibilidad actualizada.
+                  Consulta los productos disponibles por categoría, revisa sus precios con IVA
+                  incluido y filtra excluyendo alérgenos.
                 </p>
               </div>
               <p>
-                <a href="/menu">Abrir el menú</a>
+                <a href="/menu">Ver el menú</a>
               </p>
             </article>
 
@@ -112,15 +101,14 @@ export default function Home() {
                 <span className="tarjeta-icono" aria-hidden="true">
                   <Icono nombre="persona" />
                 </span>
-                <h3>Cuenta, perfil y pedidos</h3>
+                <h3>Tu perfil siempre al día</h3>
                 <p>
-                  Gestiona tu perfil, historial de pedidos y seguridad con verificación en dos pasos
-                  desde tu espacio personal.
+                  Actualiza tu nombre y teléfono, cambia tu correo con enlace de confirmación y
+                  renueva tu contraseña cuando lo necesites.
                 </p>
               </div>
-              <p className="portada-enlaces-inline">
-                <a href="/cuenta">Mi cuenta</a> · <a href="/perfil">Perfil</a> ·{' '}
-                <a href="/pedidos">Pedidos</a>
+              <p>
+                <a href="/acceso">Entrar a mi perfil</a>
               </p>
             </article>
 
@@ -129,62 +117,14 @@ export default function Home() {
                 <span className="tarjeta-icono" aria-hidden="true">
                   <Icono nombre="escudo" />
                 </span>
-                <h3>Privacidad y datos</h3>
+                <h3>Control de tus datos</h3>
                 <p>
-                  Controla tus consentimientos opcionales, descarga una copia de tus datos en JSON o
-                  solicita la eliminación de tu cuenta.
+                  Revisa qué información guardamos, gestiona tus consentimientos opcionales,
+                  descarga una copia en JSON o elimina tu cuenta.
                 </p>
               </div>
               <p>
-                <a href="/privacidad">Gestionar privacidad</a>
-              </p>
-            </article>
-
-            <article className="portada-tarjeta">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="recibo" />
-                </span>
-                <h3>Administración del catálogo</h3>
-                <p>
-                  Crea borradores, configura horarios, sube fotografías con texto alternativo,
-                  previsualiza y publica versiones del menú (requiere admin con MFA).
-                </p>
-              </div>
-              <p>
-                <a href="/catalogo">Ir al catálogo</a>
-              </p>
-            </article>
-
-            <article className="portada-tarjeta">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="persona" />
-                </span>
-                <h3>Disponibilidad y personal</h3>
-                <p>
-                  Marca productos disponibles o agotados durante la jornada y gestiona las cuentas
-                  del equipo de barra y administración.
-                </p>
-              </div>
-              <p className="portada-enlaces-inline">
-                <a href="/disponibilidad">Disponibilidad</a> · <a href="/personal">Personal</a>
-              </p>
-            </article>
-
-            <article className="portada-tarjeta">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="candado" />
-                </span>
-                <h3>Estado de la plataforma</h3>
-                <p>
-                  Verifica en tiempo real la salud del servicio web, la API y la conexión con la
-                  infraestructura local del Spec #1.
-                </p>
-              </div>
-              <p>
-                <a href="/api/health">Ver estado (/api/health)</a>
+                <a href="/registro">Crear cuenta y gestionar privacidad</a>
               </p>
             </article>
           </div>

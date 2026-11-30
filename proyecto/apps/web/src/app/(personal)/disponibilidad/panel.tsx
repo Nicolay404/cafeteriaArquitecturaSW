@@ -1,27 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Badge,
-  Button,
-  Cargando,
-  Field,
-  SiteFooter,
-  SiteHeader,
-  StatusMessage,
-} from '@cafeteria/ui';
+import { Badge, Button, Cargando, Field, SiteFooter, StatusMessage } from '@cafeteria/ui';
 import type {
   Disponibilidad,
   ProductoDisponibilidadPersonal,
 } from '../../../../../../packages/contracts/src/catalogo.ts';
 
-const PERSONAL_NAV = [
-  { href: '/', label: 'Inicio' },
-  { href: '/menu', label: 'Menú' },
-  { href: '/disponibilidad', label: 'Disponibilidad', current: true },
-  { href: '/catalogo', label: 'Catálogo' },
-  { href: '/cuenta', label: 'Mi cuenta' },
-] as const;
+import { CabeceraPrincipal, normalizarRol } from '../../../components/navegacion.tsx';
 
 interface SesionInfo {
   rol: string;
@@ -135,7 +121,7 @@ export function DisponibilidadPanel() {
   if (cargando) {
     return (
       <div className="tienda-shell">
-        <SiteHeader nav={PERSONAL_NAV} />
+        <CabeceraPrincipal rutaActual="/disponibilidad" rol={normalizarRol(sesion?.rol)} />
         <div className="tienda-main">
           <Cargando>Cargando disponibilidad del día…</Cargando>
         </div>
@@ -147,7 +133,7 @@ export function DisponibilidadPanel() {
   if (!sesion || (sesion.rol !== 'personal' && sesion.rol !== 'admin') || !sesion.mfaVerificado) {
     return (
       <div className="tienda-shell">
-        <SiteHeader nav={PERSONAL_NAV} />
+        <CabeceraPrincipal rutaActual="/disponibilidad" rol={normalizarRol(sesion?.rol)} />
         <div className="tienda-main">
           <h1>Disponibilidad del día</h1>
           <StatusMessage kind="error">
@@ -164,7 +150,7 @@ export function DisponibilidadPanel() {
 
   return (
     <div className="tienda-shell">
-      <SiteHeader nav={PERSONAL_NAV} />
+      <CabeceraPrincipal rutaActual="/disponibilidad" rol={normalizarRol(sesion?.rol)} />
       <div className="tienda-main">
         <header className="tienda-encabezado">
           <h1>Disponibilidad del día</h1>
