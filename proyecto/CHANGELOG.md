@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.5.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **promociones:** aritmética exacta de centavos y regla única de redondeo ([d4ae709](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d4ae709e4f9062ffaa1199c5673d527247422343))
+* **promociones:** caché Redis de promociones vigentes con invalidación ([911ed3e](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/911ed3ee01df700f42bb5143b0c002a0ef36edff))
+* **promociones:** calcular descuentos de monto fijo, NxM y combo ([5692fca](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/5692fcaccef1d9bcc9e4c7a226763d848115e1a7))
+* **promociones:** crear el esquema promotions en la migración 040 ([574feb1](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/574feb10094def0e08fd99e94a11906fc46e0f4e))
+* **promociones:** exponer el caso de uso cotizar en la API pública del módulo ([7978c18](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/7978c181d5fc84dbba19efd9adbfd7375d84ee65))
+* **promociones:** informar el estado del cupón en la cotización ([bb68a10](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/bb68a10f80b1ac64d16e9517c95867bc14a652df))
+* **promociones:** limitar los intentos fallidos de cupón por sujeto ([2af4bd7](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/2af4bd7924cc890933668d2239659c2dede792ae))
+* **promociones:** motor de precios determinista con descuentos porcentuales ([07deabb](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/07deabb7b8cdf5b653385d012273d73f5e64ebab))
+* **promociones:** repositorio de promociones sobre Postgres ([eb0a0c2](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/eb0a0c2b5ac008982298a21a2c7d76a34336c4f7))
+* **promociones:** tipos del dominio y del contrato PromocionesApi ([d8dccc0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d8dccc00259353f5dc03b239865024a1e1977771))
+* **promociones:** validar promociones y sus transiciones de estado ([6d30f54](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/6d30f54f8d1ebc26c0835566519cff3f41b9bb54))
+* **promociones:** ventana de vigencia [inicio, fin) y hora local de la cafetería ([903858c](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/903858c96cc4eb39073cf9b59bb53e3ec356c834))
+
+
+### Bug Fixes
+
+* **promociones:** NxM y combo consumen todas las unidades de su grupo ([6bb7ace](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/6bb7aceb7c661fcec9532dd4f4478eb8d785f946))
+
 ## [0.4.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 
