@@ -14,7 +14,7 @@ export function idCategoriaSeguro(nombre: string, indice: number): string {
     .replaceAll(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('es-EC')
     .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '');
+    .replaceAll(/^-|-$/g, '');
   return `cat-${indice}-${slug || 'grupo'}`;
 }
 
