@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.4.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### Features
+
+* **catalogo:** administrar borradores, imagenes, previsualizacion y publicacion ([4901474](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/4901474c51507298f5b99e2c814c5ce301f8c2af))
+* **catalogo:** crear migracion expansiva 020_catalog del esquema catalog ([9f502bf](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/9f502bfdc424f138bf20b09d97d565b6534dd537))
+* **catalogo:** exponer consulta publica del menu e imagenes seguras ([1d38c8e](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/1d38c8ed9fe9e3c0cbf227509ab46c0c7d198ef8))
+* **catalogo:** gestionar disponibilidad del dia, existencias y puerto DescuentoExistencias ([6c4f2d0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/6c4f2d0a0b08b5cb5283e6ed85bb67ccdcfacbe5))
+* **catalogo:** implementar cache Redis versionada con degradacion segura ([0a4e1c5](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/0a4e1c5424aebd2e9e9437185d1004e375858f11))
+* **catalogo:** implementar logica pura de horarios, imagenes y versiones ([d2f2053](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d2f2053d9527d69a07dd7a57eb22f76999b72eaf))
+* **catalogo:** registrar flag catalogo-habilitado y zona horaria CAFE_TIMEZONE ([2e45c94](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/2e45c948a9d935a7719e39db31c598e9960878d1))
+* **contratos:** definir esquemas y tipos del catalogo ([bd8a86b](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/bd8a86b2c82a1af38668826ffef36f6ef23a15ad))
+* **web:** agregar navegacion completa de specs 1, 2 y 3 en portada y barras ([ff3df23](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/ff3df23c5c207042256599f4c7c11158896797da))
+* **web:** construir panel de administracion del catalogo y pruebas US2 ([4fa6545](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/4fa65454f2bfb767e80492249bd3fb410b9b9fd2))
+* **web:** construir pantalla de disponibilidad del personal y pruebas US4 ([1b2a908](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/1b2a9080aee2c82acf88b3ea1894dd5a275376f4))
+* **web:** construir puente publico y vista accesible del menu ([67e9cf9](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/67e9cf9fa265f64ef52b62b96643ed8b98f50c54))
+* **web:** disenar carta editorial en dos columnas con busqueda y tarjetas ([4bb3eb6](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/4bb3eb610a19686a80c05303c7236124c4dab8c5))
+
+
+### Bug Fixes
+
+* **catalogo:** conservar estado agotado al restaurar versiones previas ([77bf720](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/77bf7207d72d655b68fe6aeacff21c8dfd82a47e))
+* **catalogo:** ordenar alergenos con un comparador explicito ([85426be](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/85426be61b2a27c79a5d4f44c798f02eb217b023))
+* **catalogo:** separar estado operativo, concurrencia e idempotencia ([f856057](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/f85605773a386508454939059635d769e25a218c))
+* **ui:** restaurar estilos de portada en ui.css y agregar prueba de regresion ([8642f57](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/8642f57121e8ee6247a2b69b099a58c57b3299e9))
+* **web:** completar edicion de catalogo, horarios, vista previa y errores ([b68773a](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b68773ae6999ce7dd18b51d9d67a749e6aedea96))
+* **web:** corregir ids de categorias, filtros y tarjeta compartida ([cc1c0f1](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/cc1c0f19a457fef225f22890525deae3d05254a4))
+* **web:** simplificar la expresion que recorta guiones del id de categoria ([1250b5e](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/1250b5ea6811f8c0038febd8bc6d4fa30452f536))
+* **web:** unificar navegacion por rol, portada, menu vacio y enlaces 44px ([d365ae9](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/d365ae91b765d1d101d0fad22d0fe41e97004b91))
+
 ## [0.3.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.2.0...v0.3.0) (2026-11-29)
 
 
