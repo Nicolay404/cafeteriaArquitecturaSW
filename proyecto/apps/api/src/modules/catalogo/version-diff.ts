@@ -85,7 +85,7 @@ export function construirInstantanea(menu: MenuEditableParaVersion): Instantanea
       precioCentavos: prod.precioCentavos,
       imagenNombre: prod.imagenNombre,
       textoAlternativo: (prod.textoAlternativo ?? '').trim(),
-      alergenos: [...(prod.alergenos ?? [])].sort(),
+      alergenos: [...(prod.alergenos ?? [])].sort((a, b) => a.localeCompare(b)),
       orden: prod.orden,
     });
     productosPorCategoria.set(prod.categoriaId, lista);

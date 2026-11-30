@@ -54,6 +54,15 @@ describe('T006 — validación de publicación, instantáneas y diff de versione
     expect(validarMenuParaPublicacion(baseMenu())).toEqual([]);
   });
 
+  it('ordena los alérgenos para que su orden de captura no cuente como cambio', () => {
+    const menu = baseMenu();
+    menu.productos[0] = { ...menu.productos[0]!, alergenos: ['leche', 'gluten'] };
+    expect(construirInstantanea(menu).categorias[0]!.productos[0]!.alergenos).toEqual([
+      'gluten',
+      'leche',
+    ]);
+  });
+
   it('calcula publicación inicial, cambios de precio/producto y restauraciones', () => {
     const v1 = construirInstantanea(baseMenu());
     expect(calcularResumenCambios(null, v1)).toEqual({
