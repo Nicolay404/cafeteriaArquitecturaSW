@@ -76,14 +76,14 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 **Independent Test**: cupón con mínimo y límite, por debajo y por encima del mínimo y tras agotarse.
 
 - [x] T017 [US4] TDD en el motor: promoción con cupón solo aplica con el código (normalizado), monto mínimo sobre subtotal bruto con `faltanteCentavos`, estados `aplicado`/`monto_minimo`/`agotado`/`no_vigente`/`no_valido`/`sin_efecto` (US4.1–3) (LOCAL; R6).
-- [ ] T018 [US4] `registrarUsos`/`liberarUsos` en el repositorio: incremento atómico `usos < limite`, idempotente por `(promocion_id, pedido_id)`; test de integración con concurrencia (dos pedidos por el último uso → solo uno) (LOCAL, Docker; dep. T008).
+- [x] T018 [US4] `registrarUsos`/`liberarUsos` en el repositorio: incremento atómico `usos < limite`, idempotente por `(promocion_id, pedido_id)`; test de integración con concurrencia (dos pedidos por el último uso → solo uno) (LOCAL, Docker; dep. T008).
 - [x] T019 [US4] Límite de intentos fallidos de cupón en Redis (`promociones/aplicacion/cupones.service.ts`), por IP de momento; test de integración con Redis real (US4.4, FR-012) (LOCAL, Docker). Hecho con sujeto genérico (`sujeto` en la solicitud, guardado como hash); pasar el ID de cliente: BLOQUEADO(2).
 
 ---
 
 ## Phase 7: Polish & transversal
 
-- [ ] T020 Auditoría: insertar en `promotions.promotion_changes` en cada cambio, con test de integración (FR-014) (LOCAL; dep. T008).
+- [x] T020 Auditoría: insertar en `promotions.promotion_changes` en cada cambio, con test de integración (FR-014) (LOCAL; dep. T008).
 - [x] T021 Caché de vigentes en Redis con invalidación y TTL 60 s (`promociones/infraestructura/cache-vigentes.ts`), test de integración (R8) (LOCAL, Docker).
 - [ ] T022 BLOQUEADO(2): `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro.
 - [ ] T023 BLOQUEADO(2): pantallas de administración (listar, crear, editar, simular) con `design-taste-frontend` + `frontend-design`, Playwright + axe, revisión AAA manual; requiere aprobación visual del equipo (SC-003).
