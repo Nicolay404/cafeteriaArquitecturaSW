@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.6.0...v0.7.0) (2026-12-01)
+
+
+### Features
+
+* **clientes:** ordenar mi cuenta en tarjetas según el rol ([b51011e](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/b51011e22f6c2343e3b4b77da0012fc4cb06ab15))
+* **identidad:** usar el nombre Café de tus ojos en cuentas y correos ([2803d77](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/2803d77794f64256aa246ec9fa83bdc0e3e09ce3))
+* **reportes:** implementar administracion, reportes analiticos, auditoria inmutable y pruebas ([23fc592](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/23fc592af57f1d90d0579a8896746f2174b870a9))
+* **web:** crear la página no encontrada en español ([0922e57](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/0922e57eeba3bea4e9b78f9f384a7604e92d48ec))
+* **web:** rediseñar el sitio como Café de tus ojos ([2a744b5](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/2a744b5c499338a5f9b0a51a288c066886574923))
+
+
+### Bug Fixes
+
+* **clientes:** volver a los pedidos tras iniciar sesión ([555de68](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/555de6863a699b9c17038671fb8cc6cdd9fe8f5a))
+
 ## [0.6.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.5.0...v0.6.0) (2026-11-30)
 
 
