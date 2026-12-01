@@ -100,3 +100,41 @@
 - [X] T020 Comprehensive unit test suite in `proyecto/apps/api/src/modules/reportes/reportes.spec.ts` ensuring >= 95% coverage on `apps/api/src/modules/reportes`
 - [X] T021 Integration tests in `proyecto/tests/integration/reports.int.spec.ts`
 - [X] T022 Execute full test suite (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test:unit`) ensuring 0 errors and Quality Gate compliance
+
+---
+
+## Phase 8: Seguridad, Sesión Real y Registro en API (Prioridad Crítica 🔴)
+
+**Purpose**: Eliminar cualquier bypass basado en cabeceras confiables (`x-user-role`, `x-actor-id`), exigir sesión real del módulo `identidad` y registrar `ReportesModule` en `app.ts` para que las rutas dejen de responder `404`.
+
+### Tests de Seguridad e Integración (MANDATORY - Constitution VI) ⚠️
+- [ ] T023 [P] Agregar pruebas unitarias y de integración HTTP contra `createApp` verificando: (a) ausencia de `404` en `/api/admin/reports/*`, `/api/admin/audit`, `/api/admin/config/*` y `/api/admin/overview`, (b) rechazo `401`/`403` ante solicitudes sin sesión real aunque envíen `x-user-role: admin`, (c) rechazo `403` para roles `cliente` y `personal`, y (d) que el autor registrado en auditoría y configuración proviene exclusivamente de la sesión (ignorando `x-actor-id` y campos del body) en `proyecto/tests/integration/reports.int.spec.ts` y `proyecto/apps/api/src/modules/reportes/reportes.spec.ts`
+
+### Implementación de Seguridad y Registro
+- [ ] T024 Corregir `proyecto/apps/api/src/modules/reportes/guards/admin.guard.ts` (o reemplazarlo por `@Access({ roles: ['admin'] })` de `identidad`) para eliminar la lectura de la cabecera `x-user-role` y exigir la sesión real validada desde la cookie de sesión (`sid`) del módulo `identidad` (con rol `admin` y MFA según las reglas de acceso)
+- [ ] T025 Corregir `proyecto/apps/api/src/modules/reportes/controllers/audit.controller.ts` y `proyecto/apps/api/src/modules/reportes/controllers/admin-config.controller.ts` para dejar de aceptar `x-actor-id`, `x-user-role`, `body.actorId` y `body.actorRole`, obteniendo siempre el autor y rol exclusivamente desde la sesión autenticada (`request.sesion`)
+- [ ] T026 Registrar `ReportesModule` en `proyecto/apps/api/src/composition/app.ts` (conectado a `PgDatabase`, `FlagsService` y el guard de sesiones de `identidad`) para que todas las rutas `/api/admin/reports/*`, `/api/admin/audit`, `/api/admin/config/*` y `/api/admin/overview` respondan en la aplicación real en lugar de `404`
+
+**Checkpoint**: El módulo de administración y reportes está montado en `app.ts`, protegido con sesión real de `identidad` y con autoría de auditoría verificada en servidor.
+
+---
+
+## Phase 9: Pantallas de Administración, Reportes y Navegación (`apps/web`)
+
+**Purpose**: Construir el panel web de administración respetando WCAG AAA (contraste ≥ 7:1, teclado, foco visible, objetivos ≥ 44×44 px, movimiento reducible), `design-taste-frontend`, `frontend-design` y aprobación de dirección visual/copy del equipo.
+
+- [ ] T027 [P] Verificar y completar el proxy BFF en `proyecto/apps/web/src/app/api/admin/[...ruta]/route.ts` para reenviar cookies de sesión, cabecera CSRF y descargas CSV con encabezados seguros hacia las rutas de reportes, auditoría y configuración, junto con pruebas del proxy
+- [ ] T028 [US1] [US2] Implementar el panel de administración y reportes en `proyecto/apps/web/src/app/(admin)/reportes/` mostrando: ventas por día, ticket promedio, ventas por método de pago, productos más vendidos, resultados de las promociones, filtros por rango de fechas y botón para exportar a CSV
+- [ ] T029 [US3] Implementar la pantalla de consulta de **auditoría** en `proyecto/apps/web/src/app/(admin)/auditoria/` con filtros por rango de fechas, autor, tipo de entidad y acción
+- [ ] T030 [US4] Implementar la pantalla de **configuración del administrador** en `proyecto/apps/web/src/app/(admin)/configuracion/` para consultar y actualizar parámetros operativos con confirmación y trazabilidad en auditoría
+- [ ] T031 Agregar enlaces a **Reportes**, **Auditoría** y **Configuración** en la navegación del administrador (`proyecto/apps/web/src/components/navegacion.tsx` y accesos del panel de cuenta `proyecto/apps/web/src/app/(cuenta)/cuenta/panel.tsx`)
+- [ ] T032 [Coord-Spec-6] Coordinar con María Paula (**Spec #6 – Pedidos**) la alimentación de las proyecciones de reportes (`order_projection`, `sales_daily`, `product_sales_daily`, `promotion_usage_daily`) desde los eventos/contratos públicos de pedidos del Spec #6, documentando dependencias mientras el contrato no esté integrado (sin acceder a tablas internas de otros módulos)
+
+**Checkpoint**: Paneles web de reportes, auditoría y configuración operativos, enlazados en la navegación de administrador y alineados con Spec #6.
+
+---
+
+## Phase 10: Verificación Integral de Seguridad, UI y Quality Gate
+
+- [ ] T033 [P] Agregar pruebas unitarias de componentes, pruebas E2E de reportes/auditoría/configuración y verificación de accesibilidad WCAG AAA en `proyecto/apps/web/src/app/(admin)/`
+- [ ] T034 Ejecutar la suite completa (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test:unit`, `pnpm test:integration`) garantizando 0 errores, cobertura ≥ 95 % en `apps/api/src/modules/reportes` y controles de PR en verde
