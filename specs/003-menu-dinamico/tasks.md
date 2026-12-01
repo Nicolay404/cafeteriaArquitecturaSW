@@ -83,3 +83,11 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T029 Ejecutar desde `proyecto/` toda la batería obligatoria (`pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`, `pnpm test:unit`, `pnpm test:integration` completo 30/30, `pnpm coverage:merge`, `pnpm test:e2e` con `pnpm dev` apagado y `pnpm exec tsx ../scripts/ci/verify-commits.ts --repo .. --base origin/main`), confirmar cobertura ≥ 80 % del código nuevo y guardar la evidencia completa en `specs/003-menu-dinamico/evidence/cierre.md`.
 - [X] T030 Correcciones de revisión en `feature/spec-3`: restaurar estilos de portada del Spec #2 en `proyecto/packages/ui/src/ui.css` con prueba de regresión (`ui-css.spec.ts`), añadir migración expansiva `021_catalog_operativo.sql` separando estado operativo de borrador e idempotencia por `pedidoId`, endurecer `restaurarVersion` y `disponibilidad.service.ts` (`FOR UPDATE` + revisión + rechazo por stock insuficiente), incrementar `menu.revision` al modificar productos (FR-011), corregir IDs de categoría y cancelación de filtros concurrentes en `/menu`, completar edición de horarios/menú/categorías/productos y vista previa con `TarjetaProducto` en `/catalogo`, y refinar el diseño editorial WCAG AAA.
 - [ ] T031 Validaciones fuera de alcance local (documentadas en `evidence/cierre.md`): medición empírica de `SC-001` y `SC-003` (no medidos), pruebas reales con Spec #6 Pedidos (`US3.2`/`SC-004`/`US4.2`/`FR-008` — no evaluables), SonarQube remoto en PR, k6 y lector de pantalla manual.
+
+---
+
+## Fase 7: Datos de ejemplo y presentación de la carta (2026-11-30)
+
+- [X] T032 Script repetible `pnpm catalog:seed` (`proyecto/scripts/catalog/`) que publica una carta de ejemplo con fotos CC0 mediante los casos de uso del catálogo; instrucciones en `README.md`.
+- [X] T033 Rediseño de `/menu` (cabecera compacta, categorías fijas en escritorio, tarjetas en arco) según `../002-identidad-clientes/decisions/visual-direction.md`; pruebas e2e acotadas a sus propios productos para convivir con datos cargados.
+- [ ] T034 Aprobación del equipo de la carta de ejemplo y del rediseño; prueba manual con lector de pantalla.
