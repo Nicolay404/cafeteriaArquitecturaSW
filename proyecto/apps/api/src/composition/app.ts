@@ -39,6 +39,7 @@ import {
 import { SmtpMail } from '../modules/notificaciones/index.js';
 import { PagosModule, readPaymentsConfig } from '../modules/pagos/index.js';
 import type { PaymentsConfig } from '../modules/pagos/index.js';
+import { ReportesModule } from '../modules/reportes/index.js';
 import { FlagsService } from '../platform/flags.service.js';
 import { buildPlatformModule } from '../platform/platform.module.js';
 import type { PlatformConfig } from '../platform/platform.module.js';
@@ -174,6 +175,8 @@ export async function createApp(config: AppConfig) {
           }),
   });
 
+  const reportes = ReportesModule.register({ db });
+
   // Al cerrar la aplicación (app.close o una señal) se liberan las conexiones propias.
   const cleanup = {
     async onModuleDestroy() {
@@ -189,7 +192,7 @@ export async function createApp(config: AppConfig) {
   };
 
   @Module({
-    imports: [buildPlatformModule(config), identidad, clientes, catalogo, pagos],
+    imports: [buildPlatformModule(config), identidad, clientes, catalogo, pagos, reportes],
     providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
   })
   class AppModule {}

@@ -19,6 +19,10 @@ export class ReportesModule {
   static register(options: ReportesModuleOptions): DynamicModule {
     const reportsRepo = new ReportsRepository(options.db);
     const auditRepo = new AuditRepository(options.db);
+    const csvExporter = new CsvExporterService();
+    const salesReportService = new SalesReportService(reportsRepo, csvExporter);
+    const auditService = new AuditService(auditRepo);
+    const adminConfigService = new AdminConfigService(auditRepo, auditService);
 
     return {
       module: ReportesModule,
@@ -26,10 +30,10 @@ export class ReportesModule {
       providers: [
         { provide: ReportsRepository, useValue: reportsRepo },
         { provide: AuditRepository, useValue: auditRepo },
-        CsvExporterService,
-        SalesReportService,
-        AuditService,
-        AdminConfigService,
+        { provide: CsvExporterService, useValue: csvExporter },
+        { provide: SalesReportService, useValue: salesReportService },
+        { provide: AuditService, useValue: auditService },
+        { provide: AdminConfigService, useValue: adminConfigService },
         AdminGuard,
       ],
       exports: [

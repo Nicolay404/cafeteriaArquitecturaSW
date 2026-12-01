@@ -5,32 +5,28 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-
-export interface AuthenticatedUser {
-  id: string;
-  role: string;
-  email?: string;
-}
+import type { GuardedRequest } from '../../identidad/index.js';
 
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<{
-      user?: AuthenticatedUser;
-      headers: Record<string, string | undefined>;
-    }>();
+    const request = context.switchToHttp().getRequest<GuardedRequest>();
+    const session = request.sesion;
 
-    // Comprobar usuario autenticado en request o en encabezado para pruebas locales / gateway
-    const userRole = request.user?.role ?? request.headers['x-user-role'];
-
-    if (!userRole) {
+    if (!session) {
       throw new UnauthorizedException(
-        'Se requiere autenticación para acceder al panel de administración',
+        'Se requiere una sesión autenticada para acceder al panel de administración',
       );
     }
 
-    if (userRole !== 'admin') {
+    if (session.rol !== 'admin') {
       throw new ForbiddenException('Acceso denegado: se requiere rol de administrador');
+    }
+
+    if (!session.mfaVerificado) {
+      throw new ForbiddenException(
+        'Acceso denegado: se requiere segundo factor de autenticación verificado',
+      );
     }
 
     return true;
