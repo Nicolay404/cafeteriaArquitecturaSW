@@ -35,8 +35,8 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 - [x] T004 [US1] TDD de las operaciones en `carrito/dominio/carrito.spec.ts`: añadir (un producto repetido suma en vez de duplicarse), fijar cantidad (0 = quitar, negativa o decimal rechazada con mensaje), quitar, vaciar; tope 20 por producto y existencias con `ajuste {cantidad, motivo}`; tope 50 por carrito rechazado con explicación (LOCAL; FR-002, FR-008, casos límite).
 - [x] T005 [US1] TDD de deshacer en `carrito.spec.ts`: restaura la última eliminación en su posición, suma si el producto se volvió a añadir respetando los topes, deshace el vaciado; sin nada pendiente → error claro (LOCAL; R5, US1.5).
 - [x] T006 [US1] Implementar `carrito/aplicacion/carrito.service.ts`: casos de uso sobre `AlmacenCarritos` y la vista con precios, usando `PreciosParaCarrito` y `CatalogoParaCarrito` (validar que el producto está disponible al añadir); tests con dobles de los puertos (LOCAL; FR-004, FR-005, US1.4).
-- [ ] T007 [US1] Migración `infra/migrations/030_cart.sql` (bloque 030–039 reservado en `infra/migrations/README.md`), solo aditiva; añadir `030` a la lista exacta de `tests/integration/cli.int.spec.ts` (LOCAL).
-- [ ] T008 [US1] `carrito/infraestructura/almacen-redis-postgres.ts`: *write-through* Postgres → Redis, lectura de Redis con caída a Postgres, versión optimista; integración con Redis y Postgres reales en `tests/integration/carrito-almacen.int.spec.ts` (LOCAL, Docker; dep. T007; R2, R3).
+- [x] T007 [US1] Migración `infra/migrations/030_cart.sql` (bloque 030–039 reservado en `infra/migrations/README.md`), solo aditiva; añadir `030` a la lista exacta de `tests/integration/cli.int.spec.ts` (LOCAL).
+- [x] T008 [US1] `carrito/infraestructura/almacen-redis-postgres.ts`: *write-through* Postgres → Redis, lectura de Redis con caída a Postgres, versión optimista; integración con Redis y Postgres reales en `tests/integration/carrito-almacen.int.spec.ts` (LOCAL, Docker; dep. T007; R2, R3).
 - [ ] T009 [US1] Endpoints de `contracts/carrito-http.md` con `@Access({ roles: ['cliente'] })` de Identidad (ya en `main`); el carrito se identifica por `request.sesion.cuentaId`, nunca por el cuerpo; detrás del flag `carrito-habilitado`; tests de autorización (sin sesión → 401, personal → 403, nunca el carrito de otro) (LOCAL).
 - [ ] T010 [US1] Adaptadores en `carrito/infraestructura/`: `CatalogoParaCarrito` sobre `ConsultaCatalogo` de Catálogo (`obtenerProductoPublicado`; las categorías salen de la instantánea de `obtenerVersion`; «fuera de horario» → COORD con Catálogo si no está en su interfaz pública) y `PreciosParaCarrito` sobre `CotizadorPromociones` de Promociones; pruebas de contrato (LOCAL).
 - [ ] T011 [US1] Registrar `CarritoModule` en el arranque de la API (`app.ts`), con sus dependencias, detrás del flag `carrito-habilitado` (COORD: archivo compartido).
@@ -45,8 +45,8 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 ## Phase 4: User Story 2 — Recuperar el carrito en otro momento o dispositivo (P1)
 
-- [ ] T012 [US2] Integración: dos «dispositivos» (dos instancias del servicio) modifican el mismo carrito a la vez sin perder cambios; el segundo ve el estado más reciente (LOCAL, Docker; dep. T008; US2.1–2.2, SC-002).
-- [ ] T013 [US2] Purga diaria de carritos caducados en el worker y TTL de 30 días en Redis; test de integración (LOCAL, Docker; dep. T008; R6).
+- [x] T012 [US2] Integración: dos «dispositivos» (dos instancias del servicio) modifican el mismo carrito a la vez sin perder cambios; el segundo ve el estado más reciente (LOCAL, Docker; dep. T008; US2.1–2.2, SC-002).
+- [ ] T013 [US2] Purga diaria de carritos caducados en el worker y TTL de 30 días en Redis; test de integración (LOCAL, Docker; dep. T008; R6). Hecho: TTL y `purgarCaducados(antesDe)` con su prueba. Falta: programarla a diario en el worker (COORD: el worker es compartido).
 - [ ] T014 [US2] Consumir el evento de eliminación de cuenta de Clientes (`cliente.eliminado` en su contrato; verificar el nombre real en `main`) y borrar el carrito de forma idempotente (LOPDP).
 
 ---

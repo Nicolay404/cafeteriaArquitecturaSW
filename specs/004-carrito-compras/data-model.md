@@ -1,14 +1,14 @@
 # Data Model — Carrito de compras
 
-Almacenamiento propio: claves Redis `carrito:<clienteId>` y esquema PostgreSQL `cart`. Sin PII:
-`clienteId` es el identificador público de Clientes, y `productoId` y `promocionId` son IDs públicos
+Almacenamiento propio: claves Redis `<prefijo>:carrito:<cuentaId>` y esquema PostgreSQL `cart`. Sin PII:
+`cuentaId` es el identificador público de la cuenta en Identidad (sale de la sesión), y `productoId` y `promocionId` son IDs públicos
 de Catálogo y Promociones.
 
 ## Carrito
 
 | Campo | Tipo | Reglas |
 |---|---|---|
-| `clienteId` | texto | Clave; uno por cliente (FR-001); sale de la sesión |
+| `cuentaId` | texto | Clave; uno por cuenta de cliente (FR-001); sale de la sesión de Identidad |
 | `lineas` | `Linea[]` | Sin productos repetidos; orden de inserción |
 | `codigoCupon` | texto, opcional | Normalizado (mayúsculas, sin espacios) |
 | `ultimaEliminacion` | `{ linea, posicion }` o `{ lineas }` si se vació, opcional | Para deshacer (R5) |
@@ -42,7 +42,7 @@ Total de unidades del carrito ≤ 50 (configurable).
 CREATE SCHEMA IF NOT EXISTS cart;
 
 cart.carts (
-  cliente_id text PRIMARY KEY,
+  cuenta_id text PRIMARY KEY,
   documento jsonb NOT NULL,          -- lineas, codigoCupon, ultimaEliminacion
   version integer NOT NULL DEFAULT 1,
   ultima_actividad timestamptz NOT NULL
