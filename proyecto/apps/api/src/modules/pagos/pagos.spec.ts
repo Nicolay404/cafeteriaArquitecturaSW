@@ -58,6 +58,7 @@ const makeReq = (
   rol: 'cliente' | 'personal' | 'admin',
   cuentaId: string,
   mfaVerificado = true,
+  csrf = `csrf-${cuentaId}`,
 ): GuardedRequest => ({
   method: 'POST',
   headers: {},
@@ -65,7 +66,7 @@ const makeReq = (
     cuentaId,
     rol,
     mfaVerificado,
-    csrf: `csrf-${cuentaId}`,
+    csrf,
     creadaEn: Date.now(),
     autenticadoEn: Date.now(),
   },
@@ -1383,50 +1384,10 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
     const storedPayments = new Map<string, PaymentEntity>();
 
     const sessionsByToken = new Map<string, NonNullable<GuardedRequest['sesion']>>([
-      [
-        'tok-cli-1',
-        {
-          cuentaId: 'cliente-1-uuid',
-          rol: 'cliente',
-          mfaVerificado: true,
-          csrf: 'csrf-cli-1',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
-      [
-        'tok-cli-2',
-        {
-          cuentaId: 'cliente-2-uuid',
-          rol: 'cliente',
-          mfaVerificado: true,
-          csrf: 'csrf-cli-2',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
-      [
-        'tok-staff',
-        {
-          cuentaId: 'staff-real-uuid',
-          rol: 'personal',
-          mfaVerificado: true,
-          csrf: 'csrf-staff',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
-      [
-        'tok-admin',
-        {
-          cuentaId: 'admin-real-uuid',
-          rol: 'admin',
-          mfaVerificado: true,
-          csrf: 'csrf-admin',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
+      ['tok-cli-1', makeReq('cliente', 'cliente-1-uuid', true, 'csrf-cli-1').sesion!],
+      ['tok-cli-2', makeReq('cliente', 'cliente-2-uuid', true, 'csrf-cli-2').sesion!],
+      ['tok-staff', makeReq('personal', 'staff-real-uuid', true, 'csrf-staff').sesion!],
+      ['tok-admin', makeReq('admin', 'admin-real-uuid', true, 'csrf-admin').sesion!],
     ]);
 
     beforeAll(async () => {
