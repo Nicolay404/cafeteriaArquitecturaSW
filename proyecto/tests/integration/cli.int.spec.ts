@@ -111,12 +111,12 @@ describe('CLI contra servicios reales', () => {
       const first = await run([], environment);
       expect(first).toEqual({
         code: 0,
-        text: 'Migraciones aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022, 040, 050, 060, 070; ya aplicadas: ninguna',
+        text: 'Migraciones aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022, 030, 040, 050, 060, 070; ya aplicadas: ninguna',
       });
       const second = await run(['--'], environment);
       expect(second).toEqual({
         code: 0,
-        text: 'Migraciones aplicadas: ninguna; ya aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022, 040, 050, 060, 070',
+        text: 'Migraciones aplicadas: ninguna; ya aplicadas: 001, 002, 010, 011, 012, 013, 020, 021, 022, 030, 040, 050, 060, 070',
       });
     });
 
