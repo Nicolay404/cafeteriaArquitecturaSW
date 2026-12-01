@@ -106,12 +106,50 @@
 
 ---
 
+## Phase 8: Seguridad, Sesión Real y Registro en API (Prioridad Crítica 🔴)
+
+**Purpose**: Proteger todas las rutas de pagos con la sesión real del módulo `identidad` y registrar `PagosModule` en la raíz de composición `app.ts` para que las rutas dejen de responder `404`.
+
+### Tests de Seguridad e Integración (MANDATORY - Constitution VI) ⚠️
+- [ ] T026 [P] Agregar pruebas unitarias y de integración HTTP contra `createApp` verificando: (a) ausencia de `404` en `/api/payments/*`, (b) rechazo `401` sin cookie de sesión, (c) aislamiento por propietario (un cliente no puede consultar ni subir comprobante de pagos de otro cliente, `403`/`404`) y (d) restricción estricta de cobro en efectivo, verificación de transferencias y reembolsos a roles `personal` y `admin` en `proyecto/tests/integration/payments.int.spec.ts` y `proyecto/apps/api/src/modules/pagos/pagos.spec.ts`
+
+### Implementación de Seguridad y Registro
+- [ ] T027 Proteger `PaymentsController` en `proyecto/apps/api/src/modules/pagos/controllers/payments.controller.ts` usando `@Access` y `GuardedRequest` de `identidad`: exigir sesión válida en todas las rutas de usuario; restringir `POST /api/payments/intent`, `GET /api/payments/:paymentId` y `POST /api/payments/:paymentId/receipt` al cliente propietario del pago/pedido (derivando `customerId` de `request.sesion`, nunca del body/headers) y restringir `POST /:paymentId/collect-cash`, `POST /:paymentId/verify-transfer` y `POST /:paymentId/refund` exclusivamente a roles `personal` y `admin` (derivando `staffId`/`actorId` de la sesión)
+- [ ] T028 Registrar `PagosModule` en `proyecto/apps/api/src/composition/app.ts` (conectado a `PgDatabase`, `AppConfig`, `FlagsService` y el guard global de sesiones de `identidad`) para exponer las rutas reales de `/api/payments/*` y `/api/payments/webhook` sin responder `404`
+
+**Checkpoint**: Todas las rutas de pagos están montadas en `app.ts` y protegidas con sesión real y control de pertenencia/rol.
+
+---
+
+## Phase 9: Pantallas de Pagos y Vista Operativa de Caja (`apps/web`)
+
+**Purpose**: Implementar el flujo visual completo de pagos para clientes y personal respetando WCAG AAA (contraste ≥ 7:1, teclado, foco visible, objetivos ≥ 44×44 px, movimiento reducible), `design-taste-frontend`, `frontend-design` y aprobación de dirección visual/copy del equipo.
+
+- [ ] T029 [P] Implementar rutas proxy BFF en `proyecto/apps/web/src/app/api/payments/[...ruta]/route.ts` reenviando cookie de sesión y cabecera CSRF hacia la API de pagos, junto con cliente tipado y pruebas de proxy
+- [ ] T030 [US1] [US2] [US3] Implementar la pantalla de selección de método de pago posterior al carrito en `proyecto/apps/web/src/app/(tienda)/pago/` permitiendo elegir entre **efectivo**, **transferencia bancaria** o **tarjeta**
+- [ ] T031 [US3] Implementar el flujo de **transferencia bancaria** en `proyecto/apps/web/src/app/(tienda)/pago/`: mostrar los datos bancarios y referencia única de pago, y el formulario accesible para subir el comprobante (validación de formato/tamaño y aviso de retención LOPDP)
+- [ ] T032 [US1] Implementar el flujo de **pago con tarjeta** en `proyecto/apps/web/src/app/(tienda)/pago/` conectado a la pasarela simulada, sin almacenar ni persistir datos sensibles de la tarjeta (PAN/CVV)
+- [ ] T033 [US1] [US2] [US3] Implementar la pantalla de resultado de pago (**aprobado** o **rechazado**) con resumen claro del estado y opción para **reintentar** el pago ante rechazo o fallo
+- [ ] T034 [US2] [US3] Implementar la **vista del cajero / personal** en `proyecto/apps/web/src/app/(personal)/pagos/` (y su enlace en `proyecto/apps/web/src/components/navegacion.tsx` para roles `personal` y `admin`) para registrar cobros en efectivo con cálculo de cambio y aprobar o rechazar comprobantes de transferencia con motivo
+- [ ] T035 [Coord-Spec-6] Mostrar el estado del pago dentro del pedido del cliente (en `proyecto/apps/web/src/app/(cuenta)/pedidos/` y contratos compartidos), en coordinación con **Spec #6 (Pedidos)** para conectar carrito → pedido → estado de pago
+
+**Checkpoint**: Pantallas de pago del cliente y vista operativa del personal implementadas, accesibles y conectadas al API real.
+
+---
+
+## Phase 10: Verificación Integral de Seguridad, UI y Quality Gate
+
+- [ ] T036 [P] Agregar pruebas unitarias de componentes, pruebas E2E de flujos de pago y verificación de accesibilidad WCAG AAA para las pantallas de `proyecto/apps/web/src/app/(tienda)/pago/` y `proyecto/apps/web/src/app/(personal)/pagos/`
+- [ ] T037 Ejecutar la suite completa (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test:unit`, `pnpm test:integration`) garantizando 0 errores, cobertura ≥ 95 % en `apps/api/src/modules/pagos` y controles de PR en verde
+
+---
+
 ## Dependencies & Execution Order
 
 ```mermaid
 flowchart TD
   T001[T001: Contracts DTOs & Events] --> T002[T002: Env Config]
-  T001 --> T003[T003: Migration 002]
+  T001 --> T003[T003: Migration 060]
   T003 --> T004[T004: Gateway Port & Mock]
   T003 --> T005[T005: Payment Repository]
   T003 --> T006[T006: Outbox Repository]
@@ -131,4 +169,17 @@ flowchart TD
   
   T011 & T015 & T019 & T023 --> T024[T024: Module Boundaries]
   T024 --> T025[T025: Quality Gate & Coverage >=95%]
+
+  T025 --> T026[T026: Security & HTTP Tests]
+  T026 --> T027[T027: Session & Ownership Guards]
+  T027 --> T028[T028: Register PagosModule in app.ts]
+  T028 --> T029[T029: Web BFF Proxy]
+  T029 --> T030[T030: Checkout Payment Method UI]
+  T030 --> T031[T031: Transfer Receipt UI]
+  T030 --> T032[T032: Mock Card Gateway UI]
+  T031 & T032 --> T033[T033: Approved/Rejected & Retry UI]
+  T029 --> T034[T034: Staff Cash & Transfer Verification UI]
+  T033 --> T035[T035: Order Payment Status - Coord Spec 6]
+  T033 & T034 & T035 --> T036[T036: UI/E2E & WCAG AAA Tests]
+  T036 --> T037[T037: Full Quality Gate]
 ```
