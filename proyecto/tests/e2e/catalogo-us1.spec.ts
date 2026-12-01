@@ -179,7 +179,12 @@ test.describe('US1 — consulta pública del menú (E2E + axe AAA)', () => {
     ).toBeVisible();
     await expect(page.getByText('Café negro [Ensayo]')).toBeVisible();
     await expect(page.getByAltText('Taza de café negro de ensayo')).toBeVisible();
-    await expect(page.getByText('Agotado — no disponible')).toBeVisible();
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ hasText: 'Pan de yuca [Ensayo]' })
+        .getByText('Agotado — no disponible'),
+    ).toBeVisible();
 
     // Auditoría axe WCAG 2.2 AAA en escritorio.
     const axe = await new AxeBuilder({ page })

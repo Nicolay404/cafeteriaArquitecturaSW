@@ -176,7 +176,11 @@ test.describe('US4 — disponibilidad del día por personal (E2E + axe AAA)', ()
 
     // 2. Marca agotado y comprueba en /menu en segundos.
     const inicio = performance.now();
-    await page.getByRole('button', { name: 'Marcar agotado' }).first().click();
+    await page
+      .getByRole('article')
+      .filter({ hasText: nombreProd })
+      .getByRole('button', { name: 'Marcar agotado' })
+      .click();
     await expect(page.getByText(/actualizado a agotado/)).toBeVisible();
 
     await page.goto('/menu');
