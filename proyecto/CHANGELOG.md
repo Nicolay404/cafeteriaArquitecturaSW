@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.7.0...v0.7.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **pagos:** proteger rutas con sesion real y registrar modulo en app ([9b8be41](https://github.com/Nicolay404/cafeteriaArquitecturaSW/commit/9b8be41882312683d9128cce770e6be18f82c88d))
+
 ## [0.7.0](https://github.com/Nicolay404/cafeteriaArquitecturaSW/compare/v0.6.0...v0.7.0) (2026-12-01)
 
 
