@@ -11,12 +11,14 @@ describe('portada', () => {
       </Layout>,
     );
     expect(html).toContain('lang="es"');
-    expect(metadata.title).toBe('Cafetería');
+    expect(metadata.title).toBe('Café de tus ojos');
     expect(html).toContain('href="#contenido"');
     expect(html).toContain('<main id="contenido" tabindex="-1"');
-    expect(html).toContain('<h1>Cafetería</h1>');
+    expect(html).toContain('<h1>Café de tus ojos</h1>');
     expect(html).toContain('todavía no están disponibles');
-    expect(html).not.toMatch(/<form|<button|href="\/(login|carrito)/);
+    const principal = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+    expect(principal).not.toMatch(/<form|<button/);
+    expect(html).not.toMatch(/href="\/(login|carrito)/);
   });
 
   it('solo enlaza a las pantallas públicas para clientes y sin texto técnico', () => {

@@ -11,8 +11,8 @@ test.describe('inicio básico', () => {
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page).toHaveTitle('Cafetería');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cafetería');
+    await expect(page).toHaveTitle('Café de tus ojos');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café de tus ojos');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByText('todavía no están disponibles')).toBeVisible();

@@ -162,7 +162,7 @@ describe('Button, StatusMessage, Badge, ConfirmDialog y AccountShell', () => {
     expect(out).not.toContain('aria-modal');
   });
 
-  it('el marco tiene cabecera con Cafetería, un único h1 y la frase que explica la pantalla', () => {
+  it('el marco tiene cabecera con Café de tus ojos, un único h1 y la frase que explica la pantalla', () => {
     const out = html(
       <AccountShell
         title="Crear cuenta"
@@ -173,7 +173,7 @@ describe('Button, StatusMessage, Badge, ConfirmDialog y AccountShell', () => {
       </AccountShell>,
     );
     expect(out.match(/<h1/g)).toHaveLength(1);
-    expect(out).toContain('Cafetería');
+    expect(out).toContain('Café de tus ojos');
     expect(out).toContain('Te enviaremos un correo.');
     expect(out).toContain('aria-current="page"');
   });

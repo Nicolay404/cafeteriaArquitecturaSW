@@ -12,7 +12,7 @@ const apiOrigin = () => {
 test('la página inicial responde con su contenido básico', async ({ page }) => {
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole('heading', { level: 1, name: 'Cafetería' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Café de tus ojos' })).toBeVisible();
   await expect(page.getByRole('main')).toBeVisible();
 });
 

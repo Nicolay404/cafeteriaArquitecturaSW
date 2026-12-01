@@ -1,5 +1,6 @@
 import '@cafeteria/ui/ui.css';
 import { Icono, SiteFooter } from '@cafeteria/ui';
+import { Destacados } from '../components/destacados.tsx';
 import { CabeceraPrincipal } from '../components/navegacion.tsx';
 
 export default function Home() {
@@ -10,26 +11,19 @@ export default function Home() {
         <section className="portada-hero" aria-label="Bienvenida">
           <div className="portada-hero-interior">
             <div className="portada-hero-texto">
-              <span className="portada-etiqueta">Cafetería · Carta y cuenta</span>
-              <h1>Cafetería</h1>
+              <h1>Café de tus ojos</h1>
+              <p className="portada-hero-lema">Café, pan y algo dulce.</p>
               <p className="portada-hero-sub">
-                Consulta el menú del día con precios y alérgenos actualizados, prepara tu cuenta y
-                decide en todo momento sobre tus datos personales.
-              </p>
-              <p className="portada-hero-aviso">
-                Los pedidos y pagos en línea todavía no están disponibles.
+                Mira la carta del día con sus precios y alérgenos, y filtra lo que no puedes comer.
               </p>
               <div className="portada-hero-acciones">
                 <a className="boton boton-claro" href="/menu">
-                  Explorar el menú
-                </a>
-                <a className="boton boton-contorno-claro" href="/acceso">
-                  Iniciar sesión
-                </a>
-                <a className="boton boton-contorno-claro" href="/registro">
-                  Crear cuenta
+                  Explorar la carta
                 </a>
               </div>
+              <p className="portada-hero-aviso">
+                Los pedidos y pagos en línea todavía no están disponibles.
+              </p>
             </div>
 
             <div className="portada-hero-visual">
@@ -39,6 +33,7 @@ export default function Home() {
                   alt="Taza oscura de café con crema servida sobre una mesa de madera."
                   width={1280}
                   height={853}
+                  fetchPriority="high"
                 />
                 <svg className="portada-vapor" viewBox="0 0 100 120" aria-hidden="true">
                   <path d="M28 112C10 88 46 72 28 48S36 20 30 8" />
@@ -56,118 +51,63 @@ export default function Home() {
               </figure>
             </div>
           </div>
-
-          <svg
-            className="portada-onda"
-            viewBox="0 0 1440 96"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              fill="currentColor"
-              d="M0,32 C320,104 680,8 1040,56 C1220,80 1350,64 1440,42 L1440,96 L0,96 Z"
-            />
-          </svg>
         </section>
 
-        <section className="portada-seccion" aria-labelledby="portada-cuenta-titulo">
-          <div className="portada-seccion-cabeza">
-            <h2 id="portada-cuenta-titulo">Qué puedes hacer hoy</h2>
-            <p className="portada-seccion-intro">
-              Explora la carta vigente y mantén tu cuenta lista mientras habilitamos los pedidos en
-              línea.
-            </p>
-          </div>
-
-          <div className="portada-tarjetas">
-            <article className="portada-tarjeta portada-tarjeta-destacada">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="recibo" />
-                </span>
-                <h3>Menú del día</h3>
-                <p>
-                  Consulta los productos disponibles por categoría, revisa sus precios con IVA
-                  incluido y filtra excluyendo alérgenos.
-                </p>
-              </div>
-              <p>
-                <a href="/menu">Ver el menú</a>
-              </p>
-            </article>
-
-            <article className="portada-tarjeta">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="persona" />
-                </span>
-                <h3>Tu perfil siempre al día</h3>
-                <p>
-                  Actualiza tu nombre y teléfono, cambia tu correo con enlace de confirmación y
-                  renueva tu contraseña cuando lo necesites.
-                </p>
-              </div>
-              <p>
-                <a href="/acceso">Entrar a mi perfil</a>
-              </p>
-            </article>
-
-            <article className="portada-tarjeta">
-              <div>
-                <span className="tarjeta-icono" aria-hidden="true">
-                  <Icono nombre="escudo" />
-                </span>
-                <h3>Control de tus datos</h3>
-                <p>
-                  Revisa qué información guardamos, gestiona tus consentimientos opcionales,
-                  descarga una copia en JSON o elimina tu cuenta.
-                </p>
-              </div>
-              <p>
-                <a href="/registro">Crear cuenta y gestionar privacidad</a>
-              </p>
-            </article>
-          </div>
-        </section>
+        <Destacados />
 
         <section className="portada-seccion" aria-labelledby="portada-seguridad-titulo">
           <div className="portada-franja">
-            <div>
-              <h2 id="portada-seguridad-titulo">Seguridad y claridad desde el primer acceso</h2>
-              <p className="portada-seccion-intro">
-                Pensada para usarse con comodidad desde distintas pantallas y también solo con
-                teclado.
-              </p>
-              <ul className="portada-lista-pilas">
-                <li>
-                  <span className="portada-pila-icono" aria-hidden="true">
-                    <Icono nombre="candado" tamano={20} />
-                  </span>
-                  <span>Confirmación de correo y verificación en dos pasos disponible.</span>
-                </li>
-                <li>
-                  <span className="portada-pila-icono" aria-hidden="true">
-                    <Icono nombre="descarga" tamano={20} />
-                  </span>
-                  <span>Descarga tus datos personales en formato legible por máquina.</span>
-                </li>
-                <li>
-                  <span className="portada-pila-icono" aria-hidden="true">
-                    <Icono nombre="sinRastreo" tamano={20} />
-                  </span>
-                  <span>Sin fuentes externas ni rastreadores de terceros en la página.</span>
-                </li>
-              </ul>
-            </div>
-
             <figure className="portada-franja-foto">
               <img
                 src="/images/barra-cafe.jpg"
                 alt="Vaso de café con leche sobre una barra de madera junto a una ventana."
                 width={960}
                 height={1440}
+                loading="lazy"
               />
             </figure>
+
+            <div>
+              <h2 id="portada-seguridad-titulo">Tu cuenta, a tu manera</h2>
+              <p className="portada-seccion-intro">
+                Créala en un minuto y decide qué guardamos de ti.
+              </p>
+              <div className="portada-tarjetas">
+                <article className="portada-tarjeta">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="persona" />
+                  </span>
+                  <div>
+                    <h3>Tu perfil al día</h3>
+                    <p>Cambia tu nombre, teléfono, correo o contraseña cuando quieras.</p>
+                    <a href="/acceso">Entrar a mi perfil</a>
+                  </div>
+                </article>
+                <article className="portada-tarjeta">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="candado" />
+                  </span>
+                  <div>
+                    <h3>Entrada protegida</h3>
+                    <p>Confirmas tu correo y puedes pedir un segundo paso al entrar.</p>
+                    <a href="/registro">Crear mi cuenta</a>
+                  </div>
+                </article>
+                <article className="portada-tarjeta">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="escudo" />
+                  </span>
+                  <div>
+                    <h3>Tus datos son tuyos</h3>
+                    <p>
+                      Revisa lo que sabemos de ti, descarga una copia o elimina tu cuenta. Sin
+                      rastreadores.
+                    </p>
+                    <a href="/registro">Empezar con mi cuenta</a>
+                  </div>
+                </article>
+              </div>
+            </div>
           </div>
         </section>
       </main>

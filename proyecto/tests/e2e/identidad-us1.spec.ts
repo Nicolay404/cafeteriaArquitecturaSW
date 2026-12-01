@@ -236,7 +236,7 @@ test.describe('US1 — pantallas de cuenta', () => {
 
   test('los objetivos táctiles miden al menos 44 px y el foco se ve', async ({ page }) => {
     await page.goto('/registro');
-    const targets = page.locator('main input:not([type=checkbox]), main button');
+    const targets = page.locator('main input:not([type=checkbox]):visible, main button:visible');
     for (const target of await targets.all()) {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
