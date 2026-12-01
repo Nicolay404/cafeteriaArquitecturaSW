@@ -776,32 +776,21 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
         }) as unknown as DbClient['query'],
       };
 
-      const fakeSessions = {
-        async get(token: string | undefined) {
-          return token ? (sessionsByToken.get(token) ?? null) : null;
-        },
-        verifyCsrf(session: NonNullable<GuardedRequest['sesion']>, token: string | undefined) {
-          return Boolean(token && token === session.csrf);
-        },
-      };
-
-      const fakeEvents = {
-        record: jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
-      };
-
       const identidad = buildIdentidadModule({
-        sessions: fakeSessions,
-        events: fakeEvents,
-        isEnabled: async () => true,
         cookieSecure: false,
+        isEnabled: async () => true,
+        events: { record: async () => undefined },
+        sessions: {
+          get: async (token?: string) => (token ? (sessionsByToken.get(token) ?? null) : null),
+          verifyCsrf: (s: NonNullable<GuardedRequest['sesion']>, token?: string) =>
+            token !== undefined && token === s.csrf,
+        },
       } as unknown as IdentidadDeps & { events: SecurityEvents });
 
-      @Module({
-        imports: [identidad, ReportesModule.register({ db: fakeDb })],
-      })
-      class ReportsHttpTestModule {}
+      @Module({ imports: [identidad, ReportesModule.register({ db: fakeDb })] })
+      class ReportsHttpModule {}
 
-      app = await NestFactory.create(ReportsHttpTestModule, { logger: false });
+      app = await NestFactory.create(ReportsHttpModule, { logger: false });
       await app.listen(0, '127.0.0.1');
       baseUrl = await app.getUrl();
     });
