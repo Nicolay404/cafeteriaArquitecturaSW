@@ -306,26 +306,53 @@ export function BrandMark() {
 }
 
 export function SiteHeader({ nav }: Readonly<{ nav?: readonly NavItem[] }>) {
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+
   return (
-    <header className="cuenta-cabecera">
+    <header
+      className="cuenta-cabecera"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !abierto) return;
+        setAbierto(false);
+        boton.current?.focus();
+      }}
+    >
       <div className="cuenta-cabecera-interior">
         <a className="cuenta-marca" href="/">
           <BrandMark />
-          <span>Cafetería</span>
+          <span>Café de tus ojos</span>
         </a>
         {nav && nav.length > 0 ? (
-          <nav className="cuenta-nav" aria-label="Navegación principal">
-            {nav.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={item.cta ? 'nav-cta' : undefined}
-                aria-current={item.current ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+          <>
+            <button
+              ref={boton}
+              type="button"
+              className="menu-boton"
+              aria-expanded={abierto}
+              aria-controls="navegacion-principal"
+              onClick={() => setAbierto((previo) => !previo)}
+            >
+              <span className="menu-boton-rayas" aria-hidden="true" />
+              {abierto ? 'Cerrar' : 'Secciones'}
+            </button>
+            <nav
+              id="navegacion-principal"
+              className={abierto ? 'cuenta-nav cuenta-nav-abierta' : 'cuenta-nav'}
+              aria-label="Navegación principal"
+            >
+              {nav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={item.cta ? 'nav-cta' : undefined}
+                  aria-current={item.current ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </>
         ) : null}
       </div>
     </header>
@@ -336,11 +363,17 @@ export function SiteFooter() {
   return (
     <footer className="cuenta-pie">
       <div className="cuenta-pie-interior">
-        <p>
-          <strong>Cafetería</strong> · Carta digital y servicios en línea.
-        </p>
+        <div className="pie-marca">
+          <p className="pie-nombre">Café de tus ojos</p>
+          <p>Carta digital y servicios en línea.</p>
+        </div>
+        <nav className="pie-enlaces" aria-label="Enlaces del pie">
+          <a href="/menu">Ver la carta</a>
+          <a href="/registro">Crear una cuenta</a>
+          <a href="/acceso">Entrar a mi cuenta</a>
+        </nav>
         <p className="cuenta-pie-credito">
-          Fotografías (CC0): Ross Parmly, Drew Coffman y Verena Yunita Yapi.
+          Fotografías de muestra (CC0) de Unsplash, vía Wikimedia Commons.
         </p>
       </div>
     </footer>

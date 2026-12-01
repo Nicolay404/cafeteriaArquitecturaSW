@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
+import { RevelarScroll } from '../components/revelar-scroll.tsx';
 import './bootstrap.css';
 
 export const metadata: Metadata = {
-  title: 'Cafetería',
-  description: 'Página inicial de la cafetería.',
+  title: 'Café de tus ojos',
+  description: 'Carta con precios y alérgenos, y tu cuenta de la cafetería.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Saltar al contenido
         </a>
         {children}
+        <RevelarScroll />
       </body>
     </html>
   );

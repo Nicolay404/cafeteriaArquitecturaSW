@@ -96,7 +96,7 @@ describe('T013–T014 — Next compilado y proxy runtime', () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('lang="es"');
-    expect(html).toContain('<h1>Cafetería</h1>');
+    expect(html).toContain('<h1>Café de tus ojos</h1>');
     expect(html).toContain('todavía no están disponibles');
     expect(html).not.toContain('not-public');
   });
