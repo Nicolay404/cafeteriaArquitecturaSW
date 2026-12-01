@@ -35,11 +35,11 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 - [ ] T004 [US1] TDD de las operaciones en `carrito/dominio/carrito.spec.ts`: añadir (un producto repetido suma en vez de duplicarse), fijar cantidad (0 = quitar, negativa o decimal rechazada con mensaje), quitar, vaciar; tope 20 por producto y existencias con `ajuste {cantidad, motivo}`; tope 50 por carrito rechazado con explicación (LOCAL; FR-002, FR-008, casos límite).
 - [ ] T005 [US1] TDD de deshacer en `carrito.spec.ts`: restaura la última eliminación en su posición, suma si el producto se volvió a añadir respetando los topes, deshace el vaciado; sin nada pendiente → error claro (LOCAL; R5, US1.5).
 - [ ] T006 [US1] Implementar `carrito/aplicacion/carrito.service.ts`: casos de uso sobre `AlmacenCarritos` y la vista con precios, usando `PreciosParaCarrito` y `CatalogoParaCarrito` (validar que el producto está disponible al añadir); tests con dobles de los puertos (LOCAL; FR-004, FR-005, US1.4).
-- [ ] T007 [US1] COORD → LOCAL: migración `infra/migrations/030_cart.sql` (bloque 030–039 de `infra/migrations/README.md`, hoy en `feature/spec-2`), solo aditiva.
+- [ ] T007 [US1] Migración `infra/migrations/030_cart.sql` (bloque 030–039 reservado en `infra/migrations/README.md`), solo aditiva; añadir `030` a la lista exacta de `tests/integration/cli.int.spec.ts` (LOCAL).
 - [ ] T008 [US1] `carrito/infraestructura/almacen-redis-postgres.ts`: *write-through* Postgres → Redis, lectura de Redis con caída a Postgres, versión optimista; integración con Redis y Postgres reales en `tests/integration/carrito-almacen.int.spec.ts` (LOCAL, Docker; dep. T007; R2, R3).
-- [ ] T009 [US1] BLOQUEADO(2): endpoints de `contracts/carrito-http.md` con el `clienteId` de la sesión, detrás del flag `carrito-habilitado`; tests de autorización (sin sesión → 401; nunca el carrito de otro).
-- [ ] T010 [US1] BLOQUEADO(3, 5): adaptadores `CatalogoParaCarrito` y `PreciosParaCarrito` a las interfaces integradas de Catálogo y Promociones, con pruebas de contrato.
-- [ ] T011 [US1] BLOQUEADO(2) + aprobación visual: página `apps/web/src/app/carrito/` con `design-taste-frontend` + `frontend-design`; anuncios `aria-live="polite"` sin mover el foco; deshacer accesible por teclado; E2E Playwright + axe; revisión AAA manual (FR-009, SC-005).
+- [ ] T009 [US1] Endpoints de `contracts/carrito-http.md` con `@Access({ roles: ['cliente'] })` de Identidad (ya en `main`); el carrito se identifica por `request.sesion.cuentaId`, nunca por el cuerpo; detrás del flag `carrito-habilitado`; tests de autorización (sin sesión → 401, personal → 403, nunca el carrito de otro) (LOCAL).
+- [ ] T010 [US1] Adaptadores en `carrito/infraestructura/`: `CatalogoParaCarrito` sobre `ConsultaCatalogo` de Catálogo (`obtenerProductoPublicado`; las categorías salen de la instantánea de `obtenerVersion`; «fuera de horario» → COORD con Catálogo si no está en su interfaz pública) y `PreciosParaCarrito` sobre `CotizadorPromociones` de Promociones; pruebas de contrato (LOCAL).
+- [ ] T011 [US1] Registrar `CarritoModule` en el arranque de la API (`app.ts`), con sus dependencias, detrás del flag `carrito-habilitado` (COORD: archivo compartido).
 
 ---
 
@@ -47,7 +47,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 - [ ] T012 [US2] Integración: dos «dispositivos» (dos instancias del servicio) modifican el mismo carrito a la vez sin perder cambios; el segundo ve el estado más reciente (LOCAL, Docker; dep. T008; US2.1–2.2, SC-002).
 - [ ] T013 [US2] Purga diaria de carritos caducados en el worker y TTL de 30 días en Redis; test de integración (LOCAL, Docker; dep. T008; R6).
-- [ ] T014 [US2] BLOQUEADO(2): consumir `cliente.eliminado` y borrar el carrito de forma idempotente (LOPDP).
+- [ ] T014 [US2] Consumir el evento de eliminación de cuenta de Clientes (`cliente.eliminado` en su contrato; verificar el nombre real en `main`) y borrar el carrito de forma idempotente (LOPDP).
 
 ---
 
@@ -66,15 +66,30 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 ---
 
+## Phase 7: Pantallas (revisión del equipo, 2026-12-01)
+
+Todas con `design-taste-frontend` + `frontend-design`, siguiendo la dirección visual ya aprobada en la web (Specs 2 y 3), WCAG 2.2 AAA (contraste ≥ 7:1, teclado, foco visible, objetivos ≥ 44×44 px, movimiento reducible) y verificación con Playwright + axe y revisión manual con lector de pantalla.
+
+- [ ] T020 [US1] Botón «Agregar» en cada tarjeta de producto del menú; si no hay sesión, invita a iniciar sesión; anuncia el cambio con `aria-live="polite"` sin mover el foco (COORD: la tarjeta es de Catálogo, Spec 3).
+- [ ] T021 [US1] Icono del carrito con contador de unidades en la cabecera, con nombre accesible que diga cuántos productos hay (COORD: la cabecera es compartida).
+- [ ] T022 [US1, US3] Página `/carrito`: líneas con cantidad editable y quitar/deshacer, precio original, descuento y precio final por línea, subtotal, descuento total y total; avisos de US3; botón «Continuar al pago» deshabilitado con explicación si `confirmable` es falso (FR-004, FR-007, FR-009).
+- [ ] T023 [US1] Campo para introducir un cupón en `/carrito`, con el estado devuelto por Promociones (`aplicado`, `monto_minimo` con cuánto falta, `agotado`, `no_vigente`, `no_valido`, `sin_efecto`) y el aviso de demasiados intentos (Spec 5, FR-012).
+- [ ] T024 E2E Playwright: menú → agregar → `/carrito` → cambiar cantidad, deshacer y cupón → «Continuar al pago»; solo con teclado y con axe sin violaciones (SC-005).
+
+---
+
 ## Dependencies & Execution Order
 
 - T001–T002 → T003 → US1 (T004–T006) → US3 (T015–T016) → T017.
 - T007 → T008 → T012, T013 (Docker).
-- Bloqueados: T009, T011, T014 (Identidad); T010 (Catálogo y Promociones).
-- Pedidos (006) puede preparar pruebas con `contracts/carrito-api.md`, pero solo integra cuando este PR esté en `main`.
+- T009, T010, T011 → T020–T024 (pantallas).
+- Ya desbloqueado: Identidad (Spec 2), Catálogo (Spec 3) y Promociones (Spec 5) están en `main`.
+- Por coordinar: «fuera de horario» en la interfaz de Catálogo, la tarjeta del menú, la cabecera y `app.ts` (archivos compartidos).
+- Pedidos (006) usa `contracts/carrito-api.md`; «Continuar al pago» lleva al flujo de Pedidos y Pagos.
 
 ## Implementation Strategy
 
-1. Dominio completo con TDD (T001–T006, T015–T016) y `CarritoApi` (T017): todo local.
+1. Dominio completo con TDD (T001–T006, T015–T016) y `CarritoApi` (T017).
 2. Persistencia (T007–T008, T012–T013) con Redis y Postgres reales.
-3. Al integrarse Identidad, Catálogo y Promociones: adaptadores, HTTP y página; el PR deja de ser borrador.
+3. Adaptadores, HTTP y registro en la app (T009–T011).
+4. Pantallas y E2E (T020–T024); después, el PR deja de ser borrador.
