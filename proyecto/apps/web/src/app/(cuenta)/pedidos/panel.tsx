@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { PedidoResumen, PedidosResponse } from '@cafeteria/contracts/cuenta';
 import { AccountShell, Badge, Cargando, Icono, StatusMessage } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
+import { construirNav } from '../../../components/navegacion.tsx';
 import { esSesionTerminada, formatearFecha, navCliente } from '../reautenticar-dialogo.tsx';
 
 type LoadState =
@@ -77,10 +78,18 @@ export function PanelPedidos() {
 
   if (state.kind === 'unauth')
     return (
-      <AccountShell title="Tu sesión terminó">
-        <StatusMessage kind="error">Inicia sesión para ver tu historial de pedidos.</StatusMessage>
-        <p className="cuenta-alternativa">
-          <a href="/acceso">Iniciar sesión</a>
+      <AccountShell
+        title="Inicia sesión para ver tus pedidos"
+        intro="Tu historial aparece al entrar con tu cuenta."
+        nav={construirNav(null, '/pedidos')}
+      >
+        <p className="acciones">
+          <a className="boton" href="/acceso?volver=/pedidos">
+            Iniciar sesión
+          </a>
+          <a className="boton boton-secundario" href="/menu">
+            Ver la carta
+          </a>
         </p>
       </AccountShell>
     );
