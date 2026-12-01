@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Pool } from 'pg';
 import { loadEnvironment, required } from '../../packages/config/src/env.js';
+import type { Environment } from '../../packages/config/src/env.js';
 import {
   categoriaCreateRequest,
   menuCreateRequest,
@@ -28,7 +29,11 @@ import { CATEGORIAS_EJEMPLO, MENU_EJEMPLO } from './menu-ejemplo.js';
 /** Autor técnico que figura en la auditoría de lo cargado por este script. */
 const ACTOR = '00000000-0000-4000-8000-00000000da7a';
 
-export async function runSeedMenu(args: string[], log: (line: string) => void): Promise<number> {
+export async function runSeedMenu(
+  args: string[],
+  log: (line: string) => void,
+  load: (envFile: string) => Environment = (envFile) => loadEnvironment({ envFile }),
+): Promise<number> {
   let pool: Pool | undefined;
   let cache: CatalogoCache | undefined;
   try {
@@ -36,7 +41,7 @@ export async function runSeedMenu(args: string[], log: (line: string) => void): 
       args: args.filter((argument) => argument !== '--'),
       options: { 'env-file': { type: 'string', default: '.env' } },
     });
-    const environment = loadEnvironment({ envFile: values['env-file']! });
+    const environment = load(values['env-file']!);
     requireLocal(environment);
     const redisUrl = required(environment, 'REDIS_URL');
     const prefix = environment['FEATURE_FLAGS_PREFIX'] ?? 'cafeteria:local:flags';
