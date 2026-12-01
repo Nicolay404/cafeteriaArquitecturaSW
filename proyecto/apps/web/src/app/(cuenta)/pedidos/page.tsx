@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PanelPedidos } from './panel.tsx';
 
 export const metadata: Metadata = {
-  title: 'Mis pedidos · Cafetería',
+  title: 'Mis pedidos · Café de tus ojos',
   robots: { index: false },
 };
 

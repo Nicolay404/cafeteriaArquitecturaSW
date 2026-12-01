@@ -7,7 +7,7 @@ import { generateSecret, generateURI, verifySync } from 'otplib';
 // UNA vez (se guarda el último aceptado): un código espiado no se puede reutilizar.
 
 export const TOTP_PERIOD_SECONDS = 30;
-export const ISSUER = 'Cafetería';
+export const ISSUER = 'Café de tus ojos';
 export const RECOVERY_CODE_COUNT = 10;
 
 // Sin i, l, o, 0 ni 1: se dictan o se copian a mano y no deben confundirse.

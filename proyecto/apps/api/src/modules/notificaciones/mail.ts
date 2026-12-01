@@ -179,7 +179,7 @@ export class SmtpMail implements MailPort {
       greetingTimeout: 3000,
       socketTimeout: 5000,
     });
-    this.from = config.from ?? 'Cafetería <no-responder@cafeteria.local>';
+    this.from = config.from ?? 'Café de tus ojos <no-responder@cafeteria.local>';
     this.attempts = config.attempts ?? 3;
     this.backoffMs = config.backoffMs ?? 200;
   }

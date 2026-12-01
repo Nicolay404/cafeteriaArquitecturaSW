@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ConfirmarCorreoNuevo } from './confirmar.tsx';
 
 export const metadata: Metadata = {
-  title: 'Confirmar correo nuevo · Cafetería',
+  title: 'Confirmar correo nuevo · Café de tus ojos',
   referrer: 'no-referrer',
   robots: { index: false },
 };
