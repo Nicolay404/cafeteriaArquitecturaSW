@@ -1,12 +1,15 @@
 import 'reflect-metadata';
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   BadRequestException,
   ForbiddenException,
+  Module,
   NotFoundException,
   UnauthorizedException,
   type ExecutionContext,
+  type INestApplication,
 } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { AdminGuard } from './guards/admin.guard.js';
 import { ReportsRepository, type DbClient } from './repositories/reports.repository.js';
 import { AuditRepository } from './repositories/audit.repository.js';
@@ -19,6 +22,28 @@ import { AuditController } from './controllers/audit.controller.js';
 import { AdminConfigController } from './controllers/admin-config.controller.js';
 import { ReportesModule } from './reportes.module.js';
 import type { ActorRole } from '../../../../../packages/contracts/src/index.js';
+import {
+  buildIdentidadModule,
+  type GuardedRequest,
+  type IdentidadDeps,
+  type SecurityEvents,
+} from '../identidad/index.js';
+
+const makeAdminRequest = (
+  cuentaId = 'admin-session-1',
+  headers: Record<string, string> = {},
+): GuardedRequest => ({
+  method: 'POST',
+  headers,
+  sesion: {
+    cuentaId,
+    rol: 'admin',
+    mfaVerificado: true,
+    csrf: 'csrf-token',
+    creadaEn: Date.now(),
+    autenticadoEn: Date.now(),
+  },
+});
 
 type MockAsyncFn = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 const mockFn = (): MockAsyncFn => jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -156,34 +181,70 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
     adminGuard = new AdminGuard();
   });
 
-  describe('AdminGuard (RBAC & Control de acceso)', () => {
+  describe('AdminGuard (RBAC & Control de acceso por sesión real)', () => {
     const makeContext = (
-      user?: { role: string },
+      sesion?: GuardedRequest['sesion'],
       headers: Record<string, string> = {},
     ): ExecutionContext =>
       ({
         switchToHttp: () => ({
-          getRequest: () => ({ user, headers }),
+          getRequest: (): GuardedRequest => ({
+            method: 'GET',
+            headers,
+            ...(sesion ? { sesion } : {}),
+          }),
         }),
       }) as unknown as ExecutionContext;
 
-    it('permite el acceso si el rol de usuario es admin', () => {
-      const ctx = makeContext({ role: 'admin' });
+    it('permite el acceso cuando la sesión real tiene rol admin y MFA verificado', () => {
+      const ctx = makeContext(makeAdminRequest().sesion);
       expect(adminGuard.canActivate(ctx)).toBe(true);
     });
 
-    it('permite el acceso si el encabezado x-user-role es admin', () => {
+    it('rechaza con UnauthorizedException aunque se envíe x-user-role: admin sin sesión', () => {
       const ctx = makeContext(undefined, { 'x-user-role': 'admin' });
-      expect(adminGuard.canActivate(ctx)).toBe(true);
+      expect(() => adminGuard.canActivate(ctx)).toThrow(UnauthorizedException);
     });
 
-    it('lanza UnauthorizedException si no se proporciona usuario ni encabezado', () => {
+    it('lanza UnauthorizedException si no existe sesión autenticada', () => {
       const ctx = makeContext(undefined, {});
       expect(() => adminGuard.canActivate(ctx)).toThrow(UnauthorizedException);
     });
 
-    it('lanza ForbiddenException si el rol es personal de cafetería u otro', () => {
-      const ctx = makeContext({ role: 'personal' });
+    it('lanza ForbiddenException si el rol de sesión es personal o cliente', () => {
+      const personalCtx = makeContext(
+        {
+          cuentaId: 'staff-1',
+          rol: 'personal',
+          mfaVerificado: true,
+          csrf: 'c',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+        { 'x-user-role': 'admin' },
+      );
+      expect(() => adminGuard.canActivate(personalCtx)).toThrow(ForbiddenException);
+
+      const clienteCtx = makeContext({
+        cuentaId: 'cliente-1',
+        rol: 'cliente',
+        mfaVerificado: true,
+        csrf: 'c',
+        creadaEn: Date.now(),
+        autenticadoEn: Date.now(),
+      });
+      expect(() => adminGuard.canActivate(clienteCtx)).toThrow(ForbiddenException);
+    });
+
+    it('lanza ForbiddenException si el administrador no tiene MFA verificado', () => {
+      const ctx = makeContext({
+        cuentaId: 'admin-sin-mfa',
+        rol: 'admin',
+        mfaVerificado: false,
+        csrf: 'c',
+        creadaEn: Date.now(),
+        autenticadoEn: Date.now(),
+      });
       expect(() => adminGuard.canActivate(ctx)).toThrow(ForbiddenException);
     });
   });
@@ -307,21 +368,43 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
       expect(res.entries[0]?.action).toBe('CONFIG_UPDATE');
     });
 
-    it('registra evento de auditoría mediante AuditController', async () => {
+    it('registra evento de auditoría usando el autor real de la sesión e ignorando x-actor-id o body.actorId', async () => {
       const res = await auditController.recordAudit(
         {
-          actorId: 'admin-1',
-          actorRole: 'admin',
+          actorId: 'suplantado-body',
+          actorRole: 'system',
           action: 'PRICE_UPDATE',
           entityType: 'product',
           entityId: 'prod-1',
           beforeState: { priceCents: 200 },
           afterState: { priceCents: 250 },
         },
-        'header-admin',
-        'admin',
+        makeAdminRequest('admin-real-42', {
+          'x-actor-id': 'suplantado-header',
+          'x-user-role': 'system',
+        }),
       );
       expect(res.id).toBe('audit-uuid-1');
+      expect(mockAuditRepo.recordAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'admin-real-42',
+          actorRole: 'admin',
+          action: 'PRICE_UPDATE',
+        }),
+      );
+    });
+
+    it('rechaza registrar auditoría sin sesión autenticada', async () => {
+      await expect(
+        auditController.recordAudit(
+          {
+            action: 'PRICE_UPDATE',
+            entityType: 'product',
+            entityId: 'prod-1',
+          },
+          { method: 'POST', headers: { 'x-actor-id': 'impostor' } },
+        ),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('AuditService valida campos obligatorios y roles', async () => {
@@ -366,14 +449,34 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
       expect(item.configKey).toBe('payments.cash.max_pending_orders');
     });
 
-    it('actualiza parámetro y audita la acción', async () => {
+    it('actualiza parámetro y audita la acción usando el autor real de la sesión', async () => {
       const updated = await configController.updateConfig(
         'payments.cash.max_pending_orders',
         { value: 4, description: 'Límite nuevo' },
-        'admin-header',
-        'admin',
+        makeAdminRequest('admin-real-99', {
+          'x-actor-id': 'suplantado-header',
+          'x-user-role': 'system',
+        }),
       );
       expect(updated.configValue).toBe(4);
+      expect(updated.updatedBy).toBe('admin-real-99');
+      expect(mockAuditRepo.recordAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'admin-real-99',
+          actorRole: 'admin',
+          action: 'CONFIG_UPDATE',
+        }),
+      );
+    });
+
+    it('rechaza actualizar configuración sin sesión autenticada', async () => {
+      await expect(
+        configController.updateConfig(
+          'payments.cash.max_pending_orders',
+          { value: 4, description: 'Sin sesión' },
+          { method: 'PUT', headers: { 'x-actor-id': 'impostor' } },
+        ),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('obtiene resumen del día mediante overview', async () => {
@@ -625,6 +728,196 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
       expect(dynModule.controllers).toBeDefined();
       expect(dynModule.providers).toHaveLength(7);
       expect(dynModule.exports).toHaveLength(5);
+    });
+  });
+
+  describe('HTTP real con IdentidadModule + ReportesModule (cableado y sesión real)', () => {
+    let app: INestApplication;
+    let baseUrl: string;
+    const insertedAudit: Array<unknown[]> = [];
+
+    const sessionsByToken = new Map<string, NonNullable<GuardedRequest['sesion']>>([
+      [
+        'tok-admin',
+        {
+          cuentaId: 'admin-real-uuid',
+          rol: 'admin',
+          mfaVerificado: true,
+          csrf: 'csrf-admin',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+      [
+        'tok-admin-nomfa',
+        {
+          cuentaId: 'admin-nomfa-uuid',
+          rol: 'admin',
+          mfaVerificado: false,
+          csrf: 'csrf-nomfa',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+      [
+        'tok-personal',
+        {
+          cuentaId: 'staff-uuid',
+          rol: 'personal',
+          mfaVerificado: true,
+          csrf: 'csrf-staff',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+    ]);
+
+    beforeAll(async () => {
+      const fakeDb: DbClient = {
+        query: (async (sql: string, params?: unknown[]) => {
+          if (sql.includes('INSERT INTO reports.audit_log')) {
+            insertedAudit.push(params ?? []);
+            return { rows: [{ id: 'audit-http-1' }] };
+          }
+          if (sql.includes('FROM reports.operational_config WHERE config_key')) {
+            return {
+              rows: [
+                {
+                  configKey: 'payments.cash.max_pending_orders',
+                  configValue: 2,
+                  description: 'Límite',
+                  updatedBy: 'system',
+                  updatedAt: '2026-11-18T10:00:00Z',
+                },
+              ],
+            };
+          }
+          if (sql.includes('INSERT INTO reports.operational_config')) {
+            return {
+              rows: [
+                {
+                  configKey: params?.[0],
+                  configValue: JSON.parse(String(params?.[1] ?? 'null')),
+                  description: params?.[2],
+                  updatedBy: params?.[3],
+                  updatedAt: '2026-11-18T11:00:00Z',
+                },
+              ],
+            };
+          }
+          if (sql.includes('FROM reports.order_projection')) {
+            return {
+              rows: [
+                {
+                  today_sales_cents: '1500',
+                  today_orders_delivered: '1',
+                  orders_in_progress: '0',
+                  pending_transfer_verifications: '0',
+                },
+              ],
+            };
+          }
+          return { rows: [] };
+        }) as unknown as DbClient['query'],
+      };
+
+      const fakeSessions = {
+        async get(token: string | undefined) {
+          return token ? (sessionsByToken.get(token) ?? null) : null;
+        },
+        verifyCsrf(session: NonNullable<GuardedRequest['sesion']>, token: string | undefined) {
+          return Boolean(token && token === session.csrf);
+        },
+      };
+
+      const fakeEvents = {
+        record: jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
+      };
+
+      const identidad = buildIdentidadModule({
+        sessions: fakeSessions,
+        events: fakeEvents,
+        isEnabled: async () => true,
+        cookieSecure: false,
+      } as unknown as IdentidadDeps & { events: SecurityEvents });
+
+      @Module({
+        imports: [identidad, ReportesModule.register({ db: fakeDb })],
+      })
+      class ReportsHttpTestModule {}
+
+      app = await NestFactory.create(ReportsHttpTestModule, { logger: false });
+      await app.listen(0, '127.0.0.1');
+      baseUrl = await app.getUrl();
+    });
+
+    afterAll(async () => {
+      await app?.close();
+    });
+
+    it('rechaza con 401 sin cookie sid aunque envíe x-user-role: admin (sin responder 404)', async () => {
+      const res = await fetch(`${baseUrl}/api/admin/overview`, {
+        headers: { 'x-user-role': 'admin', 'x-actor-id': 'impostor' },
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it('rechaza con 403 a personal o admin sin MFA aunque envíen x-user-role: admin', async () => {
+      const staffRes = await fetch(`${baseUrl}/api/admin/overview`, {
+        headers: { cookie: 'sid=tok-personal', 'x-user-role': 'admin' },
+      });
+      expect(staffRes.status).toBe(403);
+
+      const noMfaRes = await fetch(`${baseUrl}/api/admin/overview`, {
+        headers: { cookie: 'sid=tok-admin-nomfa', 'x-user-role': 'admin' },
+      });
+      expect(noMfaRes.status).toBe(403);
+    });
+
+    it('permite admin con cookie sid + MFA + CSRF y deriva autor desde la sesión en auditoría y configuración', async () => {
+      insertedAudit.length = 0;
+
+      const overview = await fetch(`${baseUrl}/api/admin/overview`, {
+        headers: { cookie: 'sid=tok-admin' },
+      });
+      expect(overview.status).toBe(200);
+
+      const postAudit = await fetch(`${baseUrl}/api/admin/audit`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-admin',
+          'x-csrf-token': 'csrf-admin',
+          'x-actor-id': 'suplantado-header',
+          'x-user-role': 'system',
+        },
+        body: JSON.stringify({
+          actorId: 'suplantado-body',
+          actorRole: 'system',
+          action: 'MANUAL_CHECK',
+          entityType: 'order',
+          entityId: 'ord-1',
+        }),
+      });
+      expect(postAudit.status).toBe(201);
+      expect(insertedAudit[0]?.[0]).toBe('admin-real-uuid');
+      expect(insertedAudit[0]?.[1]).toBe('admin');
+
+      const putCfg = await fetch(`${baseUrl}/api/admin/config/payments.cash.max_pending_orders`, {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-admin',
+          'x-csrf-token': 'csrf-admin',
+          'x-actor-id': 'suplantado-header',
+        },
+        body: JSON.stringify({ value: 5, description: 'Actualizado por sesión' }),
+      });
+      expect(putCfg.status).toBe(200);
+      const cfgBody = (await putCfg.json()) as { updatedBy: string };
+      expect(cfgBody.updatedBy).toBe('admin-real-uuid');
+      expect(insertedAudit[1]?.[0]).toBe('admin-real-uuid');
+      expect(insertedAudit[1]?.[1]).toBe('admin');
     });
   });
 });

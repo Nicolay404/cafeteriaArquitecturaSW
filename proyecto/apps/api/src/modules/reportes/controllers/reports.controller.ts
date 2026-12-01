@@ -1,4 +1,12 @@
-import { BadRequestException, Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Inject,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type {
   AdminOverviewResponseDto,
   ExportFormatType,
@@ -8,6 +16,7 @@ import type {
   SalesReportResponseDto,
   TopProductsResponseDto,
 } from '../../../../../../packages/contracts/src/index.js';
+import { Access } from '../../identidad/index.js';
 import { AdminGuard } from '../guards/admin.guard.js';
 import { SalesReportService } from '../services/sales-report.service.js';
 
@@ -17,11 +26,15 @@ export interface HttpResponseLike {
 }
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const SOLO_ADMIN = { roles: ['admin'] as const };
 
 @Controller('api/admin')
+@Access(SOLO_ADMIN)
 @UseGuards(AdminGuard)
 export class ReportsController {
-  constructor(private readonly salesReportService: SalesReportService) {}
+  constructor(
+    @Inject(SalesReportService) private readonly salesReportService: SalesReportService,
+  ) {}
 
   @Get('reports/sales')
   async getSalesReport(
