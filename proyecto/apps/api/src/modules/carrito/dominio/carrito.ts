@@ -52,9 +52,35 @@ export class ProductoNoDisponible extends ErrorCarrito {
   }
 }
 
+export class CuponVacio extends ErrorCarrito {
+  readonly codigo = 'cupon_vacio';
+  constructor() {
+    super('Escribe el código del cupón que quieres usar.');
+    this.name = 'CuponVacio';
+  }
+}
+
 export interface ResultadoCambio {
   readonly carrito: Carrito;
   readonly ajuste?: Ajuste;
+}
+
+/** Guarda el código normalizado como lo hace Promociones; su validez la decide `cotizar` (R9). */
+export function aplicarCupon(c: Carrito, codigo: string, ahora: Date): Carrito {
+  const normalizado = codigo.replace(/\s+/g, '').toUpperCase();
+  if (normalizado === '') throw new CuponVacio();
+  return { ...c, codigoCupon: normalizado, ultimaActividad: ahora };
+}
+
+export function quitarCupon(c: Carrito, ahora: Date): Carrito {
+  const sinCupon: Carrito = {
+    cuentaId: c.cuentaId,
+    lineas: c.lineas,
+    ultimaActividad: ahora,
+    version: c.version,
+    ...(c.ultimaEliminacion ? { ultimaEliminacion: c.ultimaEliminacion } : {}),
+  };
+  return sinCupon;
 }
 
 export function carritoVacio(cuentaId: string, ahora: Date): Carrito {

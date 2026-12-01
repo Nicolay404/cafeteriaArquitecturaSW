@@ -8,6 +8,7 @@ import type { Carrito } from '../dominio/tipos.js';
 /** Lo que el Carrito necesita saber de un producto en un instante. */
 export interface ProductoParaCarrito {
   readonly productoId: string;
+  readonly nombre: string;
   readonly estado: 'disponible' | 'agotado' | 'retirado';
   readonly precioBaseCentavos: number;
   readonly categoriaIds: readonly string[];
