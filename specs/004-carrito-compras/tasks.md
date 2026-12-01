@@ -16,14 +16,14 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear `carrito/dominio/tipos.ts` con `Carrito`, `Linea`, `Vista`, `AvisoCarrito` y los límites configurables (`maxPorProducto` 20, `maxPorCarrito` 50, `diasInactividad` 30) según `data-model.md` (LOCAL).
-- [ ] T002 Definir los puertos en `carrito/aplicacion/puertos.ts` (`CatalogoParaCarrito`, `PreciosParaCarrito`, `AlmacenCarritos`, `Reloj`) según `contracts/puertos.md`, sin importar código de otros módulos (LOCAL).
+- [x] T001 Crear `carrito/dominio/tipos.ts` con `Carrito`, `Linea`, `Vista`, `AvisoCarrito` y los límites configurables (`maxPorProducto` 20, `maxPorCarrito` 50, `diasInactividad` 30) según `data-model.md` (LOCAL).
+- [x] T002 Definir los puertos en `carrito/aplicacion/puertos.ts` (`CatalogoParaCarrito`, `PreciosParaCarrito`, `AlmacenCarritos`, `Reloj`) según `contracts/puertos.md`, sin importar código de otros módulos (LOCAL).
 
 ---
 
 ## Phase 2: Foundational
 
-- [ ] T003 TDD de la caducidad en `carrito/dominio/carrito.ts` / `carrito.spec.ts`: carrito nuevo vacío; ≥ 30 días sin cambios → vacío; leer no renueva la actividad (LOCAL; R6, US2.3).
+- [x] T003 TDD de la caducidad en `carrito/dominio/carrito.ts` / `carrito.spec.ts`: carrito nuevo vacío; ≥ 30 días sin cambios → vacío; leer no renueva la actividad (LOCAL; R6, US2.3).
 
 ---
 
@@ -32,8 +32,8 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 **Goal**: añadir, sumar, cambiar, quitar, deshacer y vaciar con límites.
 **Independent Test**: añadir tres productos, cambiar una cantidad, quitar uno y deshacerlo; los totales se recalculan.
 
-- [ ] T004 [US1] TDD de las operaciones en `carrito/dominio/carrito.spec.ts`: añadir (un producto repetido suma en vez de duplicarse), fijar cantidad (0 = quitar, negativa o decimal rechazada con mensaje), quitar, vaciar; tope 20 por producto y existencias con `ajuste {cantidad, motivo}`; tope 50 por carrito rechazado con explicación (LOCAL; FR-002, FR-008, casos límite).
-- [ ] T005 [US1] TDD de deshacer en `carrito.spec.ts`: restaura la última eliminación en su posición, suma si el producto se volvió a añadir respetando los topes, deshace el vaciado; sin nada pendiente → error claro (LOCAL; R5, US1.5).
+- [x] T004 [US1] TDD de las operaciones en `carrito/dominio/carrito.spec.ts`: añadir (un producto repetido suma en vez de duplicarse), fijar cantidad (0 = quitar, negativa o decimal rechazada con mensaje), quitar, vaciar; tope 20 por producto y existencias con `ajuste {cantidad, motivo}`; tope 50 por carrito rechazado con explicación (LOCAL; FR-002, FR-008, casos límite).
+- [x] T005 [US1] TDD de deshacer en `carrito.spec.ts`: restaura la última eliminación en su posición, suma si el producto se volvió a añadir respetando los topes, deshace el vaciado; sin nada pendiente → error claro (LOCAL; R5, US1.5).
 - [ ] T006 [US1] Implementar `carrito/aplicacion/carrito.service.ts`: casos de uso sobre `AlmacenCarritos` y la vista con precios, usando `PreciosParaCarrito` y `CatalogoParaCarrito` (validar que el producto está disponible al añadir); tests con dobles de los puertos (LOCAL; FR-004, FR-005, US1.4).
 - [ ] T007 [US1] Migración `infra/migrations/030_cart.sql` (bloque 030–039 reservado en `infra/migrations/README.md`), solo aditiva; añadir `030` a la lista exacta de `tests/integration/cli.int.spec.ts` (LOCAL).
 - [ ] T008 [US1] `carrito/infraestructura/almacen-redis-postgres.ts`: *write-through* Postgres → Redis, lectura de Redis con caída a Postgres, versión optimista; integración con Redis y Postgres reales en `tests/integration/carrito-almacen.int.spec.ts` (LOCAL, Docker; dep. T007; R2, R3).

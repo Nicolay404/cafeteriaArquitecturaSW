@@ -1,0 +1,254 @@
+import { describe, expect, it } from '@jest/globals';
+import {
+  CantidadInvalida,
+  LimiteCarrito,
+  LineaNoEncontrada,
+  NadaQueDeshacer,
+  ProductoNoDisponible,
+  agregar,
+  carritoVacio,
+  deshacer,
+  fijarCantidad,
+  quitar,
+  totalUnidades,
+  vaciar,
+  vigente,
+} from './carrito.js';
+import { LIMITES_POR_DEFECTO, type Carrito } from './tipos.js';
+
+const T0 = new Date('2026-12-01T15:00:00.000Z');
+const despues = (dias: number, ms = 0) => new Date(T0.getTime() + dias * 86_400_000 + ms);
+const L = LIMITES_POR_DEFECTO;
+
+const ids = (c: Carrito) => c.lineas.map((l) => [l.productoId, l.cantidad]);
+
+function conProductos(...items: [string, number][]): Carrito {
+  return items.reduce(
+    (c, [productoId, cantidad]) => agregar(c, { productoId, cantidad }, T0, L).carrito,
+    carritoVacio('cuenta-1', T0),
+  );
+}
+
+describe('carrito nuevo y caducidad (T003, FR-003, US2.3)', () => {
+  it('un carrito nuevo está vacío y pertenece a la cuenta', () => {
+    expect(carritoVacio('cuenta-1', T0)).toEqual({
+      cuentaId: 'cuenta-1',
+      lineas: [],
+      ultimaActividad: T0,
+      version: 0,
+    });
+  });
+
+  it('sigue igual antes de 30 días sin actividad', () => {
+    const c = conProductos(['cafe', 2]);
+    expect(vigente(c, despues(29, 86_399_999), L)).toBe(c);
+  });
+
+  it('a los 30 días sin actividad se vacía, conservando cuenta y versión', () => {
+    const c = { ...conProductos(['cafe', 2]), version: 7, codigoCupon: 'NAVIDAD' };
+    expect(vigente(c, despues(30), L)).toEqual({
+      cuentaId: 'cuenta-1',
+      lineas: [],
+      ultimaActividad: despues(30),
+      version: 7,
+    });
+  });
+
+  it('leer no renueva la actividad; cambiar sí', () => {
+    const c = conProductos(['cafe', 1]);
+    expect(vigente(c, despues(10), L).ultimaActividad).toEqual(T0);
+    const cambiado = agregar(c, { productoId: 'pan', cantidad: 1 }, despues(10), L).carrito;
+    expect(cambiado.ultimaActividad).toEqual(despues(10));
+  });
+});
+
+describe('agregar (T004, FR-002, US1.1–1.2)', () => {
+  it('añade productos en orden de inserción', () => {
+    expect(ids(conProductos(['cafe', 1], ['pan', 2], ['jugo', 1]))).toEqual([
+      ['cafe', 1],
+      ['pan', 2],
+      ['jugo', 1],
+    ]);
+  });
+
+  it('un producto repetido suma su cantidad en vez de duplicarse', () => {
+    const c = conProductos(['cafe', 1], ['pan', 1], ['cafe', 2]);
+    expect(ids(c)).toEqual([
+      ['cafe', 3],
+      ['pan', 1],
+    ]);
+    expect(c.lineas[0]?.agregadaEn).toEqual(T0);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'rechaza la cantidad %p explicando cómo corregirla',
+    (cantidad) => {
+      expect(() => agregar(carritoVacio('c', T0), { productoId: 'cafe', cantidad }, T0, L)).toThrow(
+        CantidadInvalida,
+      );
+    },
+  );
+
+  it('rechaza un producto sin identificador', () => {
+    expect(() => agregar(carritoVacio('c', T0), { productoId: ' ', cantidad: 1 }, T0, L)).toThrow(
+      CantidadInvalida,
+    );
+  });
+
+  it('limita al máximo por producto (20) y explica el motivo', () => {
+    const r = agregar(conProductos(['cafe', 18]), { productoId: 'cafe', cantidad: 5 }, T0, L);
+    expect(ids(r.carrito)).toEqual([['cafe', 20]]);
+    expect(r.ajuste).toEqual({ productoId: 'cafe', cantidad: 20, motivo: 'maximo_producto' });
+  });
+
+  it('limita a las existencias cuando son menores que el máximo', () => {
+    const r = agregar(
+      carritoVacio('c', T0),
+      { productoId: 'pan', cantidad: 5, existencias: 3 },
+      T0,
+      L,
+    );
+    expect(ids(r.carrito)).toEqual([['pan', 3]]);
+    expect(r.ajuste).toEqual({ productoId: 'pan', cantidad: 3, motivo: 'existencias' });
+  });
+
+  it('sin ajuste no informa nada', () => {
+    expect(
+      agregar(carritoVacio('c', T0), { productoId: 'pan', cantidad: 2, existencias: 3 }, T0, L)
+        .ajuste,
+    ).toBeUndefined();
+  });
+
+  it('con existencias 0 el producto no se puede añadir', () => {
+    expect(() =>
+      agregar(carritoVacio('c', T0), { productoId: 'pan', cantidad: 1, existencias: 0 }, T0, L),
+    ).toThrow(ProductoNoDisponible);
+  });
+
+  it('si ya está en el tope, avisa sin cambiar nada', () => {
+    const r = agregar(conProductos(['cafe', 20]), { productoId: 'cafe', cantidad: 1 }, T0, L);
+    expect(ids(r.carrito)).toEqual([['cafe', 20]]);
+    expect(r.ajuste?.motivo).toBe('maximo_producto');
+  });
+
+  it('rechaza superar 50 unidades en total, sin cambiar el carrito', () => {
+    const c = conProductos(['a', 20], ['b', 20], ['c', 9]);
+    expect(totalUnidades(c)).toBe(49);
+    expect(() => agregar(c, { productoId: 'd', cantidad: 2 }, T0, L)).toThrow(LimiteCarrito);
+    expect(() => agregar(c, { productoId: 'd', cantidad: 2 }, T0, L)).toThrow(/50 unidades/);
+    expect(totalUnidades(agregar(c, { productoId: 'd', cantidad: 1 }, T0, L).carrito)).toBe(50);
+  });
+
+  it('no modifica el carrito original (inmutable)', () => {
+    const c = conProductos(['cafe', 1]);
+    agregar(c, { productoId: 'cafe', cantidad: 1 }, T0, L);
+    expect(ids(c)).toEqual([['cafe', 1]]);
+  });
+});
+
+describe('fijarCantidad (T004, US1.3, casos límite)', () => {
+  it('cambia la cantidad de una línea', () => {
+    expect(ids(fijarCantidad(conProductos(['cafe', 1]), 'cafe', 4, {}, T0, L).carrito)).toEqual([
+      ['cafe', 4],
+    ]);
+  });
+
+  it('cantidad 0 equivale a quitar (y se puede deshacer)', () => {
+    const r = fijarCantidad(conProductos(['cafe', 1], ['pan', 1]), 'cafe', 0, {}, T0, L);
+    expect(ids(r.carrito)).toEqual([['pan', 1]]);
+    expect(r.carrito.ultimaEliminacion?.tipo).toBe('linea');
+  });
+
+  it('rechaza cantidades negativas o decimales', () => {
+    expect(() => fijarCantidad(conProductos(['cafe', 1]), 'cafe', -2, {}, T0, L)).toThrow(
+      CantidadInvalida,
+    );
+    expect(() => fijarCantidad(conProductos(['cafe', 1]), 'cafe', 2.5, {}, T0, L)).toThrow(
+      CantidadInvalida,
+    );
+  });
+
+  it('limita al máximo y a las existencias', () => {
+    expect(fijarCantidad(conProductos(['cafe', 1]), 'cafe', 30, {}, T0, L).ajuste).toEqual({
+      productoId: 'cafe',
+      cantidad: 20,
+      motivo: 'maximo_producto',
+    });
+    expect(
+      fijarCantidad(conProductos(['cafe', 1]), 'cafe', 9, { existencias: 4 }, T0, L).ajuste,
+    ).toEqual({
+      productoId: 'cafe',
+      cantidad: 4,
+      motivo: 'existencias',
+    });
+  });
+
+  it('rechaza superar 50 en total y un producto que no está en el carrito', () => {
+    const c = conProductos(['a', 20], ['b', 20], ['c', 5]);
+    expect(() => fijarCantidad(c, 'c', 11, {}, T0, L)).toThrow(LimiteCarrito);
+    expect(() => fijarCantidad(c, 'zzz', 1, {}, T0, L)).toThrow(LineaNoEncontrada);
+  });
+});
+
+describe('quitar, vaciar y deshacer (T004–T005, FR-002, US1.5)', () => {
+  it('quitar elimina la línea y permite deshacer en la misma posición', () => {
+    const c = conProductos(['cafe', 1], ['pan', 2], ['jugo', 1]);
+    const sinPan = quitar(c, 'pan', despues(0, 1));
+    expect(ids(sinPan)).toEqual([
+      ['cafe', 1],
+      ['jugo', 1],
+    ]);
+    const restaurado = deshacer(sinPan, despues(0, 2), L);
+    expect(ids(restaurado)).toEqual(ids(c));
+    expect(restaurado.ultimaEliminacion).toBeUndefined();
+    expect(restaurado.ultimaActividad).toEqual(despues(0, 2));
+  });
+
+  it('deshacer no tiene límite de tiempo (constitución I)', () => {
+    const sinPan = quitar(conProductos(['pan', 2]), 'pan', T0);
+    expect(ids(deshacer(sinPan, despues(29), L))).toEqual([['pan', 2]]);
+  });
+
+  it('si el producto se volvió a añadir, deshacer suma respetando el máximo', () => {
+    let c = quitar(conProductos(['cafe', 15]), 'cafe', T0);
+    c = agregar(c, { productoId: 'cafe', cantidad: 10 }, T0, L).carrito;
+    expect(ids(deshacer(c, T0, L))).toEqual([['cafe', 20]]);
+  });
+
+  it('la nueva eliminación reemplaza a la anterior', () => {
+    let c = conProductos(['cafe', 1], ['pan', 1]);
+    c = quitar(quitar(c, 'cafe', T0), 'pan', T0);
+    expect(ids(deshacer(c, T0, L))).toEqual([['pan', 1]]);
+  });
+
+  it('vaciar deja el carrito sin líneas y se puede deshacer', () => {
+    const c = conProductos(['cafe', 1], ['pan', 2]);
+    const vacio = vaciar(c, T0);
+    expect(vacio.lineas).toEqual([]);
+    expect(ids(deshacer(vacio, T0, L))).toEqual(ids(c));
+  });
+
+  it('vaciar un carrito vacío no crea nada que deshacer', () => {
+    expect(vaciar(carritoVacio('c', T0), T0).ultimaEliminacion).toBeUndefined();
+  });
+
+  it('deshacer un vaciado tras añadir otros productos los conserva y respeta el total', () => {
+    let c = vaciar(conProductos(['a', 20], ['b', 20]), T0);
+    c = agregar(c, { productoId: 'z', cantidad: 5 }, T0, L).carrito;
+    expect(ids(deshacer(c, T0, L))).toEqual([
+      ['a', 20],
+      ['b', 20],
+      ['z', 5],
+    ]);
+    c = agregar(c, { productoId: 'y', cantidad: 6 }, T0, L).carrito;
+    expect(() => deshacer(c, T0, L)).toThrow(LimiteCarrito);
+  });
+
+  it('sin nada que deshacer da un error claro', () => {
+    expect(() => deshacer(conProductos(['cafe', 1]), T0, L)).toThrow(NadaQueDeshacer);
+  });
+
+  it('quitar un producto ausente es un error', () => {
+    expect(() => quitar(conProductos(['cafe', 1]), 'pan', T0)).toThrow(LineaNoEncontrada);
+  });
+});
