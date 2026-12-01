@@ -82,13 +82,14 @@ type Consultor = Pick<Pool | PoolClient, 'query'>;
 const COLUMNAS = `id, nombre, valor, alcance, inicio, fin, etiqueta_festividad, prioridad, acumulable,
   monto_minimo_centavos, cupon_codigo, cupon_limite_usos, usos, estado, version`;
 
+function aCupon(f: Fila): Promocion['cupon'] {
+  if (f.cupon_codigo === null) return undefined;
+  if (f.cupon_limite_usos === null) return { codigo: f.cupon_codigo };
+  return { codigo: f.cupon_codigo, limiteUsos: f.cupon_limite_usos };
+}
+
 function aPromocion(f: Fila): Promocion {
-  const cupon =
-    f.cupon_codigo === null
-      ? undefined
-      : f.cupon_limite_usos === null
-        ? { codigo: f.cupon_codigo }
-        : { codigo: f.cupon_codigo, limiteUsos: f.cupon_limite_usos };
+  const cupon = aCupon(f);
   return {
     id: f.id,
     nombre: f.nombre,
@@ -321,10 +322,11 @@ export class RepositorioPromociones implements FuentePromociones {
   /**
    * Consume un uso de cada promoción para el pedido (spec 006). Todo o nada: si alguna llegó a
    * su límite, no se consume ninguna. Reintentar con el mismo pedido no vuelve a contar.
-   * Las promociones se procesan ordenadas por id para que dos pedidos no se bloqueen en cruz.
+   * Las promociones se procesan ordenadas por id para que dos pedidos no se bloqueen en cruz;
+   * por eso van una a una dentro de la transacción (además, una conexión ejecuta en serie).
    */
   async registrarUsos(pedidoId: string, promocionIds: readonly string[]): Promise<ResultadoUsos> {
-    const ids = [...new Set(promocionIds)].sort();
+    const ids = [...new Set(promocionIds)].sort((a, b) => a.localeCompare(b, 'en'));
     if (ids.length === 0) return { ok: true };
     try {
       return await this.enTransaccion(async (cliente) => {
@@ -356,20 +358,15 @@ export class RepositorioPromociones implements FuentePromociones {
 
   /** Devuelve los usos consumidos por un pedido cancelado. Idempotente. */
   async liberarUsos(pedidoId: string): Promise<void> {
-    await this.enTransaccion(async (cliente) => {
-      const { rows } = await cliente.query<{ promocion_id: string }>(
-        `DELETE FROM promotions.coupon_redemptions WHERE pedido_id = $1
-         RETURNING promocion_id`,
-        [pedidoId],
-      );
-      for (const { promocion_id } of [...rows].sort((a, b) =>
-        a.promocion_id < b.promocion_id ? -1 : 1,
-      ))
-        await cliente.query(
-          `UPDATE promotions.promotions SET usos = usos - 1 WHERE id = $1 AND usos > 0`,
-          [promocion_id],
-        );
-    });
+    // Una sola sentencia: borra los usos del pedido y los descuenta de sus promociones.
+    await this.pool.query(
+      `WITH liberados AS (
+         DELETE FROM promotions.coupon_redemptions WHERE pedido_id = $1 RETURNING promocion_id
+       )
+       UPDATE promotions.promotions p SET usos = p.usos - 1
+       FROM liberados l WHERE p.id = l.promocion_id AND p.usos > 0`,
+      [pedidoId],
+    );
   }
 }
 
