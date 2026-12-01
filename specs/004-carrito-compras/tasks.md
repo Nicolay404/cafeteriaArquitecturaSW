@@ -53,7 +53,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 ## Phase 5: User Story 3 — Enterarse de cambios antes de pagar (P2)
 
-- [ ] T015 [US3] TDD de `carrito/dominio/avisos.ts` / `avisos.spec.ts`: `agotado`, `retirado`, `fuera_de_horario`, `existencias_insuficientes` (bloquean); `cambio_precio` con anterior y nuevo y `fin_promocion` (informativos); `confirmable`; tras mostrarse se actualiza la «vista» y el aviso informativo no se repite (LOCAL; R7, US3.1–3.3, FR-006, FR-007).
+- [x] T015 [US3] TDD de `carrito/dominio/avisos.ts` / `avisos.spec.ts`: `agotado`, `retirado`, `fuera_de_horario`, `existencias_insuficientes` (bloquean); `cambio_precio` con anterior y nuevo y `fin_promocion` (informativos); `confirmable`; tras mostrarse se actualiza la «vista» y el aviso informativo no se repite (LOCAL; R7, US3.1–3.3, FR-006, FR-007).
 - [ ] T016 [US3] Integrar los avisos en la vista del servicio y en `CarritoApi.paraConfirmar` (LOCAL; dep. T006, T015).
 
 ---
