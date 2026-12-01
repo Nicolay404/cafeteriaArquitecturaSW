@@ -131,6 +131,7 @@ test.describe('US3 — versiones y restauración de un menú publicado (E2E + ax
     // Confirmar en /menu que vuelve al precio original (2,50).
     await page.goto('/menu');
     await expect(page.getByText('Mocaccino [Ensayo]')).toBeVisible();
-    await expect(page.getByText(/2[.,]50/)).toBeVisible();
+    const tarjeta = page.getByRole('article').filter({ hasText: 'Mocaccino [Ensayo]' });
+    await expect(tarjeta.getByText(/2[.,]50/)).toBeVisible();
   });
 });
