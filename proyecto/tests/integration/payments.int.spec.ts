@@ -1,7 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
-import { Client } from 'pg';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { generateSync } from 'otplib';
+import { Client } from 'pg';
+import { createApp } from '../../apps/api/src/composition/app.js';
+import { PgDatabase } from '../../apps/api/src/composition/pg-database.js';
+import { PersonasRepository, PiiCipher } from '../../apps/api/src/modules/clientes/index.js';
+import { PasswordPolicy } from '../../apps/api/src/modules/identidad/index.js';
+import { setFlag } from '../../scripts/flags-set.js';
+import { seedAdmin } from '../../scripts/identity/seed-admin.js';
+import { freshMigratedDatabase } from './database.fixture.js';
 import { startInfrastructure } from './infrastructure.fixture.js';
 import type { Infrastructure } from './infrastructure.fixture.js';
 import { PaymentRepository } from '../../apps/api/src/modules/pagos/repositories/payment.repository.js';
@@ -195,4 +204,198 @@ describe('Spec #7: Integración de Pagos con Infraestructura Real (Testcontainer
     expect(refund.status).toBe('completed');
     expect(refund.amountCents).toBe(2000);
   });
+
+  test('T026-T028: Seguridad HTTP con sesión real de identidad y registro de PagosModule en app.ts', async () => {
+    if (!hasDocker || !infrastructure) {
+      return;
+    }
+
+    const TEST_PII_KEY = 'solo_pruebas_locales_clave_pii_version_1';
+    const TEST_PII_INDEX = 'solo_pruebas_locales_clave_indice_correo';
+    const TEST_SESSION_SECRET = 'solo_pruebas_locales_secreto_de_sesion';
+    const PASS = 'taza caliente con aroma de sierra azul';
+
+    const { pool, databaseUrl } = await freshMigratedDatabase(infrastructure);
+    const flagsPrefix = `cafeteria:test:pay:${randomUUID()}:flags`;
+
+    const created = await createApp({
+      appEnv: 'local',
+      version: 'pay-sec-test',
+      webOrigin: 'http://localhost:3000',
+      databaseUrl,
+      redisUrl: infrastructure.redisUrl,
+      rabbitmqUrl: infrastructure.rabbitmqUrl,
+      flagsPrefix,
+      smtpHost: '127.0.0.1',
+      smtpPort: 1025,
+      piiKeys: { 1: TEST_PII_KEY },
+      piiIndexKey: TEST_PII_INDEX,
+      sessionSecret: TEST_SESSION_SECRET,
+      hibpEnabled: false,
+      cafeTimezone: 'America/Guayaquil',
+      payments: {
+        gatewayProvider: 'mock',
+        webhookSecret: 'int_webhook_secret',
+        maxPendingCashOrders: 2,
+      },
+    });
+    await created.app.listen(0, '127.0.0.1');
+    const baseUrl = await created.app.getUrl();
+
+    try {
+      await setFlag({
+        redisUrl: infrastructure.redisUrl,
+        prefix: flagsPrefix,
+        key: 'identidad-habilitada',
+        enabled: true,
+      });
+
+      const db = new PgDatabase(pool);
+      const cipher = new PiiCipher({ keys: { 1: TEST_PII_KEY }, indexKey: TEST_PII_INDEX });
+      const personas = new PersonasRepository(db, cipher);
+      const policy = new PasswordPolicy();
+
+      const httpReq = async (
+        path: string,
+        opts: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+      ) => {
+        const res = await fetch(`${baseUrl}${path}`, {
+          method: opts.method ?? 'GET',
+          headers: {
+            ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}),
+            ...(opts.headers ?? {}),
+          },
+          ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+        });
+        const text = await res.text();
+        return {
+          status: res.status,
+          headers: res.headers,
+          json: (text ? JSON.parse(text) : {}) as Record<string, unknown>,
+        };
+      };
+
+      const crearUsuario = async (
+        correo: string,
+        rol: 'cliente' | 'personal' | 'admin',
+        activarMfa: boolean,
+      ) => {
+        await seedAdmin(
+          { db, personas, cipher, policy },
+          { nombre: rol, correo, contrasena: PASS },
+        );
+        if (rol !== 'admin') {
+          await pool.query(`UPDATE identity.cuenta SET rol = $1 WHERE indice_correo = $2`, [
+            rol,
+            cipher.blindIndex(correo),
+          ]);
+        }
+        const login = await httpReq('/api/auth/acceso', {
+          method: 'POST',
+          body: { correo, contrasena: PASS },
+        });
+        expect(login.status).toBe(200);
+        const cookie = /(sid=[^;]+)/.exec(login.headers.get('set-cookie') ?? '')![1]!;
+        const csrf = login.json['csrf'] as string;
+
+        if (activarMfa) {
+          const init = await httpReq('/api/auth/mfa/activar/iniciar', {
+            method: 'POST',
+            headers: { cookie, 'x-csrf-token': csrf },
+          });
+          const secret = init.json['secreto'] as string;
+          const codigo = generateSync({ secret });
+          const conf = await httpReq('/api/auth/mfa/activar/confirmar', {
+            method: 'POST',
+            headers: { cookie, 'x-csrf-token': csrf },
+            body: { codigo },
+          });
+          expect(conf.status).toBe(200);
+        }
+
+        const row = await pool.query<{ id: string }>(
+          `SELECT id FROM identity.cuenta WHERE indice_correo = $1`,
+          [cipher.blindIndex(correo)],
+        );
+        return { cookie, csrf, cuentaId: row.rows[0]!.id };
+      };
+
+      const cli1 = await crearUsuario('cli1-pay@cafeteria.test', 'cliente', false);
+      const cli2 = await crearUsuario('cli2-pay@cafeteria.test', 'cliente', false);
+      const staff = await crearUsuario('staff-pay@cafeteria.test', 'personal', true);
+      const admin = await crearUsuario('admin-pay@cafeteria.test', 'admin', true);
+
+      // Sin sesión -> 401 (no 404)
+      const anon = await httpReq('/api/payments/intent', {
+        method: 'POST',
+        body: { orderId: randomUUID(), method: 'cash', amountCents: 1000, currency: 'USD' },
+      });
+      expect(anon.status).toBe(401);
+
+      // Cliente 1 crea su pago en efectivo
+      const createRes = await httpReq('/api/payments/intent', {
+        method: 'POST',
+        headers: {
+          cookie: cli1.cookie,
+          'x-csrf-token': cli1.csrf,
+          'idempotency-key': `idem-${randomUUID()}`,
+        },
+        body: { orderId: randomUUID(), method: 'cash', amountCents: 1000, currency: 'USD' },
+      });
+      expect(createRes.status).toBe(201);
+      const paymentId = createRes.json['paymentId'] as string;
+      expect(createRes.json['customerId']).toBe(cli1.cuentaId);
+
+      // Cliente 1 ve su pago (200); Cliente 2 recibe 403
+      const ownGet = await httpReq(`/api/payments/${paymentId}`, {
+        headers: { cookie: cli1.cookie },
+      });
+      expect(ownGet.status).toBe(200);
+
+      const otherGet = await httpReq(`/api/payments/${paymentId}`, {
+        headers: { cookie: cli2.cookie },
+      });
+      expect(otherGet.status).toBe(403);
+
+      // Cliente NO puede cobrar en efectivo, verificar transferencias ni reembolsar (403)
+      const cliCash = await httpReq(`/api/payments/${paymentId}/collect-cash`, {
+        method: 'POST',
+        headers: { cookie: cli1.cookie, 'x-csrf-token': cli1.csrf },
+        body: { amountReceivedCents: 1200 },
+      });
+      expect(cliCash.status).toBe(403);
+
+      const cliRefund = await httpReq(`/api/payments/${paymentId}/refund`, {
+        method: 'POST',
+        headers: { cookie: cli1.cookie, 'x-csrf-token': cli1.csrf },
+        body: { amountCents: 1000, reason: 'No autorizado' },
+      });
+      expect(cliRefund.status).toBe(403);
+
+      // Personal sí puede cobrar en efectivo y el actor sale de su sesión
+      const staffCash = await httpReq(`/api/payments/${paymentId}/collect-cash`, {
+        method: 'POST',
+        headers: { cookie: staff.cookie, 'x-csrf-token': staff.csrf },
+        body: { amountReceivedCents: 1500, staffUserId: 'impostor' },
+      });
+      expect(staffCash.status).toBe(200);
+      expect(staffCash.json['collectedBy']).toBe(staff.cuentaId);
+      expect(staffCash.json['changeCents']).toBe(500);
+
+      // Admin sí puede reembolsar
+      const adminRef = await httpReq(`/api/payments/${paymentId}/refund`, {
+        method: 'POST',
+        headers: {
+          cookie: admin.cookie,
+          'x-csrf-token': admin.csrf,
+          'idempotency-key': `ref-${randomUUID()}`,
+        },
+        body: { amountCents: 1000, reason: 'Cancelación', requestedBy: 'impostor' },
+      });
+      expect(adminRef.status).toBe(200);
+    } finally {
+      await created.app.close();
+      await pool.end();
+    }
+  }, 60_000);
 });

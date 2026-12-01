@@ -37,6 +37,8 @@ import {
   buildIdentidadModule,
 } from '../modules/identidad/index.js';
 import { SmtpMail } from '../modules/notificaciones/index.js';
+import { PagosModule, readPaymentsConfig } from '../modules/pagos/index.js';
+import type { PaymentsConfig } from '../modules/pagos/index.js';
 import { FlagsService } from '../platform/flags.service.js';
 import { buildPlatformModule } from '../platform/platform.module.js';
 import type { PlatformConfig } from '../platform/platform.module.js';
@@ -57,6 +59,8 @@ export interface AppConfig extends PlatformConfig {
   cafeTimezone?: string;
   /** Pedidos del cliente; sin el módulo Pedidos (Spec #6) no hay ninguno. */
   pedidos?: PedidosPorCliente;
+  /** Configuración de pagos (opcional en pruebas; por defecto usa pasarela simulada). */
+  payments?: PaymentsConfig;
   /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
   clock?: () => number;
 }
@@ -157,6 +161,19 @@ export async function createApp(config: AppConfig) {
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
 
+  const pagos = PagosModule.register({
+    db,
+    config:
+      config.payments ??
+      (process.env['PAYMENT_GATEWAY_PROVIDER']
+        ? readPaymentsConfig()
+        : {
+            gatewayProvider: 'mock',
+            webhookSecret: 'mock_secret',
+            maxPendingCashOrders: 2,
+          }),
+  });
+
   // Al cerrar la aplicación (app.close o una señal) se liberan las conexiones propias.
   const cleanup = {
     async onModuleDestroy() {
@@ -172,7 +189,7 @@ export async function createApp(config: AppConfig) {
   };
 
   @Module({
-    imports: [buildPlatformModule(config), identidad, clientes, catalogo],
+    imports: [buildPlatformModule(config), identidad, clientes, catalogo, pagos],
     providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
   })
   class AppModule {}
