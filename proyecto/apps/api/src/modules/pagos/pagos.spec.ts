@@ -1,11 +1,15 @@
 import 'reflect-metadata';
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   BadRequestException,
+  ForbiddenException,
+  Module,
   NotFoundException,
   UnauthorizedException,
   UnprocessableEntityException,
+  type INestApplication,
 } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import {
   PaymentsService,
   InvalidSignatureError,
@@ -43,6 +47,31 @@ import {
 import { OutboxRepository } from './repositories/outbox.repository.js';
 import { PagosModule } from './pagos.module.js';
 import { readPaymentsConfig } from './config.js';
+import {
+  buildIdentidadModule,
+  type GuardedRequest,
+  type IdentidadDeps,
+  type SecurityEvents,
+} from '../identidad/index.js';
+
+const makeReq = (
+  rol: 'cliente' | 'personal' | 'admin',
+  cuentaId: string,
+  mfaVerificado = true,
+): GuardedRequest => ({
+  method: 'POST',
+  headers: {},
+  sesion: {
+    cuentaId,
+    rol,
+    mfaVerificado,
+    csrf: `csrf-${cuentaId}`,
+    creadaEn: Date.now(),
+    autenticadoEn: Date.now(),
+  },
+});
+
+const anonReq = (): GuardedRequest => ({ method: 'POST', headers: {} });
 
 type MockAsyncFn = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 const mockFn = (): MockAsyncFn => jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -784,35 +813,137 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         createdAt: new Date().toISOString(),
       });
 
-      const res = await paymentsController.createIntent('idem-ctrl', {
-        orderId: 'order-1',
-        customerId: 'cust-1',
-        method: 'card',
-        amountCents: 1000,
-        currency: 'USD',
-      });
+      const res = await paymentsController.createIntent(
+        'idem-ctrl',
+        {
+          orderId: 'order-1',
+          method: 'card',
+          amountCents: 1000,
+          currency: 'USD',
+        },
+        makeReq('cliente', 'cust-1'),
+      );
       expect(res.paymentId).toBe('pay-ctrl-1');
 
       mockPaymentRepo.countPendingCashOrdersByCustomer.mockResolvedValueOnce(5);
       await expect(
-        paymentsController.createIntent('idem-ctrl-2', {
-          orderId: 'order-2',
-          customerId: 'cust-1',
-          method: 'cash',
-          amountCents: 1000,
-          currency: 'USD',
-        }),
+        paymentsController.createIntent(
+          'idem-ctrl-2',
+          {
+            orderId: 'order-2',
+            customerId: 'cust-1',
+            method: 'cash',
+            amountCents: 1000,
+            currency: 'USD',
+          },
+          makeReq('cliente', 'cust-1'),
+        ),
       ).rejects.toThrow(UnprocessableEntityException);
     });
 
-    it('PaymentsController consulta pago y lanza 404 si no existe', async () => {
-      mockPaymentRepo.findPaymentById.mockResolvedValueOnce(null);
-      await expect(paymentsController.getPayment('non-existent')).rejects.toThrow(
-        NotFoundException,
+    it('PaymentsController exige sesión y aísla pagos por propietario y rol', async () => {
+      // Sin sesión -> 401
+      await expect(
+        paymentsController.createIntent(
+          'idem-anon',
+          { orderId: 'o1', method: 'cash', amountCents: 500, currency: 'USD' },
+          anonReq(),
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      await expect(paymentsController.getPayment('pay-1', anonReq())).rejects.toThrow(
+        UnauthorizedException,
       );
+
+      // Cliente intentando crear pago para otro cliente -> 403
+      await expect(
+        paymentsController.createIntent(
+          'idem-other',
+          {
+            orderId: 'o1',
+            customerId: 'cust-otro',
+            method: 'cash',
+            amountCents: 500,
+            currency: 'USD',
+          },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      // Cliente intentando ver pago de otro cliente -> 403
+      mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
+        id: 'pay-ajeno',
+        customerId: 'cust-otro',
+        method: 'card',
+        status: 'pending',
+      });
+      await expect(
+        paymentsController.getPayment('pay-ajeno', makeReq('cliente', 'cust-1')),
+      ).rejects.toThrow(ForbiddenException);
+
+      // Cliente intentando subir comprobante a pago ajeno -> 403 y pago inexistente -> 404
+      mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
+        id: 'pay-ajeno',
+        customerId: 'cust-otro',
+        method: 'transfer',
+      });
+      await expect(
+        paymentsController.uploadReceipt(
+          'pay-ajeno',
+          { fileName: 'a.png', originalName: 'a.png', mimeType: 'image/png', fileSizeBytes: 100 },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      mockPaymentRepo.findPaymentById.mockResolvedValueOnce(null);
+      await expect(
+        paymentsController.uploadReceipt(
+          'pay-404',
+          { fileName: 'a.png', originalName: 'a.png', mimeType: 'image/png', fileSizeBytes: 100 },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      // Cliente intentando cobrar efectivo, verificar transferencia o reembolsar -> 403
+      await expect(
+        paymentsController.collectCash(
+          'pay-1',
+          { amountReceivedCents: 1000 },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        paymentsController.verifyTransfer(
+          'pay-1',
+          { action: 'approve' },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        paymentsController.requestRefund(
+          'pay-1',
+          'k-ref',
+          { amountCents: 500, reason: 'r' },
+          makeReq('cliente', 'cust-1'),
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
-    it('PaymentsController maneja cobro en efectivo y errores', async () => {
+    it('PaymentsController consulta pago y lanza 404 si no existe', async () => {
+      mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
+        id: 'pay-own',
+        customerId: 'cust-1',
+        status: 'pending',
+      });
+      const own = await paymentsController.getPayment('pay-own', makeReq('cliente', 'cust-1'));
+      expect(own.id).toBe('pay-own');
+
+      mockPaymentRepo.findPaymentById.mockResolvedValueOnce(null);
+      await expect(
+        paymentsController.getPayment('non-existent', makeReq('cliente', 'cust-1')),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('PaymentsController maneja cobro en efectivo derivando staffUserId de la sesión y errores', async () => {
       mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
         id: 'pay-cash',
         orderId: 'order-1',
@@ -822,34 +953,49 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         amountCents: 500,
       });
 
-      const res = await paymentsController.collectCash('pay-cash', {
-        amountReceivedCents: 1000,
-        staffUserId: 'staff-1',
-      });
+      const res = await paymentsController.collectCash(
+        'pay-cash',
+        {
+          amountReceivedCents: 1000,
+          staffUserId: 'suplantado',
+        },
+        makeReq('personal', 'staff-real-1'),
+      );
       expect(res.changeCents).toBe(500);
+      expect(res.collectedBy).toBe('staff-real-1');
 
       mockPaymentRepo.findPaymentById.mockResolvedValueOnce(null);
       await expect(
-        paymentsController.collectCash('pay-404', {
-          amountReceivedCents: 1000,
-          staffUserId: 'staff-1',
-        }),
+        paymentsController.collectCash(
+          'pay-404',
+          {
+            amountReceivedCents: 1000,
+          },
+          makeReq('personal', 'staff-real-1'),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('PaymentsController sube comprobante y verifica transferencia', async () => {
-      mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
+    it('PaymentsController sube comprobante del propietario y verifica transferencia con sesión de personal', async () => {
+      const trfPayment = {
         id: 'pay-trf',
         method: 'transfer',
         customerId: 'cust-1',
-      });
+      };
+      mockPaymentRepo.findPaymentById
+        .mockResolvedValueOnce(trfPayment)
+        .mockResolvedValueOnce(trfPayment);
 
-      const receipt = await paymentsController.uploadReceipt('pay-trf', {
-        fileName: 'safe.png',
-        originalName: 'orig.png',
-        mimeType: 'image/png',
-        fileSizeBytes: 500,
-      });
+      const receipt = await paymentsController.uploadReceipt(
+        'pay-trf',
+        {
+          fileName: 'safe.png',
+          originalName: 'orig.png',
+          mimeType: 'image/png',
+          fileSizeBytes: 500,
+        },
+        makeReq('cliente', 'cust-1'),
+      );
       expect(receipt.status).toBe('pending_verification');
 
       mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
@@ -864,14 +1010,19 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         id: 'rec-1',
       });
 
-      const verified = await paymentsController.verifyTransfer('pay-trf', {
-        action: 'approve',
-        staffUserId: 'staff-1',
-      });
+      const verified = await paymentsController.verifyTransfer(
+        'pay-trf',
+        {
+          action: 'approve',
+          staffUserId: 'suplantado',
+        },
+        makeReq('personal', 'staff-real-2'),
+      );
       expect(verified.status).toBe('approved');
+      expect(verified.verifiedBy).toBe('staff-real-2');
     });
 
-    it('PaymentsController solicita reembolso y maneja errores', async () => {
+    it('PaymentsController solicita reembolso con sesión de admin y maneja errores', async () => {
       mockPaymentRepo.findPaymentById.mockResolvedValueOnce({
         id: 'pay-card',
         orderId: 'order-1',
@@ -880,20 +1031,32 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         amountCents: 1000,
       });
 
-      const res = await paymentsController.requestRefund('pay-card', 'idem-ref', {
-        amountCents: 1000,
-        reason: 'Cancelado',
-        requestedBy: 'admin-1',
-      });
+      const res = await paymentsController.requestRefund(
+        'pay-card',
+        'idem-ref',
+        {
+          amountCents: 1000,
+          reason: 'Cancelado',
+          requestedBy: 'suplantado',
+        },
+        makeReq('admin', 'admin-real-1'),
+      );
       expect(res.status).toBe('completed');
+      expect(mockPaymentRepo.createRefund).toHaveBeenCalledWith(
+        expect.objectContaining({ requestedBy: 'admin-real-1' }),
+      );
 
       mockPaymentRepo.findPaymentById.mockResolvedValueOnce(null);
       await expect(
-        paymentsController.requestRefund('pay-none', 'idem-ref', {
-          amountCents: 1000,
-          reason: 'Cancelado',
-          requestedBy: 'admin-1',
-        }),
+        paymentsController.requestRefund(
+          'pay-none',
+          'idem-ref',
+          {
+            amountCents: 1000,
+            reason: 'Cancelado',
+          },
+          makeReq('admin', 'admin-real-1'),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -908,29 +1071,40 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
     });
 
     it('PaymentsController mapea todos los errores de validación y de negocio', async () => {
+      const staffReq = makeReq('personal', 'staff-1');
+      const adminReq = makeReq('admin', 'admin-1');
+
       // uploadReceipt con errores
       jest
         .spyOn(transferService, 'uploadReceipt')
         .mockRejectedValueOnce(new PayloadTooLargeError());
       await expect(
-        paymentsController.uploadReceipt('pay-1', {
-          fileName: 'f',
-          originalName: 'f',
-          mimeType: 'image/png',
-          fileSizeBytes: 100,
-        }),
+        paymentsController.uploadReceipt(
+          'pay-1',
+          {
+            fileName: 'f',
+            originalName: 'f',
+            mimeType: 'image/png',
+            fileSizeBytes: 100,
+          },
+          staffReq,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       jest
         .spyOn(transferService, 'uploadReceipt')
         .mockRejectedValueOnce(new UnsupportedMediaTypeError());
       await expect(
-        paymentsController.uploadReceipt('pay-1', {
-          fileName: 'f',
-          originalName: 'f',
-          mimeType: 'image/png',
-          fileSizeBytes: 100,
-        }),
+        paymentsController.uploadReceipt(
+          'pay-1',
+          {
+            fileName: 'f',
+            originalName: 'f',
+            mimeType: 'image/png',
+            fileSizeBytes: 100,
+          },
+          staffReq,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       // verifyTransfer con errores
@@ -938,7 +1112,7 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         .spyOn(transferService, 'verifyTransfer')
         .mockRejectedValueOnce(new ReceiptNotFoundError());
       await expect(
-        paymentsController.verifyTransfer('pay-1', { action: 'approve', staffUserId: 'staff-1' }),
+        paymentsController.verifyTransfer('pay-1', { action: 'approve' }, staffReq),
       ).rejects.toThrow(NotFoundException);
 
       // collectCash con InsufficientAmountReceivedError
@@ -946,10 +1120,7 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         .spyOn(cashService, 'collectCash')
         .mockRejectedValueOnce(new InsufficientAmountReceivedError());
       await expect(
-        paymentsController.collectCash('pay-1', {
-          amountReceivedCents: 50,
-          staffUserId: 'staff-1',
-        }),
+        paymentsController.collectCash('pay-1', { amountReceivedCents: 50 }, staffReq),
       ).rejects.toThrow(BadRequestException);
 
       // requestRefund con errores
@@ -957,22 +1128,24 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         .spyOn(refundService, 'requestRefund')
         .mockRejectedValueOnce(new PaymentNotRefundableError());
       await expect(
-        paymentsController.requestRefund('pay-1', 'key', {
-          amountCents: 100,
-          reason: 'r',
-          requestedBy: 'u',
-        }),
+        paymentsController.requestRefund(
+          'pay-1',
+          'key',
+          { amountCents: 100, reason: 'r' },
+          adminReq,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       jest
         .spyOn(refundService, 'requestRefund')
         .mockRejectedValueOnce(new InvalidRefundAmountError());
       await expect(
-        paymentsController.requestRefund('pay-1', 'key', {
-          amountCents: 100,
-          reason: 'r',
-          requestedBy: 'u',
-        }),
+        paymentsController.requestRefund(
+          'pay-1',
+          'key',
+          { amountCents: 100, reason: 'r' },
+          adminReq,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       // WebhookController con error interno
@@ -1096,22 +1269,29 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
     });
 
     it('PaymentsController cubre casos de error genéricos', async () => {
+      const staffReq = makeReq('personal', 'staff-1');
+      const adminReq = makeReq('admin', 'admin-1');
+
       // createIntent error genérico
       jest.spyOn(paymentsService, 'createPaymentIntent').mockRejectedValueOnce(new Error('fail'));
       await expect(
-        paymentsController.createIntent(undefined, {
-          orderId: 'o',
-          customerId: 'c',
-          method: 'card',
-          amountCents: 100,
-          currency: 'USD',
-        }),
+        paymentsController.createIntent(
+          undefined,
+          {
+            orderId: 'o',
+            customerId: 'c',
+            method: 'card',
+            amountCents: 100,
+            currency: 'USD',
+          },
+          makeReq('cliente', 'c'),
+        ),
       ).rejects.toThrow(BadRequestException);
 
       // collectCash error genérico
       jest.spyOn(cashService, 'collectCash').mockRejectedValueOnce(new Error('fail'));
       await expect(
-        paymentsController.collectCash('p', { amountReceivedCents: 100, staffUserId: 'u' }),
+        paymentsController.collectCash('p', { amountReceivedCents: 100 }, staffReq),
       ).rejects.toThrow(BadRequestException);
 
       // uploadReceipt PaymentNotFoundError y error genérico
@@ -1119,38 +1299,47 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
         .spyOn(transferService, 'uploadReceipt')
         .mockRejectedValueOnce(new PaymentNotFoundError());
       await expect(
-        paymentsController.uploadReceipt('p', {
-          fileName: 'f',
-          originalName: 'f',
-          mimeType: 'image/png',
-          fileSizeBytes: 10,
-        }),
+        paymentsController.uploadReceipt(
+          'p',
+          {
+            fileName: 'f',
+            originalName: 'f',
+            mimeType: 'image/png',
+            fileSizeBytes: 10,
+          },
+          staffReq,
+        ),
       ).rejects.toThrow(NotFoundException);
 
       jest.spyOn(transferService, 'uploadReceipt').mockRejectedValueOnce(new Error('fail'));
       await expect(
-        paymentsController.uploadReceipt('p', {
-          fileName: 'f',
-          originalName: 'f',
-          mimeType: 'image/png',
-          fileSizeBytes: 10,
-        }),
+        paymentsController.uploadReceipt(
+          'p',
+          {
+            fileName: 'f',
+            originalName: 'f',
+            mimeType: 'image/png',
+            fileSizeBytes: 10,
+          },
+          staffReq,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       // verifyTransfer error genérico
       jest.spyOn(transferService, 'verifyTransfer').mockRejectedValueOnce(new Error('fail'));
       await expect(
-        paymentsController.verifyTransfer('p', { action: 'approve', staffUserId: 'u' }),
+        paymentsController.verifyTransfer('p', { action: 'approve' }, staffReq),
       ).rejects.toThrow(BadRequestException);
 
       // requestRefund error genérico
       jest.spyOn(refundService, 'requestRefund').mockRejectedValueOnce(new Error('fail'));
       await expect(
-        paymentsController.requestRefund('p', undefined, {
-          amountCents: 100,
-          reason: 'r',
-          requestedBy: 'u',
-        }),
+        paymentsController.requestRefund(
+          'p',
+          undefined,
+          { amountCents: 100, reason: 'r' },
+          adminReq,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -1185,6 +1374,295 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
       expect(config.gatewayProvider).toBe('mock');
       expect(config.webhookSecret).toBe('webhook_secret');
       expect(config.maxPendingCashOrders).toBe(5);
+    });
+  });
+
+  describe('HTTP real con IdentidadModule + PagosModule (sesión real, propiedad y roles)', () => {
+    let app: INestApplication;
+    let baseUrl: string;
+    const storedPayments = new Map<string, PaymentEntity>();
+
+    const sessionsByToken = new Map<string, NonNullable<GuardedRequest['sesion']>>([
+      [
+        'tok-cli-1',
+        {
+          cuentaId: 'cliente-1-uuid',
+          rol: 'cliente',
+          mfaVerificado: true,
+          csrf: 'csrf-cli-1',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+      [
+        'tok-cli-2',
+        {
+          cuentaId: 'cliente-2-uuid',
+          rol: 'cliente',
+          mfaVerificado: true,
+          csrf: 'csrf-cli-2',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+      [
+        'tok-staff',
+        {
+          cuentaId: 'staff-real-uuid',
+          rol: 'personal',
+          mfaVerificado: true,
+          csrf: 'csrf-staff',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+      [
+        'tok-admin',
+        {
+          cuentaId: 'admin-real-uuid',
+          rol: 'admin',
+          mfaVerificado: true,
+          csrf: 'csrf-admin',
+          creadaEn: Date.now(),
+          autenticadoEn: Date.now(),
+        },
+      ],
+    ]);
+
+    beforeAll(async () => {
+      const fakeDb: DbClient = {
+        query: (async (sql: string, params?: unknown[]) => {
+          const norm = sql.replace(/\s+/g, ' ');
+          if (norm.includes('INSERT INTO payments.payment')) {
+            const p: PaymentEntity = {
+              id: `pay-http-${storedPayments.size + 1}`,
+              orderId: String(params?.[0] ?? ''),
+              customerId: String(params?.[1] ?? ''),
+              method: (params?.[2] as PaymentEntity['method']) ?? 'cash',
+              status: 'pending',
+              amountCents: Number(params?.[3] ?? 0),
+              currency: String(params?.[4] ?? 'USD'),
+              externalReference: null,
+              idempotencyKey: (params?.[5] as string | null) ?? null,
+              failureReason: null,
+              createdAt: '2026-11-18T10:00:00Z',
+              updatedAt: '2026-11-18T10:00:00Z',
+            };
+            storedPayments.set(p.id, p);
+            return { rows: [p] };
+          }
+          if (norm.includes('FROM payments.payment WHERE id = $1')) {
+            const found = storedPayments.get(String(params?.[0] ?? ''));
+            return { rows: found ? [found] : [] };
+          }
+          if (norm.includes('FROM payments.payment WHERE order_id = $1')) {
+            const found = [...storedPayments.values()].find((p) => p.orderId === params?.[0]);
+            return { rows: found ? [found] : [] };
+          }
+          if (norm.includes('SELECT COUNT(*)::int AS count')) {
+            const count = [...storedPayments.values()].filter(
+              (p) => p.customerId === params?.[0] && p.method === 'cash' && p.status === 'pending',
+            ).length;
+            return { rows: [{ count }] };
+          }
+          if (norm.includes('UPDATE payments.payment')) {
+            const newStatus = params?.[0] as PaymentEntity['status'];
+            const externalReference = (params?.[1] as string | null) ?? null;
+            const id = String(params?.[3] ?? '');
+            const currentStatus = params?.[4];
+            const current = storedPayments.get(id);
+            if (!current || current.status !== currentStatus) return { rows: [] };
+            const updated: PaymentEntity = {
+              ...current,
+              status: newStatus,
+              externalReference: externalReference ?? current.externalReference,
+            };
+            storedPayments.set(id, updated);
+            return { rows: [updated] };
+          }
+          if (norm.includes('INSERT INTO payments.outbox')) {
+            return { rows: [{ id: 'outbox-http-1' }] };
+          }
+          if (norm.includes('INSERT INTO payments.refund')) {
+            return {
+              rows: [
+                {
+                  id: 'ref-http-1',
+                  paymentId: params?.[0],
+                  amountCents: params?.[1],
+                  method: params?.[2],
+                  reason: params?.[3],
+                  requestedBy: params?.[4],
+                  externalRefundId: params?.[5],
+                  status: params?.[6],
+                  createdAt: '2026-11-18T10:05:00Z',
+                  completedAt: params?.[7] ? '2026-11-18T10:05:00Z' : null,
+                },
+              ],
+            };
+          }
+          return { rows: [] };
+        }) as unknown as DbClient['query'],
+      };
+
+      const fakeSessions = {
+        async get(token: string | undefined) {
+          return token ? (sessionsByToken.get(token) ?? null) : null;
+        },
+        verifyCsrf(session: NonNullable<GuardedRequest['sesion']>, token: string | undefined) {
+          return Boolean(token && token === session.csrf);
+        },
+      };
+
+      const fakeEvents = {
+        record: jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
+      };
+
+      const identidad = buildIdentidadModule({
+        sessions: fakeSessions,
+        events: fakeEvents,
+        isEnabled: async () => true,
+        cookieSecure: false,
+      } as unknown as IdentidadDeps & { events: SecurityEvents });
+
+      @Module({
+        imports: [
+          identidad,
+          PagosModule.register({
+            db: fakeDb,
+            config: {
+              gatewayProvider: 'mock',
+              webhookSecret: 'http_test_secret',
+              maxPendingCashOrders: 2,
+            },
+          }),
+        ],
+      })
+      class PagosHttpTestModule {}
+
+      app = await NestFactory.create(PagosHttpTestModule, { logger: false });
+      await app.listen(0, '127.0.0.1');
+      baseUrl = await app.getUrl();
+    });
+
+    afterAll(async () => {
+      await app?.close();
+    });
+
+    it('rechaza con 401 todas las rutas de usuario sin cookie de sesión (y no devuelve 404)', async () => {
+      const createRes = await fetch(`${baseUrl}/api/payments/intent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ orderId: 'o1', method: 'cash', amountCents: 500, currency: 'USD' }),
+      });
+      expect(createRes.status).toBe(401);
+
+      const getRes = await fetch(`${baseUrl}/api/payments/pay-http-1`);
+      expect(getRes.status).toBe(401);
+
+      const cashRes = await fetch(`${baseUrl}/api/payments/pay-http-1/collect-cash`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ amountReceivedCents: 1000 }),
+      });
+      expect(cashRes.status).toBe(401);
+    });
+
+    it('aísla pagos por cliente y restringe cobro en efectivo, transferencias y reembolsos a personal/admin', async () => {
+      // Cliente 1 crea su propio pago en efectivo
+      const created = await fetch(`${baseUrl}/api/payments/intent`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-cli-1',
+          'x-csrf-token': 'csrf-cli-1',
+        },
+        body: JSON.stringify({
+          orderId: 'ord-http-1',
+          method: 'cash',
+          amountCents: 800,
+          currency: 'USD',
+        }),
+      });
+      expect(created.status).toBe(201);
+      const intent = (await created.json()) as { paymentId: string; customerId: string };
+      expect(intent.customerId).toBe('cliente-1-uuid');
+
+      // Cliente 1 puede consultar su propio pago
+      const ownGet = await fetch(`${baseUrl}/api/payments/${intent.paymentId}`, {
+        headers: { cookie: 'sid=tok-cli-1' },
+      });
+      expect(ownGet.status).toBe(200);
+
+      // Cliente 2 NO puede ver el pago de Cliente 1 -> 403
+      const otherGet = await fetch(`${baseUrl}/api/payments/${intent.paymentId}`, {
+        headers: { cookie: 'sid=tok-cli-2' },
+      });
+      expect(otherGet.status).toBe(403);
+
+      // Cliente 1 NO puede cobrar en efectivo, verificar transferencia ni reembolsar -> 403
+      const clientCash = await fetch(`${baseUrl}/api/payments/${intent.paymentId}/collect-cash`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-cli-1',
+          'x-csrf-token': 'csrf-cli-1',
+        },
+        body: JSON.stringify({ amountReceivedCents: 1000 }),
+      });
+      expect(clientCash.status).toBe(403);
+
+      const clientVerify = await fetch(
+        `${baseUrl}/api/payments/${intent.paymentId}/verify-transfer`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: 'sid=tok-cli-1',
+            'x-csrf-token': 'csrf-cli-1',
+          },
+          body: JSON.stringify({ action: 'approve' }),
+        },
+      );
+      expect(clientVerify.status).toBe(403);
+
+      const clientRefund = await fetch(`${baseUrl}/api/payments/${intent.paymentId}/refund`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-cli-1',
+          'x-csrf-token': 'csrf-cli-1',
+        },
+        body: JSON.stringify({ amountCents: 800, reason: 'r' }),
+      });
+      expect(clientRefund.status).toBe(403);
+
+      // Personal sí puede cobrar en efectivo y el actor sale de la sesión (ignora staffUserId del body)
+      const staffCash = await fetch(`${baseUrl}/api/payments/${intent.paymentId}/collect-cash`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-staff',
+          'x-csrf-token': 'csrf-staff',
+        },
+        body: JSON.stringify({ amountReceivedCents: 1000, staffUserId: 'impostor' }),
+      });
+      expect(staffCash.status).toBe(200);
+      const cashBody = (await staffCash.json()) as { collectedBy: string; changeCents: number };
+      expect(cashBody.collectedBy).toBe('staff-real-uuid');
+      expect(cashBody.changeCents).toBe(200);
+
+      // Admin sí puede reembolsar
+      const adminRefund = await fetch(`${baseUrl}/api/payments/${intent.paymentId}/refund`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-admin',
+          'x-csrf-token': 'csrf-admin',
+        },
+        body: JSON.stringify({ amountCents: 800, reason: 'Cancelación', requestedBy: 'impostor' }),
+      });
+      expect(adminRefund.status).toBe(200);
     });
   });
 });
