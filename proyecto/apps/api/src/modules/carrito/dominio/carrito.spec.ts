@@ -1,5 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  CuponVacio,
+  aplicarCupon,
+  quitarCupon,
   CantidadInvalida,
   LimiteCarrito,
   LineaNoEncontrada,
@@ -250,5 +253,30 @@ describe('quitar, vaciar y deshacer (T004–T005, FR-002, US1.5)', () => {
 
   it('quitar un producto ausente es un error', () => {
     expect(() => quitar(conProductos(['cafe', 1]), 'pan', T0)).toThrow(LineaNoEncontrada);
+  });
+});
+
+describe('cupón del carrito (R9)', () => {
+  it('guarda el código normalizado y renueva la actividad', () => {
+    const c = aplicarCupon(conProductos(['cafe', 1]), ' navidad 2026 ', despues(1));
+    expect(c.codigoCupon).toBe('NAVIDAD2026');
+    expect(c.ultimaActividad).toEqual(despues(1));
+  });
+
+  it('rechaza un código vacío', () => {
+    expect(() => aplicarCupon(conProductos(['cafe', 1]), '   ', T0)).toThrow(CuponVacio);
+  });
+
+  it('quitar el cupón conserva líneas y lo pendiente de deshacer', () => {
+    const conCupon = aplicarCupon(
+      quitar(conProductos(['cafe', 1], ['pan', 1]), 'pan', T0),
+      'NAVIDAD',
+      T0,
+    );
+    const sinCupon = quitarCupon(conCupon, despues(1));
+    expect('codigoCupon' in sinCupon).toBe(false);
+    expect(ids(sinCupon)).toEqual([['cafe', 1]]);
+    expect(sinCupon.ultimaEliminacion?.tipo).toBe('linea');
+    expect('ultimaEliminacion' in quitarCupon(conProductos(['cafe', 1]), T0)).toBe(false);
   });
 });

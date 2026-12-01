@@ -34,7 +34,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 - [x] T004 [US1] TDD de las operaciones en `carrito/dominio/carrito.spec.ts`: añadir (un producto repetido suma en vez de duplicarse), fijar cantidad (0 = quitar, negativa o decimal rechazada con mensaje), quitar, vaciar; tope 20 por producto y existencias con `ajuste {cantidad, motivo}`; tope 50 por carrito rechazado con explicación (LOCAL; FR-002, FR-008, casos límite).
 - [x] T005 [US1] TDD de deshacer en `carrito.spec.ts`: restaura la última eliminación en su posición, suma si el producto se volvió a añadir respetando los topes, deshace el vaciado; sin nada pendiente → error claro (LOCAL; R5, US1.5).
-- [ ] T006 [US1] Implementar `carrito/aplicacion/carrito.service.ts`: casos de uso sobre `AlmacenCarritos` y la vista con precios, usando `PreciosParaCarrito` y `CatalogoParaCarrito` (validar que el producto está disponible al añadir); tests con dobles de los puertos (LOCAL; FR-004, FR-005, US1.4).
+- [x] T006 [US1] Implementar `carrito/aplicacion/carrito.service.ts`: casos de uso sobre `AlmacenCarritos` y la vista con precios, usando `PreciosParaCarrito` y `CatalogoParaCarrito` (validar que el producto está disponible al añadir); tests con dobles de los puertos (LOCAL; FR-004, FR-005, US1.4).
 - [ ] T007 [US1] Migración `infra/migrations/030_cart.sql` (bloque 030–039 reservado en `infra/migrations/README.md`), solo aditiva; añadir `030` a la lista exacta de `tests/integration/cli.int.spec.ts` (LOCAL).
 - [ ] T008 [US1] `carrito/infraestructura/almacen-redis-postgres.ts`: *write-through* Postgres → Redis, lectura de Redis con caída a Postgres, versión optimista; integración con Redis y Postgres reales en `tests/integration/carrito-almacen.int.spec.ts` (LOCAL, Docker; dep. T007; R2, R3).
 - [ ] T009 [US1] Endpoints de `contracts/carrito-http.md` con `@Access({ roles: ['cliente'] })` de Identidad (ya en `main`); el carrito se identifica por `request.sesion.cuentaId`, nunca por el cuerpo; detrás del flag `carrito-habilitado`; tests de autorización (sin sesión → 401, personal → 403, nunca el carrito de otro) (LOCAL).
@@ -54,7 +54,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 ## Phase 5: User Story 3 — Enterarse de cambios antes de pagar (P2)
 
 - [x] T015 [US3] TDD de `carrito/dominio/avisos.ts` / `avisos.spec.ts`: `agotado`, `retirado`, `fuera_de_horario`, `existencias_insuficientes` (bloquean); `cambio_precio` con anterior y nuevo y `fin_promocion` (informativos); `confirmable`; tras mostrarse se actualiza la «vista» y el aviso informativo no se repite (LOCAL; R7, US3.1–3.3, FR-006, FR-007).
-- [ ] T016 [US3] Integrar los avisos en la vista del servicio y en `CarritoApi.paraConfirmar` (LOCAL; dep. T006, T015).
+- [x] T016 [US3] Integrar los avisos en la vista del servicio y en `CarritoApi.paraConfirmar` (LOCAL; dep. T006, T015).
 
 ---
 
