@@ -62,7 +62,7 @@ describe('TOTP', () => {
     const uri = otpauthUri(secret, 'ana@ejemplo.com');
     expect(uri.startsWith('otpauth://totp/')).toBe(true);
     expect(uri).toContain(`secret=${secret}`);
-    expect(uri).toContain('issuer=Cafeter');
+    expect(uri).toContain('issuer=Caf%C3%A9');
     expect(uri).toContain('ana%40ejemplo.com');
   });
 });

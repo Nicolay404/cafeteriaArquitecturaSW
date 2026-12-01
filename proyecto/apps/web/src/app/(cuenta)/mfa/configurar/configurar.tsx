@@ -39,7 +39,7 @@ function formatSecret(secret: string): string {
 
 function downloadRecoveryCodes(codes: readonly string[]) {
   const text = [
-    'Códigos de recuperación — Cafetería',
+    'Códigos de recuperación — Café de tus ojos',
     'Guárdalos en un lugar seguro. Cada código sirve una sola vez.',
     '',
     ...codes,
