@@ -64,7 +64,7 @@ describe('PanelPedidos', () => {
     });
     render(<PanelPedidos />);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tu sesión terminó' }),
+      await screen.findByRole('heading', { level: 1, name: 'Inicia sesión para ver tus pedidos' }),
     ).toBeTruthy();
   });
 });

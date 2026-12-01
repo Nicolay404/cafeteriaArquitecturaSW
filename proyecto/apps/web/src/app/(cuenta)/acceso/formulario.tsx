@@ -18,6 +18,14 @@ import { construirNav } from '../../../components/navegacion.tsx';
 
 const NAV = construirNav(null, '/acceso');
 
+// Lista cerrada: el parámetro `volver` nunca puede llevar a otro sitio (redirección abierta).
+const DESTINOS = new Set(['/cuenta', '/menu', '/pedidos', '/perfil', '/privacidad']);
+
+export function destinoTrasAcceso(consulta: string | undefined): string {
+  const volver = new URLSearchParams(consulta ?? '').get('volver');
+  return volver && DESTINOS.has(volver) ? volver : '/cuenta';
+}
+
 export function FormularioAcceso() {
   const [values, setValues] = useState({ correo: '', contrasena: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +54,7 @@ export function FormularioAcceso() {
         return;
       }
       // Navegación completa: así la cabecera lee la cookie recién creada.
-      window.location.assign('/cuenta');
+      window.location.assign(destinoTrasAcceso(window.location.search));
       return;
     }
     if (result.error.campos?.length) return setErrors(camposPorNombre(result.error.campos));
