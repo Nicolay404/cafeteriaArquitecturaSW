@@ -3,7 +3,21 @@
 **Fecha:** 2026-11-28 · **Spec:** `#2 Identidad y gestión de clientes` (T009 / rediseño de interfaz y T029)  
 **Estado:** **Rediseño implementado, incluida la portada, aprobado por el líder el 2026-11-29; pendiente del equipo (T045).** Los bocetos y la paleta de abajo son la propuesta del 2026-11-28; lo vigente se resume en «Revisión del 2026-11-29».
 
-## Revisión del 2026-11-29 (vigente)
+## Revisión del 2026-11-30 (vigente, pendiente del equipo)
+
+El líder delegó la decisión de diseño y pidió una versión de más calidad, propia y dinámica. Falta la aprobación del equipo (T045).
+
+- **Sello visual:** fotografías en arco (portada, carta, página no encontrada).
+- **Color:** se conserva espresso y crema; se añade un solo acento, yema `#ffc94d`, con texto espresso encima o sobre espresso.
+- **Tipografía:** Bricolage Grotesque autoalojada (SIL OFL, `/fonts/BricolageGrotesque-OFL.txt`) para títulos; Plus Jakarta Sans para el texto.
+- **Portada:** un solo botón principal, «De la carta de hoy» con productos reales del catálogo (no se muestra si no hay carta) y la cuenta en lista.
+- **Cabecera:** en móvil el menú se pliega tras el botón «Secciones» (sin JavaScript queda visible). **Pie** con enlaces.
+- **Carta:** cabecera compacta, categorías fijas en escritorio y tarjetas compactas (foto en arco a un lado, datos al otro) para ver más productos sin desplazarse.
+- **Movimiento:** entrada única de la portada y, al desplazarse, los bloques pasan de borroso a nítido, suben y entran en cascada (pedido del líder, referencia de ritmo: sofmuai.com; código propio). Solo afecta a lo que está bajo la primera pantalla, dura menos de 1 s, ocurre una vez, el foco del teclado lo revela al instante y con movimiento reducido no existe. Durante la transición el texto es translúcido; el contraste AAA se cumple en el estado final.
+- **Mi cuenta (mejora de Antigravity):** tarjetas en cuadrícula según el rol.
+- **Nombre comercial:** «Café de tus ojos», definido por el líder el 2026-11-30. Dirección y horarios siguen sin definirse y no se inventan.
+
+## Revisión del 2026-11-29 (sustituida)
 
 - **Portada** con hero fotográfico, accesos a iniciar sesión y crear cuenta, y dos secciones sobre la cuenta. Sin menú, precios ni datos del negocio.
 - **Acceso y alta** en dos columnas (formulario y foto) desde 960 px; en móvil, solo el formulario. **Área de cliente y personal** a todo el ancho.
