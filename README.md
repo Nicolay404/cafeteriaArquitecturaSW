@@ -124,6 +124,18 @@ docker compose --env-file .env.example -f infra/compose.yaml down
 
 Mensajes y comprobaciones reales de esta guía, con fechas y resultados, en [bootstrap-procedure.md](specs/001-plataforma-entrega/evidence/bootstrap-procedure.md).
 
+## Datos de ejemplo (carta con fotos)
+
+Con la infraestructura levantada (paso 3), desde `proyecto/`:
+
+```powershell
+corepack.cmd pnpm db:migrate --env-file .env
+corepack.cmd pnpm catalog:seed --env-file .env
+corepack.cmd pnpm dev --env-file .env
+```
+
+`catalog:seed` activa los indicadores de catálogo e identidad y publica «Carta de la casa» (5 categorías y 16 productos con foto y alérgenos). Solo funciona en local y se puede repetir: si la carta ya está publicada no cambia nada. Los productos y precios son **de muestra**; se editan en `scripts/catalog/menu-ejemplo.ts` (se aplican en una base limpia) o desde `/catalogo`. Origen y licencia de las fotos: `proyecto/scripts/catalog/fotos/CREDITOS.md`.
+
 ## Calidad y pruebas
 
 ```powershell

@@ -60,6 +60,7 @@
     "telemetry:run": "tsx scripts/telemetry/run.ts",
     "observability:setup": "tsx scripts/telemetry/grafana-setup.ts",
     "staging": "tsx scripts/deploy/staging.ts",
+    "catalog:seed": "tsx --tsconfig apps/api/tsconfig.json scripts/catalog/seed-menu.ts",
     "identity:seed-admin": "tsx scripts/identity/seed-admin.ts"
   }
 }
