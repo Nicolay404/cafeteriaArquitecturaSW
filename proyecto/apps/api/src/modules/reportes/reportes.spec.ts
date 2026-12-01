@@ -29,20 +29,27 @@ import {
   type SecurityEvents,
 } from '../identidad/index.js';
 
+const makeSession = (
+  cuentaId: string,
+  rol: 'cliente' | 'personal' | 'admin' = 'admin',
+  mfaVerificado = true,
+  csrf = 'csrf-token',
+): NonNullable<GuardedRequest['sesion']> => ({
+  cuentaId,
+  rol,
+  mfaVerificado,
+  csrf,
+  creadaEn: Date.now(),
+  autenticadoEn: Date.now(),
+});
+
 const makeAdminRequest = (
   cuentaId = 'admin-session-1',
   headers: Record<string, string> = {},
 ): GuardedRequest => ({
   method: 'POST',
   headers,
-  sesion: {
-    cuentaId,
-    rol: 'admin',
-    mfaVerificado: true,
-    csrf: 'csrf-token',
-    creadaEn: Date.now(),
-    autenticadoEn: Date.now(),
-  },
+  sesion: makeSession(cuentaId),
 });
 
 type MockAsyncFn = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
@@ -212,39 +219,17 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
     });
 
     it('lanza ForbiddenException si el rol de sesión es personal o cliente', () => {
-      const personalCtx = makeContext(
-        {
-          cuentaId: 'staff-1',
-          rol: 'personal',
-          mfaVerificado: true,
-          csrf: 'c',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-        { 'x-user-role': 'admin' },
-      );
+      const personalCtx = makeContext(makeSession('staff-1', 'personal', true, 'c'), {
+        'x-user-role': 'admin',
+      });
       expect(() => adminGuard.canActivate(personalCtx)).toThrow(ForbiddenException);
 
-      const clienteCtx = makeContext({
-        cuentaId: 'cliente-1',
-        rol: 'cliente',
-        mfaVerificado: true,
-        csrf: 'c',
-        creadaEn: Date.now(),
-        autenticadoEn: Date.now(),
-      });
+      const clienteCtx = makeContext(makeSession('cliente-1', 'cliente', true, 'c'));
       expect(() => adminGuard.canActivate(clienteCtx)).toThrow(ForbiddenException);
     });
 
     it('lanza ForbiddenException si el administrador no tiene MFA verificado', () => {
-      const ctx = makeContext({
-        cuentaId: 'admin-sin-mfa',
-        rol: 'admin',
-        mfaVerificado: false,
-        csrf: 'c',
-        creadaEn: Date.now(),
-        autenticadoEn: Date.now(),
-      });
+      const ctx = makeContext(makeSession('admin-sin-mfa', 'admin', false, 'c'));
       expect(() => adminGuard.canActivate(ctx)).toThrow(ForbiddenException);
     });
   });
@@ -737,39 +722,9 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
     const insertedAudit: Array<unknown[]> = [];
 
     const sessionsByToken = new Map<string, NonNullable<GuardedRequest['sesion']>>([
-      [
-        'tok-admin',
-        {
-          cuentaId: 'admin-real-uuid',
-          rol: 'admin',
-          mfaVerificado: true,
-          csrf: 'csrf-admin',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
-      [
-        'tok-admin-nomfa',
-        {
-          cuentaId: 'admin-nomfa-uuid',
-          rol: 'admin',
-          mfaVerificado: false,
-          csrf: 'csrf-nomfa',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
-      [
-        'tok-personal',
-        {
-          cuentaId: 'staff-uuid',
-          rol: 'personal',
-          mfaVerificado: true,
-          csrf: 'csrf-staff',
-          creadaEn: Date.now(),
-          autenticadoEn: Date.now(),
-        },
-      ],
+      ['tok-admin', makeSession('admin-real-uuid', 'admin', true, 'csrf-admin')],
+      ['tok-admin-nomfa', makeSession('admin-nomfa-uuid', 'admin', false, 'csrf-nomfa')],
+      ['tok-personal', makeSession('staff-uuid', 'personal', true, 'csrf-staff')],
     ]);
 
     beforeAll(async () => {
