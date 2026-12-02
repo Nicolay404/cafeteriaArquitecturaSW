@@ -18,7 +18,6 @@ import {
   PiiCipher,
   RightsService,
   ProfileService,
-  SinPedidos,
   buildClientesModule,
 } from '../modules/clientes/index.js';
 import type { PedidosPorCliente } from '../modules/clientes/index.js';
@@ -39,6 +38,20 @@ import {
 import { SmtpMail } from '../modules/notificaciones/index.js';
 import { PagosModule, readPaymentsConfig } from '../modules/pagos/index.js';
 import type { PaymentsConfig } from '../modules/pagos/index.js';
+import {
+  CarritoNoConectadoAdapter,
+  CatalogoPedidosAdapter,
+  ConfirmarPedidoService,
+  CotizadorPedidosAdapter,
+  EstadoPedidoService,
+  LimitadorCodigoRetiroRedis,
+  PedidosPorClienteAdapter,
+  PedidosRepository,
+  PublicadorTiempoRealRedis,
+  UsosCuponMemoriaAdapter,
+  buildPedidosModule,
+} from '../modules/pedidos/index.js';
+import type { CarritoParaPedidos } from '../modules/pedidos/index.js';
 import { ReportesModule } from '../modules/reportes/index.js';
 import { FlagsService } from '../platform/flags.service.js';
 import { buildPlatformModule } from '../platform/platform.module.js';
@@ -58,8 +71,12 @@ export interface AppConfig extends PlatformConfig {
   hibpEnabled: boolean;
   /** Zona horaria local de la cafetería (IANA); por defecto America/Guayaquil. */
   cafeTimezone?: string;
-  /** Pedidos del cliente; sin el módulo Pedidos (Spec #6) no hay ninguno. */
+  /** Pedidos del cliente; por defecto usa el repositorio real de Pedidos (Spec #6). */
   pedidos?: PedidosPorCliente;
+  /** Adaptador de carrito para Pedidos (opcional hasta fusionar Spec #4). */
+  pedidosCarrito?: CarritoParaPedidos;
+  /** Plazo de pago en minutos antes de cancelación automática (por defecto 30). */
+  pedidosPlazoPagoMin?: number;
   /** Configuración de pagos (opcional en pruebas; por defecto usa pasarela simulada). */
   payments?: PaymentsConfig;
   /** Reloj de sesiones y reautenticación; solo lo cambian las pruebas. */
@@ -114,7 +131,11 @@ export async function createApp(config: AppConfig) {
   });
 
   const cuentas = new CustomerAccountService({ ...shared, sessions });
-  const pedidos = config.pedidos ?? new SinPedidos();
+  const pedidosRepo = new PedidosRepository(db);
+  const pedidosPorCliente = new PedidosPorClienteAdapter(pedidosRepo, (personaId) =>
+    cuentas.cuentaDe(personaId),
+  );
+  const pedidos = config.pedidos ?? pedidosPorCliente;
   const consents = new ConsentsService(db);
   const rights = new RightsService({
     db,
@@ -162,6 +183,56 @@ export async function createApp(config: AppConfig) {
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
 
+  const pedidosTiempoReal = new PublicadorTiempoRealRedis({
+    redisUrl: config.redisUrl,
+    channel: `${prefix}:pedidos:cambios`,
+  });
+  const pedidosLimitador = new LimitadorCodigoRetiroRedis({
+    redisUrl: config.redisUrl,
+    prefix: `${prefix}:pedidos`,
+  });
+  const catalogoParaPedidos = new CatalogoPedidosAdapter(catalogoService, disponibilidadService);
+  const cotizadorParaPedidos = new CotizadorPedidosAdapter();
+  const usosCuponParaPedidos = new UsosCuponMemoriaAdapter();
+  const carritoParaPedidos = config.pedidosCarrito ?? new CarritoNoConectadoAdapter();
+  const plazoPagoMinutos =
+    config.pedidosPlazoPagoMin ?? (Number(process.env['PEDIDOS_PLAZO_PAGO_MIN']) || 30);
+  const maxConfirmaciones = Number(process.env['PEDIDOS_CONFIRMACIONES_SIMULTANEAS']) || 50;
+
+  const confirmarPedidoService = new ConfirmarPedidoService(
+    {
+      repo: pedidosRepo,
+      carrito: carritoParaPedidos,
+      catalogo: catalogoParaPedidos,
+      cotizador: cotizadorParaPedidos,
+      usosCupon: usosCuponParaPedidos,
+      tiempoReal: pedidosTiempoReal,
+    },
+    {
+      maxSimultaneas: maxConfirmaciones,
+      ...(config.clock ? { now: config.clock } : {}),
+    },
+  );
+  const estadoPedidoService = new EstadoPedidoService(
+    {
+      repo: pedidosRepo,
+      catalogo: catalogoParaPedidos,
+      usosCupon: usosCuponParaPedidos,
+      tiempoReal: pedidosTiempoReal,
+      limitadorCodigo: pedidosLimitador,
+    },
+    {
+      plazoPagoMinutos,
+      ...(config.clock ? { now: config.clock } : {}),
+    },
+  );
+  const pedidosModulo = buildPedidosModule({
+    confirmar: confirmarPedidoService,
+    estado: estadoPedidoService,
+    tiempoReal: pedidosTiempoReal,
+    isEnabled: () => flags.isEnabled('pedidos-habilitado'),
+  });
+
   const pagos = PagosModule.register({
     db,
     config:
@@ -186,13 +257,23 @@ export async function createApp(config: AppConfig) {
         limiter.close(),
         sessions.close(),
         catalogoCache.close(),
+        pedidosTiempoReal.close(),
+        pedidosLimitador.close(),
         pool.end(),
       ]);
     },
   };
 
   @Module({
-    imports: [buildPlatformModule(config), identidad, clientes, catalogo, pagos, reportes],
+    imports: [
+      buildPlatformModule(config),
+      identidad,
+      clientes,
+      catalogo,
+      pedidosModulo,
+      pagos,
+      reportes,
+    ],
     providers: [{ provide: 'LIMPIEZA', useValue: cleanup }],
   })
   class AppModule {}
@@ -210,5 +291,9 @@ export async function createApp(config: AppConfig) {
     disponibilidad: disponibilidadService,
     imagenes: imagenesService,
     catalogoCache,
+    pedidosConfirmar: confirmarPedidoService,
+    pedidosEstado: estadoPedidoService,
+    pedidosRepo,
+    pedidosTiempoReal,
   };
 }
