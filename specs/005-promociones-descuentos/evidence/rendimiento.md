@@ -25,7 +25,9 @@
 
 ## Guarda de regresión
 
-`dominio/motor-rendimiento.spec.ts` comprueba en cada ejecución de los unitarios que el **mínimo** de 20 ejecuciones de ambos escenarios de 200 promociones sea < 50 ms.
+`dominio/motor-rendimiento.spec.ts` comprueba en cada ejecución de los unitarios que el **mínimo de tiempo de CPU** del proceso (`process.cpuUsage`) en 20 ejecuciones de ambos escenarios de 200 promociones sea < 50 ms.
+
+**2026-12-01.** Con tiempo de reloj, incluso el mínimo de 20 ejecuciones falló dos veces seguidas (55 y 51 ms) durante la verificación commit a commit, con otros contenedores de la máquina consumiendo CPU; lo habitual son 10-16 ms. El tiempo de CPU del proceso no corre mientras el sistema atiende a otros programas, así que la carga externa ya no infla la medida y un aumento de complejidad sigue detectándose. Con el cambio, la suite completa pasó 3 de 3 veces con la misma carga.
 
 **2026-11-29.** La primera versión usaba la mediana y falló de forma intermitente al ejecutar la suite completa, ya con los tests de los Specs 2 y 3 en paralelo y la cobertura activada. Ejecutada sola, pasaba. Se cambió al mínimo porque la contención de CPU solo suma tiempo, así que el mínimo mide el coste del algoritmo y no la carga de la máquina. Con el cambio, la suite completa con cobertura pasó 3 de 3 veces.
 
