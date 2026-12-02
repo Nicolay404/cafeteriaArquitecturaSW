@@ -6,6 +6,8 @@ const TRAZOS = {
   candado: 'M7 11V8a5 5 0 0 1 10 0v3m-11 0h12v9H6v-9Z',
   descarga: 'M12 4v16m-7-7 7 7 7-7',
   sinRastreo: 'M4 12h16M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z',
+  carrito:
+    'M3 4h2l2.2 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.1M9.5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm7 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;
