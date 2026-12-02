@@ -1,0 +1,247 @@
+/* Página del carrito (Spec #4). Solo tokens del sistema de diseño del equipo (packages/ui/ui.css),
+   cuyos pares de color cumplen contraste AAA (≥ 7:1). Sin animaciones propias: los botones
+   heredan las del sistema, que respetan prefers-reduced-motion. */
+
+.carrito {
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.carrito-encabezado h1 {
+  margin-bottom: var(--esp-2);
+}
+
+.carrito-mensaje {
+  max-width: 40rem;
+}
+
+.carrito-rejilla {
+  display: grid;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+@media (min-width: 60rem) {
+  .carrito-rejilla {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+
+  .carrito-resumen {
+    position: sticky;
+    top: var(--esp-5);
+  }
+}
+
+.carrito-productos h2,
+.carrito-resumen h2 {
+  margin-top: 0;
+}
+
+.carrito-productos h2:focus-visible,
+.carrito-mensaje h2:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.carrito-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.carrito-linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'texto texto'
+    'cantidad precio'
+    'quitar quitar';
+  gap: var(--esp-3) var(--esp-4);
+  padding: var(--esp-5);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+@media (min-width: 40rem) {
+  .carrito-linea {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'texto cantidad precio'
+      'texto quitar quitar';
+    align-items: start;
+  }
+}
+
+.carrito-linea-texto {
+  grid-area: texto;
+}
+
+.carrito-linea-texto h3 {
+  margin: 0 0 var(--esp-1);
+  font-size: 1.125rem;
+}
+
+.carrito-unitario,
+.carrito-promo {
+  margin: 0 0 var(--esp-1);
+  color: var(--tinta-suave);
+}
+
+.carrito-avisos {
+  list-style: none;
+  margin: var(--esp-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.carrito-aviso {
+  padding: var(--esp-2) var(--esp-3);
+  border-left: 4px solid var(--aviso);
+  border-radius: var(--radio-campo);
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+  font-weight: 600;
+}
+
+.carrito-aviso-bloquea {
+  border-left-color: var(--error);
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+.carrito-linea-cantidad {
+  grid-area: cantidad;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.carrito-paso,
+.carrito-quitar {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 2px solid var(--espresso);
+  border-radius: var(--radio-pildora);
+  background: var(--blanco);
+  color: var(--espresso);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.carrito-paso {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.carrito-paso:hover,
+.carrito-quitar:hover {
+  background: var(--tinte);
+}
+
+.carrito-paso:disabled,
+.carrito-quitar:disabled {
+  cursor: not-allowed;
+  border-color: var(--borde-suave);
+  color: var(--tinta-suave);
+}
+
+.carrito-paso:focus-visible,
+.carrito-quitar:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.carrito-cantidad-valor {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrito-linea-precio {
+  grid-area: precio;
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrito-linea-precio del {
+  color: var(--tinta-suave);
+}
+
+.carrito-linea-precio strong {
+  font-size: 1.125rem;
+}
+
+.carrito-quitar {
+  grid-area: quitar;
+  justify-self: start;
+  padding: 0 var(--esp-4);
+}
+
+@media (min-width: 40rem) {
+  .carrito-quitar {
+    justify-self: end;
+  }
+}
+
+.carrito-acciones-lista {
+  margin-top: var(--esp-4);
+}
+
+.carrito-resumen {
+  padding: var(--esp-5);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  background: var(--piedra);
+  color: var(--tinta);
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.carrito-totales {
+  margin: 0;
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.carrito-totales div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.carrito-totales dt,
+.carrito-totales dd {
+  margin: 0;
+}
+
+.carrito-totales dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.carrito-total {
+  padding-top: var(--esp-2);
+  border-top: 1px solid var(--borde);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.carrito-cupon-estado {
+  display: grid;
+  gap: var(--esp-2);
+  justify-items: start;
+}
+
+.carrito-cupon-estado p,
+.carrito-motivo {
+  margin: 0;
+  color: var(--tinta);
+}

@@ -1,0 +1,506 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Badge, Cargando, SiteFooter, StatusMessage } from '@cafeteria/ui';
+import { formatearPrecioUsd } from '../../../../../../packages/contracts/src/catalogo.ts';
+import type {
+  CarritoHttp,
+  LineaCarritoHttp,
+} from '../../../../../../packages/contracts/src/carrito.ts';
+import { CabeceraPrincipal } from '../../../components/navegacion.tsx';
+import * as api from './api-carrito.ts';
+import { nombreDe, textoAjuste, textoAviso, textoCupon } from './textos.ts';
+import './carrito.css';
+
+// Página del carrito (Spec #4: T022 y T023; FR-002 a FR-009, US1–US3).
+// WCAG 2.2 AAA: cada control tiene nombre accesible, los objetivos miden al menos 44×44 px, los
+// cambios y avisos se anuncian en una región polite sin mover el foco (US3.4) y deshacer no tiene
+// límite de tiempo. El precio que se muestra es el que calcula el servidor (FR-005).
+
+type Estado =
+  | { tipo: 'cargando' }
+  | { tipo: 'sin-sesion' }
+  | { tipo: 'no-cliente' }
+  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'listo'; csrf: string; carrito: CarritoHttp };
+
+const total = (centavos: number) => formatearPrecioUsd(centavos);
+
+function Shell({ rol, children }: Readonly<{ rol?: 'cliente'; children: React.ReactNode }>) {
+  return (
+    <div className="tienda-shell">
+      <CabeceraPrincipal rutaActual="/carrito" {...(rol ? { rol } : {})} />
+      <main id="contenido" tabIndex={-1} className="tienda-main carrito">
+        {children}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function CarritoVista() {
+  const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
+  const [ocupado, setOcupado] = useState(false);
+  const [anuncio, setAnuncio] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [nota, setNota] = useState<string | null>(null);
+  const [codigo, setCodigo] = useState('');
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
+  const botonDeshacer = useRef<HTMLButtonElement>(null);
+  const tituloLista = useRef<HTMLHeadingElement>(null);
+  const foco = useRef<'deshacer' | 'lista' | null>(null);
+
+  // Un texto repetido no se volvería a anunciar: se alterna un carácter invisible.
+  const anunciar = (texto: string) =>
+    setAnuncio((previo) => (previo === texto ? `${texto}​` : texto));
+
+  const cargar = useCallback(async () => {
+    const sesion = await api.leerSesion();
+    if (!sesion.ok) {
+      setEstado(
+        sesion.status === 401
+          ? { tipo: 'sin-sesion' }
+          : { tipo: 'error', mensaje: sesion.error.mensaje },
+      );
+      return;
+    }
+    if (sesion.data.rol !== 'cliente') {
+      setEstado({ tipo: 'no-cliente' });
+      return;
+    }
+    const carrito = await api.verCarrito();
+    if (!carrito.ok) {
+      if (carrito.status === 401) setEstado({ tipo: 'sin-sesion' });
+      else if (carrito.status === 404)
+        setEstado({
+          tipo: 'error',
+          mensaje: 'El carrito no está disponible por ahora. Inténtalo más tarde.',
+        });
+      else setEstado({ tipo: 'error', mensaje: carrito.error.mensaje });
+      return;
+    }
+    setEstado({ tipo: 'listo', csrf: sesion.data.csrf, carrito: carrito.data });
+    const avisos = carrito.data.avisos.length;
+    if (avisos > 0)
+      anunciar(
+        `Tu carrito tiene ${String(avisos)} ${avisos === 1 ? 'aviso' : 'avisos'}. Revísalos antes de pagar.`,
+      );
+  }, []);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  useEffect(() => {
+    if (foco.current === 'deshacer') botonDeshacer.current?.focus();
+    if (foco.current === 'lista') tituloLista.current?.focus();
+    foco.current = null;
+  });
+
+  if (estado.tipo === 'cargando')
+    return (
+      <Shell>
+        <h1>Tu carrito</h1>
+        <Cargando>Cargando tu carrito…</Cargando>
+      </Shell>
+    );
+
+  if (estado.tipo === 'sin-sesion')
+    return (
+      <Shell>
+        <section className="vacio-tarjeta carrito-mensaje" aria-labelledby="carrito-titulo">
+          <h1 id="carrito-titulo">Inicia sesión para ver tu carrito</h1>
+          <p>Tu carrito se guarda en tu cuenta y lo ves igual en todos tus dispositivos.</p>
+          <p className="acciones">
+            <a className="boton" href="/acceso?volver=/carrito">
+              Iniciar sesión
+            </a>
+            <a className="boton boton-secundario" href="/menu">
+              Ver el menú
+            </a>
+          </p>
+        </section>
+      </Shell>
+    );
+
+  if (estado.tipo === 'no-cliente')
+    return (
+      <Shell>
+        <section className="vacio-tarjeta carrito-mensaje" aria-labelledby="carrito-titulo">
+          <h1 id="carrito-titulo">El carrito es para cuentas de cliente</h1>
+          <p>Con una cuenta de personal o de administración no se pueden hacer pedidos.</p>
+          <p className="acciones">
+            <a className="boton boton-secundario" href="/cuenta">
+              Volver a mi cuenta
+            </a>
+          </p>
+        </section>
+      </Shell>
+    );
+
+  if (estado.tipo === 'error')
+    return (
+      <Shell>
+        <h1>Tu carrito</h1>
+        <StatusMessage kind="error">{estado.mensaje}</StatusMessage>
+        <p className="acciones">
+          <button
+            type="button"
+            className="boton boton-secundario"
+            onClick={() => {
+              setEstado({ tipo: 'cargando' });
+              void cargar();
+            }}
+          >
+            Volver a intentarlo
+          </button>
+        </p>
+      </Shell>
+    );
+
+  const { carrito, csrf } = estado;
+
+  async function ejecutar(
+    accion: () => Promise<api.Resultado<CarritoHttp>>,
+    mensaje: (nuevo: CarritoHttp) => string,
+    trasExito?: 'deshacer' | 'lista',
+  ) {
+    if (ocupado) return;
+    setOcupado(true);
+    setError(null);
+    setNota(null);
+    const r = await accion();
+    setOcupado(false);
+    if (r.ok) {
+      setEstado({ tipo: 'listo', csrf, carrito: r.data });
+      anunciar(`${mensaje(r.data)} Total: ${total(r.data.totalCentavos)}.`);
+      if (r.data.ajuste) {
+        const linea = r.data.lineas.find((l) => l.productoId === r.data.ajuste?.productoId);
+        setNota(textoAjuste(r.data.ajuste, nombreDe(linea?.nombre)));
+      }
+      if (trasExito) foco.current = trasExito;
+      return;
+    }
+    if (r.status === 401) {
+      setEstado({ tipo: 'sin-sesion' });
+      return;
+    }
+    setError(r.error.mensaje);
+  }
+
+  const cambiarCantidad = (linea: LineaCarritoHttp, cantidad: number) => {
+    const nombre = nombreDe(linea.nombre);
+    void ejecutar(
+      () => api.fijarCantidad(csrf, linea.productoId, cantidad),
+      () =>
+        cantidad === 0 ? `Quitaste ${nombre}.` : `Cantidad de ${nombre}: ${String(cantidad)}.`,
+      cantidad === 0 ? 'deshacer' : undefined,
+    );
+  };
+
+  const quitar = (linea: LineaCarritoHttp) =>
+    void ejecutar(
+      () => api.quitarDelCarrito(csrf, linea.productoId),
+      () => `Quitaste ${nombreDe(linea.nombre)}.`,
+      'deshacer',
+    );
+
+  const vaciar = () =>
+    void ejecutar(
+      () => api.vaciarCarrito(csrf),
+      () => 'Vaciaste el carrito.',
+      'deshacer',
+    );
+
+  const deshacer = () =>
+    void ejecutar(
+      () => api.deshacer(csrf),
+      () => 'Se restauró lo que quitaste.',
+      'lista',
+    );
+
+  const aplicarCupon = () => {
+    const limpio = codigo.trim();
+    if (limpio === '') {
+      setErrorCodigo('Escribe el código del cupón.');
+      return;
+    }
+    setErrorCodigo(null);
+    void ejecutar(
+      () => api.aplicarCupon(csrf, limpio),
+      (nuevo) => (nuevo.cupon ? textoCupon(nuevo.cupon).texto : 'Cupón guardado.'),
+    );
+  };
+
+  const quitarCupon = () =>
+    void ejecutar(
+      () => api.quitarCupon(csrf),
+      () => 'Quitaste el cupón.',
+    );
+
+  const botonDeshacerVisible = carrito.puedeDeshacer && (
+    <button
+      ref={botonDeshacer}
+      type="button"
+      className="boton boton-secundario"
+      disabled={ocupado}
+      onClick={deshacer}
+    >
+      Deshacer la última eliminación
+    </button>
+  );
+
+  return (
+    <Shell rol="cliente">
+      <header className="carrito-encabezado">
+        <h1>Tu carrito</h1>
+        <p className="cuenta-intro">
+          Revisa cantidades y precios antes de pagar. Los descuentos de las promociones vigentes ya
+          están aplicados.
+        </p>
+      </header>
+
+      <div className="solo-lectores" aria-live="polite" aria-atomic="true">
+        {anuncio}
+      </div>
+      {error && <StatusMessage kind="error">{error}</StatusMessage>}
+      {nota && <StatusMessage kind="warning">{nota}</StatusMessage>}
+
+      {carrito.lineas.length === 0 ? (
+        <section className="vacio-tarjeta carrito-mensaje" aria-labelledby="carrito-vacio">
+          <h2 id="carrito-vacio" ref={tituloLista} tabIndex={-1}>
+            Tu carrito está vacío
+          </h2>
+          <p>Elige productos del menú y aparecerán aquí con su precio final.</p>
+          <p className="acciones">
+            <a className="boton" href="/menu">
+              Ver el menú
+            </a>
+            {botonDeshacerVisible}
+          </p>
+        </section>
+      ) : (
+        <div className="carrito-rejilla">
+          <section className="carrito-productos" aria-labelledby="carrito-productos-titulo">
+            <h2 id="carrito-productos-titulo" ref={tituloLista} tabIndex={-1}>
+              Productos
+            </h2>
+            <ul className="carrito-lista" aria-busy={ocupado}>
+              {carrito.lineas.map((linea) => (
+                <LineaCarrito
+                  key={linea.productoId}
+                  linea={linea}
+                  ocupado={ocupado}
+                  onCantidad={cambiarCantidad}
+                  onQuitar={quitar}
+                />
+              ))}
+            </ul>
+            <p className="acciones carrito-acciones-lista">
+              {botonDeshacerVisible}
+              <button
+                type="button"
+                className="boton boton-secundario"
+                disabled={ocupado}
+                onClick={vaciar}
+              >
+                Vaciar el carrito
+              </button>
+            </p>
+          </section>
+
+          <aside className="carrito-resumen" aria-labelledby="carrito-resumen-titulo">
+            <h2 id="carrito-resumen-titulo">Resumen</h2>
+            <dl className="carrito-totales">
+              <div>
+                <dt>Subtotal</dt>
+                <dd>{total(carrito.subtotalCentavos)}</dd>
+              </div>
+              <div>
+                <dt>Descuentos</dt>
+                <dd>
+                  {carrito.descuentoCentavos > 0
+                    ? `−${total(carrito.descuentoCentavos)}`
+                    : total(0)}
+                </dd>
+              </div>
+              <div className="carrito-total">
+                <dt>Total</dt>
+                <dd>{total(carrito.totalCentavos)}</dd>
+              </div>
+            </dl>
+
+            <form
+              className="carrito-cupon"
+              noValidate
+              onSubmit={(evento) => {
+                evento.preventDefault();
+                aplicarCupon();
+              }}
+            >
+              <div className="campo">
+                <label htmlFor="codigo-cupon">Código de cupón</label>
+                {errorCodigo && (
+                  <p id="codigo-cupon-error" className="campo-error">
+                    {errorCodigo}
+                  </p>
+                )}
+                <div className="campo-con-boton">
+                  <input
+                    id="codigo-cupon"
+                    name="codigo"
+                    autoComplete="off"
+                    maxLength={32}
+                    value={codigo}
+                    aria-invalid={errorCodigo ? true : undefined}
+                    aria-describedby={
+                      [errorCodigo ? 'codigo-cupon-error' : '', carrito.cupon ? 'estado-cupon' : '']
+                        .filter(Boolean)
+                        .join(' ') || undefined
+                    }
+                    onChange={(evento) => setCodigo(evento.target.value)}
+                  />
+                  <button type="submit" className="boton boton-secundario" disabled={ocupado}>
+                    Aplicar cupón
+                  </button>
+                </div>
+              </div>
+              {carrito.codigoCupon && (
+                <div className="carrito-cupon-estado">
+                  <p id="estado-cupon">
+                    <Badge tone={carrito.cupon?.estado === 'aplicado' ? 'ok' : 'warning'}>
+                      {carrito.codigoCupon}
+                    </Badge>{' '}
+                    {carrito.cupon ? textoCupon(carrito.cupon).texto : ''}
+                  </p>
+                  <button
+                    type="button"
+                    className="boton boton-secundario"
+                    disabled={ocupado}
+                    onClick={quitarCupon}
+                  >
+                    Quitar cupón
+                  </button>
+                </div>
+              )}
+            </form>
+
+            {carrito.confirmable ? (
+              <a className="boton boton-bloque" href="/pedido">
+                Continuar al pago
+              </a>
+            ) : (
+              <>
+                <p id="motivo-pago" className="carrito-motivo">
+                  Resuelve los avisos marcados en tu carrito para continuar al pago.
+                </p>
+                <button
+                  type="button"
+                  className="boton boton-bloque"
+                  disabled
+                  aria-describedby="motivo-pago"
+                >
+                  Continuar al pago
+                </button>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function LineaCarrito({
+  linea,
+  ocupado,
+  onCantidad,
+  onQuitar,
+}: Readonly<{
+  linea: LineaCarritoHttp;
+  ocupado: boolean;
+  onCantidad: (linea: LineaCarritoHttp, cantidad: number) => void;
+  onQuitar: (linea: LineaCarritoHttp) => void;
+}>) {
+  const nombre = nombreDe(linea.nombre);
+  const retirado = linea.precioBaseCentavos === undefined;
+  return (
+    <li className="carrito-linea">
+      <div className="carrito-linea-texto">
+        <h3>{linea.nombre ?? 'Producto que ya no está en el menú'}</h3>
+        {!retirado && (
+          <p className="carrito-unitario">{total(linea.precioBaseCentavos ?? 0)} cada uno</p>
+        )}
+        {linea.promociones.map((promo) => (
+          <p key={promo.promocionId} className="carrito-promo">
+            <Badge tone="ok">Promo</Badge> {promo.nombre}: −{total(promo.descuentoCentavos)}
+          </p>
+        ))}
+        {linea.avisos.length > 0 && (
+          <ul className="carrito-avisos">
+            {linea.avisos.map((aviso) => (
+              <li
+                key={`${aviso.tipo}-${aviso.promocionId ?? ''}`}
+                className={aviso.bloquea ? 'carrito-aviso carrito-aviso-bloquea' : 'carrito-aviso'}
+              >
+                <span aria-hidden="true">⚠ </span>
+                {textoAviso(aviso)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="carrito-linea-cantidad" role="group" aria-label={`Cantidad de ${nombre}`}>
+        <button
+          type="button"
+          className="carrito-paso"
+          aria-label={`Quitar una unidad de ${nombre}`}
+          disabled={ocupado}
+          onClick={() => onCantidad(linea, linea.cantidad - 1)}
+        >
+          −
+        </button>
+        <span className="carrito-cantidad-valor">{linea.cantidad}</span>
+        <button
+          type="button"
+          className="carrito-paso"
+          aria-label={`Añadir una unidad de ${nombre}`}
+          disabled={ocupado || retirado}
+          onClick={() => onCantidad(linea, linea.cantidad + 1)}
+        >
+          +
+        </button>
+      </div>
+
+      <p className="carrito-linea-precio">
+        {retirado ? (
+          <span>Sin precio</span>
+        ) : (
+          <>
+            {linea.descuentoCentavos > 0 && (
+              <del>
+                <span className="solo-lectores">Precio sin descuento: </span>
+                {total(linea.subtotalCentavos)}
+              </del>
+            )}
+            <strong>
+              <span className="solo-lectores">Precio: </span>
+              {total(linea.totalCentavos)}
+            </strong>
+          </>
+        )}
+      </p>
+
+      <button
+        type="button"
+        className="carrito-quitar"
+        aria-label={`Quitar ${nombre} del carrito`}
+        disabled={ocupado}
+        onClick={() => onQuitar(linea)}
+      >
+        Quitar
+      </button>
+    </li>
+  );
+}
