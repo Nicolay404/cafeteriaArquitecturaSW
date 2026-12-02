@@ -152,6 +152,7 @@ export function PanelPedidos() {
                 <th scope="col">Fecha</th>
                 <th scope="col">Total</th>
                 <th scope="col">Estado</th>
+                <th scope="col">Seguimiento</th>
               </tr>
             </thead>
             <tbody>
@@ -160,6 +161,11 @@ export function PanelPedidos() {
                   <th scope="row">{formatearFecha(pedido.fecha)}</th>
                   <td data-etiqueta="Total">{formatearTotal(pedido.totalCentavos)}</td>
                   <td data-etiqueta="Estado">{estadoPedidoBadge(pedido.estado)}</td>
+                  <td data-etiqueta="Seguimiento">
+                    <a className="boton boton-secundario" href={`/pedido/${pedido.id}`}>
+                      Ver pedido
+                    </a>
+                  </td>
                 </tr>
               ))}
             </tbody>

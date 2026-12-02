@@ -3068,3 +3068,153 @@ a.boton.boton-claro:hover {
 .tienda-barra-categorias legend {
   margin-bottom: 0.375rem;
 }
+
+/* ===========================
+   Pedidos — confirmación, seguimiento y cola del personal (Spec #6, WCAG 2.2 AAA)
+   =========================== */
+.sr-only:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.pedido-contenedor {
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: var(--esp-6) var(--esp-4) var(--esp-8);
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.pedido-tarjeta {
+  background: var(--blanco);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  padding: var(--esp-5);
+  box-shadow: var(--sombra-suave);
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.pedido-codigo-caja {
+  background: var(--destacado);
+  border: 2px solid var(--espresso);
+  border-radius: var(--radio-campo);
+  padding: var(--esp-4) var(--esp-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.pedido-codigo-valor {
+  font-family: var(--fuente-codigo);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--tinta);
+}
+
+.pedido-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--esp-3);
+}
+
+.pedido-paso {
+  background: var(--piedra);
+  border: 2px solid var(--borde-suave);
+  border-radius: var(--radio-campo);
+  padding: var(--esp-3);
+  color: var(--tinta-suave);
+  font-weight: 600;
+}
+
+.pedido-paso[data-estado='completado'] {
+  background: var(--exito-fondo);
+  border-color: var(--exito);
+  color: var(--exito);
+}
+
+.pedido-paso[data-estado='actual'] {
+  background: var(--marco);
+  border-color: var(--marco);
+  color: var(--blanco);
+}
+
+.cola-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.cola-tarjeta {
+  background: var(--blanco);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  padding: var(--esp-5);
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.cola-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.cola-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: center;
+}
+
+dialog.pedido-dialogo {
+  border: 2px solid var(--marco);
+  border-radius: var(--radio-tarjeta);
+  background: var(--blanco);
+  color: var(--tinta);
+  max-width: 30rem;
+  width: calc(100% - 2rem);
+  padding: var(--esp-5);
+  box-shadow: var(--sombra-media);
+}
+
+dialog.pedido-dialogo[open] {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+dialog.pedido-dialogo:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.pedido-dialogo::backdrop {
+  background: rgba(31, 17, 9, 0.65);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pedido-paso,
+  .cola-tarjeta,
+  dialog.pedido-dialogo {
+    transition: none;
+    animation: none;
+  }
+}
