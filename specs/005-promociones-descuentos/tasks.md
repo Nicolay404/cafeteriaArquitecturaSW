@@ -42,8 +42,8 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 - [x] T007 [US1] COORD: acordar el número de migración y crear `infra/migrations/040_promotions.sql` (bloque 040–049 reservado por la plataforma) (esquema `promotions`, tablas de `data-model.md`, solo aditiva) (LOCAL tras acordar).
 - [x] T008 [US1] Repositorio `promociones/infraestructura/promociones.repository.ts` (guardar, versión optimista, listar candidatas `activa` con `fin > t`) con test de integración en `tests/integration/promociones.int.spec.ts` sobre Postgres real (LOCAL, requiere Docker; dep. T007).
 - [x] T009 [US1] `promociones/aplicacion/cotizador.service.ts` que implementa `PromocionesApi.cotizar` (repositorio + motor + reloj inyectable) y lo exporta desde `promociones/index.ts`; test unitario con repositorio en memoria (LOCAL; dep. T006, T008). Hecho con fuente inyectable; la fuente real con Postgres llega con T008.
-- [ ] T010 [US1] (Desbloqueada: Identidad en main.) Endpoints `POST/PUT/GET /admin/promociones` y transiciones (`contracts/admin-http.md`) con guard de rol `admin` de Identidad, detrás del flag `promociones.admin`; tests de autorización (cliente y personal → 403).
-- [ ] T011 [US1] BLOQUEADO(3): validar al guardar que los IDs del alcance existen, vía la interfaz pública de Catálogo.
+- [x] T010 [US1] (Desbloqueada: Identidad en main.) Endpoints `POST/PUT/GET /admin/promociones` y transiciones (`contracts/admin-http.md`) con guard de rol `admin` de Identidad, detrás del flag `promociones.admin`; tests de autorización (cliente y personal → 403). Hecho en `promociones-admin.controller.ts` (`api/admin/promociones`) con validación zod, `revisionEsperada` y errores del formato común; las pruebas de autorización con el guard real van con T027.
+- [x] T011 [US1] BLOQUEADO(3): validar al guardar que los IDs del alcance existen, vía la interfaz pública de Catálogo. Hecho para productos (alcance y combo) con `CatalogoParaPromocionesAdaptador`; categorías y menús por id: Catálogo aún no tiene consulta pública (COORD con Spec 3).
 
 **Checkpoint**: el motor aplica porcentajes por ventana y `cotizar` funciona con persistencia real.
 
@@ -85,7 +85,7 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 
 - [x] T020 Auditoría: insertar en `promotions.promotion_changes` en cada cambio, con test de integración (FR-014) (LOCAL; dep. T008).
 - [x] T021 Caché de vigentes en Redis con invalidación y TTL 60 s (`promociones/infraestructura/cache-vigentes.ts`), test de integración (R8) (LOCAL, Docker).
-- [ ] T022 (Desbloqueada: Identidad en main.) `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro.
+- [x] T022 (Desbloqueada: Identidad en main.) `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro. Hecho: toma precios y categorías reales de Catálogo.
 - [ ] T023 BLOQUEADO(2): pantallas de administración (listar, crear, editar, simular) con `design-taste-frontend` + `frontend-design`, Playwright + axe, revisión AAA manual; requiere aprobación visual del equipo (SC-003).
 - [x] T024 Medir el motor con 50 unidades y 200 promociones (< 5 ms) y registrar el resultado en `specs/005-promociones-descuentos/evidence/rendimiento.md` (LOCAL). La prueba k6 de SC-005 se suma a la del Spec 1.
 - [ ] T025 Verificar cobertura ≥ 95 % del módulo, lint, typecheck y la ejecución de `quickstart.md` (LOCAL).

@@ -1,4 +1,13 @@
-export { PromocionesModule } from './promociones.module.js';
+export { PromocionesModule, buildPromocionesModule } from './promociones.module.js';
+export type { PromocionesDeps } from './promociones.deps.js';
+export {
+  AdminPromocionesService,
+  type CatalogoParaPromociones,
+  type DependenciasAdmin,
+  type ProductoParaPromociones,
+  type PromocionRespuesta,
+} from './aplicacion/administracion.service.js';
+export { CatalogoParaPromocionesAdaptador } from './infraestructura/catalogo.adaptador.js';
 export {
   crearPromociones,
   type AdministracionPromociones,
