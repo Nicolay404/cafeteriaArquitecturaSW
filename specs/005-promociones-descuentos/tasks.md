@@ -42,7 +42,7 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 - [x] T007 [US1] COORD: acordar el número de migración y crear `infra/migrations/040_promotions.sql` (bloque 040–049 reservado por la plataforma) (esquema `promotions`, tablas de `data-model.md`, solo aditiva) (LOCAL tras acordar).
 - [x] T008 [US1] Repositorio `promociones/infraestructura/promociones.repository.ts` (guardar, versión optimista, listar candidatas `activa` con `fin > t`) con test de integración en `tests/integration/promociones.int.spec.ts` sobre Postgres real (LOCAL, requiere Docker; dep. T007).
 - [x] T009 [US1] `promociones/aplicacion/cotizador.service.ts` que implementa `PromocionesApi.cotizar` (repositorio + motor + reloj inyectable) y lo exporta desde `promociones/index.ts`; test unitario con repositorio en memoria (LOCAL; dep. T006, T008). Hecho con fuente inyectable; la fuente real con Postgres llega con T008.
-- [ ] T010 [US1] BLOQUEADO(2): endpoints `POST/PUT/GET /admin/promociones` y transiciones (`contracts/admin-http.md`) con guard de rol `admin` de Identidad, detrás del flag `promociones.admin`; tests de autorización (cliente y personal → 403).
+- [ ] T010 [US1] (Desbloqueada: Identidad en main.) Endpoints `POST/PUT/GET /admin/promociones` y transiciones (`contracts/admin-http.md`) con guard de rol `admin` de Identidad, detrás del flag `promociones.admin`; tests de autorización (cliente y personal → 403).
 - [ ] T011 [US1] BLOQUEADO(3): validar al guardar que los IDs del alcance existen, vía la interfaz pública de Catálogo.
 
 **Checkpoint**: el motor aplica porcentajes por ventana y `cotizar` funciona con persistencia real.
@@ -85,10 +85,22 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 
 - [x] T020 Auditoría: insertar en `promotions.promotion_changes` en cada cambio, con test de integración (FR-014) (LOCAL; dep. T008).
 - [x] T021 Caché de vigentes en Redis con invalidación y TTL 60 s (`promociones/infraestructura/cache-vigentes.ts`), test de integración (R8) (LOCAL, Docker).
-- [ ] T022 BLOQUEADO(2): `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro.
+- [ ] T022 (Desbloqueada: Identidad en main.) `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro.
 - [ ] T023 BLOQUEADO(2): pantallas de administración (listar, crear, editar, simular) con `design-taste-frontend` + `frontend-design`, Playwright + axe, revisión AAA manual; requiere aprobación visual del equipo (SC-003).
 - [x] T024 Medir el motor con 50 unidades y 200 promociones (< 5 ms) y registrar el resultado en `specs/005-promociones-descuentos/evidence/rendimiento.md` (LOCAL). La prueba k6 de SC-005 se suma a la del Spec 1.
 - [ ] T025 Verificar cobertura ≥ 95 % del módulo, lint, typecheck y la ejecución de `quickstart.md` (LOCAL).
+
+---
+
+## Phase 8: Conexión con la app y pantallas (revisión del equipo, 2026-12-01)
+
+Identidad (Spec 2) ya está en `main`: T010 y T022 dejan de estar bloqueadas y usan `@Access({ roles: ['admin'] })`. Las pantallas siguen `design-taste-frontend` + `frontend-design` y WCAG 2.2 AAA (contraste ≥ 7:1, teclado, foco visible, objetivos ≥ 44×44 px).
+
+- [x] T026 `crearPromociones({ pool, redis, prefijo, reloj })` en `promociones/composicion.ts`, exportada por `index.ts`: construye repositorio, caché, límite de cupones y cotizador; expone `cotizador` (Carrito y Pedidos), `usos` (Pedidos) y `administrar` (cada cambio invalida la caché al momento; incluye el historial para Reportes). Prueba de integración en `tests/integration/promociones-composicion.int.spec.ts`.
+- [ ] T027 Registrar Promociones en `apps/api/src/composition/app.ts` con `crearPromociones` y cerrar su cliente Redis al apagar (COORD: archivo compartido, mismo patrón que Pagos y Reportes).
+- [ ] T028 Menú: precio original tachado, precio con descuento y etiqueta «Promo» en los productos con una promoción vigente, con texto para lectores de pantalla y no solo color (COORD: la tarjeta del menú es de Catálogo, Spec 3; US1.5).
+- [ ] T029 Portada: bloque «Promo de temporada» con la promoción vigente de mayor prioridad y su etiqueta de festividad; no se muestra si no hay ninguna (COORD: la portada es compartida).
+- El campo para introducir un cupón vive en la página del carrito: es T023 del Spec 4 y usa el estado del cupón de T017.
 
 ---
 
