@@ -54,7 +54,31 @@ describe('T050 — flags técnicos con Redis real', () => {
   });
 
   test('la lista de claves permitidas es explícita y mínima', () => {
-    expect([...TECHNICAL_FLAGS]).toEqual([FLAG, 'identidad-habilitada', 'catalogo-habilitado']);
+    expect([...TECHNICAL_FLAGS]).toEqual([
+      FLAG,
+      'identidad-habilitada',
+      'catalogo-habilitado',
+      'pedidos-habilitado',
+    ]);
+  });
+
+  test('pedidos-habilitado está apagado por defecto y se enciende sin redeploy', async () => {
+    const flags = new FlagsService({ redisUrl: infrastructure.redisUrl, flagsPrefix: prefix });
+    expect(await flags.isEnabled('pedidos-habilitado')).toBe(false);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'pedidos-habilitado',
+      enabled: true,
+    });
+    expect(await flags.isEnabled('pedidos-habilitado')).toBe(true);
+    await setFlag({
+      redisUrl: infrastructure.redisUrl,
+      prefix,
+      key: 'pedidos-habilitado',
+      enabled: false,
+    });
+    expect(await flags.isEnabled('pedidos-habilitado')).toBe(false);
   });
 
   test('catalogo-habilitado está apagado por defecto y se enciende sin redeploy', async () => {
