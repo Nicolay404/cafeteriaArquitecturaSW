@@ -3,8 +3,8 @@
 # EXCEPCIONES TEMPORALES aprobadas por el líder del equipo (Nicolay) el 2026-11-18, pendientes de
 # confirmar con el resto del equipo. Caducan el 2026-12-18: pasada esa fecha OSV vuelve a
 # bloquear y obliga a revisarlas (actualizar la dependencia o renovar la excepción con motivo).
-# Cubren SOLO estas tres alertas concretas: cualquier otra vulnerabilidad sigue bloqueando.
-# Las tres afectan únicamente a herramientas de desarrollo (Jest, Vite, Testcontainers); ninguna
+# Cubren SOLO estas cuatro alertas concretas (la cuarta, GHSA-qxr8-q827-836c, se añadió el 2026-12-02 con la misma caducidad): cualquier otra vulnerabilidad sigue bloqueando.
+# Las cuatro afectan únicamente a herramientas de desarrollo (Jest, Vite, Testcontainers); ninguna
 # viaja con la aplicación. Detalle y verificación: specs/001-plataforma-entrega/decisions/platform-baseline.md (H-06).
 
 [[IgnoredVulns]]
@@ -21,3 +21,8 @@ reason = "glob (media). Corregida en glob 14.0.2, que traen como dependencia tra
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2026-12-18
 reason = "minimatch (media). Corregida en minimatch 11.0.1, que traen glob y Jest; se resuelve cuando estos actualicen. La constitución solo bloquea altas y críticas."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2026-12-18
+reason = "glob 13.0.7 (media): los patrones ignore no aplican el límite braceExpandMax. Corregida en glob 14.0.6, que trae Jest como dependencia transitiva solo de desarrollo; se resuelve cuando Jest actualice. La constitución solo bloquea altas y críticas."
