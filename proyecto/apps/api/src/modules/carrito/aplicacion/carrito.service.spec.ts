@@ -307,4 +307,75 @@ describe('CarritoService (T006, T016)', () => {
     catalogo.set('cafe', producto('cafe', { precioBaseCentavos: 300 }));
     await expect(servicio.ver(CUENTA)).rejects.toThrow('base de datos caída');
   });
+  describe('CarritoApi para Pedidos (T017)', () => {
+    it('paraConfirmar devuelve líneas, versión y cupón sin modificar el carrito', async () => {
+      await servicio.agregar(CUENTA, 'cafe', 2);
+      await servicio.aplicarCupon(CUENTA, 'navidad');
+      catalogo.set('cafe', producto('cafe', { precioBaseCentavos: 300 }));
+      const guardadosAntes = almacen.guardados;
+      const c = await servicio.paraConfirmar(CUENTA);
+      expect(c).toEqual({
+        clienteId: CUENTA,
+        version: almacen.datos.get(CUENTA)?.version,
+        lineas: [{ productoId: 'cafe', cantidad: 2 }],
+        codigoCupon: 'NAVIDAD',
+        confirmable: true,
+        avisos: [expect.objectContaining({ tipo: 'cambio_precio', productoId: 'cafe' })],
+      });
+      expect(almacen.guardados).toBe(guardadosAntes);
+    });
+
+    it('paraConfirmar explica por qué no se puede confirmar', async () => {
+      expect(await servicio.paraConfirmar(CUENTA)).toMatchObject({
+        lineas: [],
+        confirmable: false,
+      });
+      await servicio.agregar(CUENTA, 'cafe', 1);
+      catalogo.set('cafe', producto('cafe', { estado: 'agotado' }));
+      const c = await servicio.paraConfirmar(CUENTA);
+      expect(c.confirmable).toBe(false);
+      expect(c.avisos).toEqual([expect.objectContaining({ tipo: 'agotado', bloquea: true })]);
+    });
+
+    it('vaciarTrasPedido vacía una sola vez por pedido y no toca lo añadido después', async () => {
+      await servicio.agregar(CUENTA, 'cafe', 1);
+      await servicio.aplicarCupon(CUENTA, 'navidad');
+      await servicio.vaciarTrasPedido(CUENTA, 'pedido-1');
+      const vacio = await servicio.ver(CUENTA);
+      expect(vacio.lineas).toEqual([]);
+      expect(vacio.codigoCupon).toBeUndefined();
+      expect(vacio.puedeDeshacer).toBe(false);
+
+      await servicio.agregar(CUENTA, 'pan', 1);
+      const guardados = almacen.guardados;
+      await servicio.vaciarTrasPedido(CUENTA, 'pedido-1');
+      expect(almacen.guardados).toBe(guardados);
+      expect((await servicio.ver(CUENTA)).lineas.map((l) => l.productoId)).toEqual(['pan']);
+    });
+
+    it('vaciarTrasPedido con lo pedido conserva lo que se añadió mientras tanto', async () => {
+      await servicio.agregar(CUENTA, 'cafe', 3);
+      await servicio.agregar(CUENTA, 'pan', 1);
+      await servicio.vaciarTrasPedido(CUENTA, 'pedido-1', [{ productoId: 'cafe', cantidad: 2 }]);
+      expect(almacen.datos.get(CUENTA)?.lineas.map((l) => [l.productoId, l.cantidad])).toEqual([
+        ['cafe', 1],
+        ['pan', 1],
+      ]);
+    });
+
+    it('vaciarTrasPedido sin carrito guardado no hace nada; ante un conflicto reintenta', async () => {
+      await servicio.vaciarTrasPedido(CUENTA, 'pedido-1');
+      expect(almacen.datos.has(CUENTA)).toBe(false);
+      await servicio.agregar(CUENTA, 'cafe', 1);
+      almacen.conflictosPendientes = 1;
+      await servicio.vaciarTrasPedido(CUENTA, 'pedido-2');
+      expect(almacen.datos.get(CUENTA)?.lineas).toEqual([]);
+    });
+
+    it('vaciarTrasPedido se rinde tras varios conflictos seguidos', async () => {
+      await servicio.agregar(CUENTA, 'cafe', 1);
+      almacen.conflictosPendientes = 5;
+      await expect(servicio.vaciarTrasPedido(CUENTA, 'pedido-1')).rejects.toThrow(ConflictoCarrito);
+    });
+  });
 });

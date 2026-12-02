@@ -79,8 +79,14 @@ export function quitarCupon(c: Carrito, ahora: Date): Carrito {
     ultimaActividad: ahora,
     version: c.version,
     ...(c.ultimaEliminacion ? { ultimaEliminacion: c.ultimaEliminacion } : {}),
+    ...conPedidos(c),
   };
   return sinCupon;
+}
+
+/** Conserva los pedidos atendidos al reconstruir el carrito. */
+function conPedidos(c: Carrito): Pick<Carrito, 'pedidosAtendidos'> {
+  return c.pedidosAtendidos === undefined ? {} : { pedidosAtendidos: c.pedidosAtendidos };
 }
 
 export function carritoVacio(cuentaId: string, ahora: Date): Carrito {
@@ -94,7 +100,13 @@ export const totalUnidades = (c: Carrito): number =>
 export function vigente(c: Carrito, ahora: Date, limites: Limites): Carrito {
   const inactivo = ahora.getTime() - c.ultimaActividad.getTime();
   if (inactivo < limites.diasInactividad * MS_POR_DIA) return c;
-  return { cuentaId: c.cuentaId, lineas: [], ultimaActividad: ahora, version: c.version };
+  return {
+    cuentaId: c.cuentaId,
+    lineas: [],
+    ultimaActividad: ahora,
+    version: c.version,
+    ...conPedidos(c),
+  };
 }
 
 /** El mismo carrito sin eliminación pendiente de deshacer. */
@@ -105,6 +117,7 @@ function sinEliminacion(c: Carrito): Carrito {
     ultimaActividad: c.ultimaActividad,
     version: c.version,
     ...(c.codigoCupon === undefined ? {} : { codigoCupon: c.codigoCupon }),
+    ...conPedidos(c),
   };
 }
 
@@ -226,4 +239,47 @@ export function deshacer(c: Carrito, ahora: Date, limites: Limites): Carrito {
     lineas = [...restauradas, ...resto];
   }
   return conLineas(sinEliminacion(c), lineas, ahora, limites);
+}
+
+/** Cuántos pedidos recientes se recuerdan para que vaciar tras un pedido sea idempotente. */
+const PEDIDOS_RECORDADOS = 10;
+
+export interface LineaPedida {
+  readonly productoId: string;
+  readonly cantidad: number;
+}
+
+/**
+ * Vacía el carrito tras crear un pedido (contrato CarritoApi, T017). Sin `pedidas` quita todo;
+ * con ellas solo descuenta esas cantidades y conserva lo que el cliente añadió mientras tanto.
+ * El cupón se consumió en el pedido y lo vaciado no se puede deshacer. Repetirlo con el mismo
+ * pedido no cambia nada (`cambio: false`).
+ */
+export function vaciarPorPedido(
+  c: Carrito,
+  pedidoId: string,
+  pedidas: readonly LineaPedida[] | undefined,
+  ahora: Date,
+): { readonly carrito: Carrito; readonly cambio: boolean } {
+  if (c.pedidosAtendidos?.includes(pedidoId)) return { carrito: c, cambio: false };
+  const pedido = new Map<string, number>();
+  for (const l of pedidas ?? [])
+    pedido.set(l.productoId, (pedido.get(l.productoId) ?? 0) + l.cantidad);
+  const lineas =
+    pedidas === undefined
+      ? []
+      : c.lineas.flatMap((l) => {
+          const resta = l.cantidad - (pedido.get(l.productoId) ?? 0);
+          return resta > 0 ? [{ ...l, cantidad: resta }] : [];
+        });
+  return {
+    carrito: {
+      cuentaId: c.cuentaId,
+      lineas,
+      ultimaActividad: ahora,
+      version: c.version,
+      pedidosAtendidos: [...(c.pedidosAtendidos ?? []), pedidoId].slice(-PEDIDOS_RECORDADOS),
+    },
+    cambio: true,
+  };
 }

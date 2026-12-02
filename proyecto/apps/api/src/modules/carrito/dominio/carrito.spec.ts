@@ -15,6 +15,7 @@ import {
   quitar,
   totalUnidades,
   vaciar,
+  vaciarPorPedido,
   vigente,
 } from './carrito.js';
 import { LIMITES_POR_DEFECTO, type Carrito } from './tipos.js';
@@ -278,5 +279,64 @@ describe('cupón del carrito (R9)', () => {
     expect(ids(sinCupon)).toEqual([['cafe', 1]]);
     expect(sinCupon.ultimaEliminacion?.tipo).toBe('linea');
     expect('ultimaEliminacion' in quitarCupon(conProductos(['cafe', 1]), T0)).toBe(false);
+  });
+});
+
+describe('vaciar tras un pedido (T017, contrato CarritoApi)', () => {
+  it('sin cantidades pedidas vacía todo, quita el cupón y no deja nada que deshacer', () => {
+    const c = aplicarCupon(conProductos(['cafe', 2], ['pan', 1]), 'NAVIDAD', T0);
+    const r = vaciarPorPedido(c, 'pedido-1', undefined, despues(0, 5));
+    expect(r.cambio).toBe(true);
+    expect(r.carrito.lineas).toEqual([]);
+    expect('codigoCupon' in r.carrito).toBe(false);
+    expect('ultimaEliminacion' in r.carrito).toBe(false);
+    expect(r.carrito.pedidosAtendidos).toEqual(['pedido-1']);
+    expect(r.carrito.ultimaActividad).toEqual(despues(0, 5));
+  });
+
+  it('con cantidades pedidas solo descuenta esas y conserva lo añadido después', () => {
+    const c = conProductos(['cafe', 3], ['pan', 1], ['jugo', 1]);
+    const r = vaciarPorPedido(
+      c,
+      'pedido-1',
+      [
+        { productoId: 'cafe', cantidad: 2 },
+        { productoId: 'pan', cantidad: 1 },
+        { productoId: 'te', cantidad: 1 },
+      ],
+      T0,
+    );
+    expect(ids(r.carrito)).toEqual([
+      ['cafe', 1],
+      ['jugo', 1],
+    ]);
+  });
+
+  it('es idempotente por pedido: repetirlo no toca lo añadido después', () => {
+    const primero = vaciarPorPedido(conProductos(['cafe', 1]), 'pedido-1', undefined, T0).carrito;
+    const conNuevo = agregar(primero, { productoId: 'pan', cantidad: 1 }, despues(1), L).carrito;
+    const repetido = vaciarPorPedido(conNuevo, 'pedido-1', undefined, despues(2));
+    expect(repetido.cambio).toBe(false);
+    expect(repetido.carrito).toBe(conNuevo);
+  });
+
+  it('recuerda solo los últimos pedidos atendidos', () => {
+    let c = conProductos(['cafe', 1]);
+    for (let i = 1; i <= 12; i += 1) c = vaciarPorPedido(c, 'p' + i, undefined, T0).carrito;
+    expect(c.pedidosAtendidos).toHaveLength(10);
+    expect(c.pedidosAtendidos?.[0]).toBe('p3');
+    expect(c.pedidosAtendidos?.at(-1)).toBe('p12');
+  });
+
+  it('los demás cambios conservan los pedidos atendidos', () => {
+    const atendido = vaciarPorPedido(conProductos(['cafe', 1]), 'pedido-1', undefined, T0).carrito;
+    const conCupon = aplicarCupon(
+      agregar(atendido, { productoId: 'pan', cantidad: 1 }, T0, L).carrito,
+      'X',
+      T0,
+    );
+    expect(quitarCupon(conCupon, T0).pedidosAtendidos).toEqual(['pedido-1']);
+    expect(deshacer(quitar(conCupon, 'pan', T0), T0, L).pedidosAtendidos).toEqual(['pedido-1']);
+    expect(vigente(conCupon, despues(31), L).pedidosAtendidos).toEqual(['pedido-1']);
   });
 });

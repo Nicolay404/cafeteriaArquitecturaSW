@@ -15,7 +15,9 @@ import {
   quitar,
   quitarCupon,
   vaciar,
+  vaciarPorPedido,
   vigente,
+  type LineaPedida,
   type ResultadoCambio,
 } from '../dominio/carrito.js';
 import {
@@ -70,12 +72,33 @@ export interface VistaCarrito {
   readonly ajuste?: Ajuste;
 }
 
+/** Lo que Pedidos necesita para confirmar (contracts/carrito-api.md, T017). */
+export interface CarritoParaConfirmar {
+  readonly clienteId: string;
+  readonly version: number;
+  readonly lineas: readonly LineaPedida[];
+  readonly codigoCupon?: string;
+  readonly confirmable: boolean;
+  /** Los que bloquean explican por qué no se puede confirmar. */
+  readonly avisos: readonly AvisoCarrito[];
+}
+
+/** Interfaz pública del Carrito para Pedidos (spec 006). */
+export interface CarritoApi {
+  paraConfirmar(clienteId: string): Promise<CarritoParaConfirmar>;
+  vaciarTrasPedido(
+    clienteId: string,
+    pedidoId: string,
+    pedidas?: readonly LineaPedida[],
+  ): Promise<void>;
+}
+
 const INTENTOS_ANTE_CONFLICTO = 3;
 
 const disponibleAhora = (p: ProductoParaCarrito | undefined): p is ProductoParaCarrito =>
   p !== undefined && p.estado === 'disponible' && p.dentroDeHorario;
 
-export class CarritoService {
+export class CarritoService implements CarritoApi {
   private readonly reloj: Reloj;
   private readonly limites: Limites;
 
@@ -146,6 +169,53 @@ export class CarritoService {
     return this.mutar(cuentaId, (c, ahora) => ({ carrito: quitarCupon(c, ahora) }));
   }
 
+  /** Estado actual para confirmar; no modifica el carrito. Pedidos recalcula precios. */
+  async paraConfirmar(clienteId: string): Promise<CarritoParaConfirmar> {
+    const ahora = this.reloj();
+    const guardado = await this.deps.almacen.obtener(clienteId);
+    const carrito = guardado
+      ? vigente(guardado, ahora, this.limites)
+      : carritoVacio(clienteId, ahora);
+    const vista = await this.construirVista(carrito, ahora, undefined, false);
+    return {
+      clienteId,
+      version: carrito.version,
+      lineas: carrito.lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
+      ...(carrito.codigoCupon === undefined ? {} : { codigoCupon: carrito.codigoCupon }),
+      confirmable: vista.confirmable,
+      avisos: vista.avisos,
+    };
+  }
+
+  /**
+   * Vacía el carrito tras crear el pedido; idempotente por `pedidoId`. Con `pedidas` solo
+   * descuenta esas cantidades y conserva lo que el cliente añadió mientras tanto.
+   */
+  async vaciarTrasPedido(
+    clienteId: string,
+    pedidoId: string,
+    pedidas?: readonly LineaPedida[],
+  ): Promise<void> {
+    for (let intento = 1; ; intento += 1) {
+      const ahora = this.reloj();
+      const guardado = await this.deps.almacen.obtener(clienteId);
+      if (!guardado) return;
+      const { carrito, cambio } = vaciarPorPedido(
+        vigente(guardado, ahora, this.limites),
+        pedidoId,
+        pedidas,
+        ahora,
+      );
+      if (!cambio) return;
+      try {
+        await this.deps.almacen.guardar(carrito);
+        return;
+      } catch (error) {
+        if (!(error instanceof ConflictoCarrito) || intento >= INTENTOS_ANTE_CONFLICTO) throw error;
+      }
+    }
+  }
+
   private async producto(productoId: string): Promise<ProductoParaCarrito | undefined> {
     const productos = await this.deps.catalogo.productos([productoId], this.reloj());
     return productos.get(productoId);
@@ -186,6 +256,7 @@ export class CarritoService {
     carritoInicial: Carrito,
     ahora: Date,
     ajuste?: Ajuste,
+    guardarVista = true,
   ): Promise<VistaCarrito> {
     const ids = carritoInicial.lineas.map((l) => l.productoId);
     const productos =
@@ -218,9 +289,10 @@ export class CarritoService {
       [...porProducto].map(([id, l]) => [id, l.promociones.map((p) => p.promocionId)]),
     );
     const evaluacion = evaluarCarrito(carritoInicial, productos, promociones);
-    const carrito = evaluacion.vistaCambio
-      ? await this.guardarSiPuede(evaluacion.carrito)
-      : carritoInicial;
+    const carrito =
+      evaluacion.vistaCambio && guardarVista
+        ? await this.guardarSiPuede(evaluacion.carrito)
+        : carritoInicial;
 
     const lineas: LineaVistaCarrito[] = carrito.lineas.map((linea) => {
       const cotizada = porProducto.get(linea.productoId);
