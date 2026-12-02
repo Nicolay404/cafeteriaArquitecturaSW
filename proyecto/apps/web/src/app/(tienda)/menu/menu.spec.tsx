@@ -92,6 +92,17 @@ describe('MenuVista (US1)', () => {
     expect(heading.id).not.toMatch(/\s/);
   });
 
+  it('Spec 4 T020: solo los productos disponibles ofrecen «Agregar» al carrito', () => {
+    render(<MenuVista inicial={respuestaBase} />);
+    expect(
+      screen.getByRole('button', { name: 'Agregar Café filtrado [Ensayo] al carrito' }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Agregar Croissant [Ensayo] al carrito' }),
+    ).toBeNull();
+    expect(screen.getByText('No se puede añadir al carrito')).toBeTruthy();
+  });
+
   it('cancela peticiones previas al marcar filtros rápido y no muestra productos con alérgenos si falla (#10)', async () => {
     let resolverPrimera!: (res: Response) => void;
     const primera = new Promise<Response>((resolve) => {

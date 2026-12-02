@@ -245,3 +245,24 @@
   margin: 0;
   color: var(--tinta);
 }
+
+/* Botón «Agregar» en las tarjetas del menú (T020). */
+.agregar-carrito {
+  display: grid;
+  gap: var(--esp-2);
+  justify-items: start;
+  margin-top: var(--esp-3);
+}
+
+.agregar-mensaje {
+  color: var(--exito);
+  font-weight: 600;
+}
+
+.agregar-mensaje a {
+  color: var(--enlace);
+}
+
+.agregar-error {
+  color: var(--error);
+}

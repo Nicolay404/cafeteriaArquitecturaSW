@@ -8,6 +8,7 @@ import type {
 } from '../../../../../../packages/contracts/src/catalogo.ts';
 import { CabeceraPrincipal } from '../../../components/navegacion.tsx';
 import { TarjetaProducto, idCategoriaSeguro } from './tarjeta-producto.tsx';
+import { BotonAgregar } from '../carrito/boton-agregar.tsx';
 
 export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null }) {
   const [datos, setDatos] = useState<MenuPublicoResponse | null>(inicial ?? null);
@@ -251,7 +252,15 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
                       <h2 id={headingId}>{categoria.nombre}</h2>
                       <div className="catalogo-cuadricula">
                         {categoria.productos.map((producto) => (
-                          <TarjetaProducto key={producto.id} producto={producto} />
+                          <TarjetaProducto
+                            key={producto.id}
+                            producto={producto}
+                            accion={
+                              producto.disponible ? (
+                                <BotonAgregar productoId={producto.id} nombre={producto.nombre} />
+                              ) : undefined
+                            }
+                          />
                         ))}
                       </div>
                     </section>

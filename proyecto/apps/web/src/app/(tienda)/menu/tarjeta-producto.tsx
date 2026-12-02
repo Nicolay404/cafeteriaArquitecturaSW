@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Badge } from '@cafeteria/ui';
 import {
   ETIQUETAS_ALERGENOS,
@@ -18,8 +19,15 @@ export function idCategoriaSeguro(nombre: string, indice: number): string {
   return `cat-${indice}-${slug || 'grupo'}`;
 }
 
-/** Tarjeta compartida entre la tienda pública (/menu) y la previsualización del borrador (US2.4). */
-export function TarjetaProducto({ producto }: Readonly<{ producto: ProductoPublico }>) {
+/**
+ * Tarjeta compartida entre la tienda pública (/menu) y la previsualización del borrador (US2.4).
+ * `accion` es opcional: la tienda pasa el botón «Agregar» del carrito (Spec #4, T020) y la
+ * previsualización no pasa nada.
+ */
+export function TarjetaProducto({
+  producto,
+  accion,
+}: Readonly<{ producto: ProductoPublico; accion?: ReactNode }>) {
   return (
     <article
       className={
@@ -54,6 +62,7 @@ export function TarjetaProducto({ producto }: Readonly<{ producto: ProductoPubli
             <span className="producto-alergenos">No se puede añadir al carrito</span>
           )}
         </div>
+        {accion}
       </div>
     </article>
   );
