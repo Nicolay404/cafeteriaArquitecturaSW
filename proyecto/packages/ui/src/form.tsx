@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEventHandler, ReactNode } from 'react';
 import { Icono } from './iconos.tsx';
+import type { NombreIcono } from './iconos.tsx';
 
 // Componentes base de formulario y marcos (Spec #2). Accesibilidad AAA por construcción: etiqueta
 // visible siempre, ayuda y error ligados con aria-describedby, resumen de errores que recibe el
@@ -288,6 +289,10 @@ export interface NavItem {
   label: string;
   current?: boolean;
   cta?: boolean;
+  /** Icono decorativo delante del texto (el texto sigue siendo el nombre visible). */
+  icono?: NombreIcono;
+  /** Nombre accesible más completo que el texto visible, que debe contenerlo (WCAG 2.5.3). */
+  ariaLabel?: string;
 }
 
 export interface SplitVisual {
@@ -347,7 +352,9 @@ export function SiteHeader({ nav }: Readonly<{ nav?: readonly NavItem[] }>) {
                   href={item.href}
                   className={item.cta ? 'nav-cta' : undefined}
                   aria-current={item.current ? 'page' : undefined}
+                  aria-label={item.ariaLabel}
                 >
+                  {item.icono ? <Icono nombre={item.icono} tamano={20} /> : null}
                   {item.label}
                 </a>
               ))}

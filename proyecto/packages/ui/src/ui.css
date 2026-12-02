@@ -147,6 +147,7 @@ body:has(.portada) {
 .cuenta-nav a {
   display: inline-flex;
   align-items: center;
+  gap: 0.375rem;
   min-height: 2.75rem;
   padding: 0.375rem 0.95rem;
   border-radius: var(--radio-pildora);
