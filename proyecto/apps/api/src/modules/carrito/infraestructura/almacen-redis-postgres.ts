@@ -40,6 +40,7 @@ interface DocumentoJson {
   ultimaEliminacion?:
     | { tipo: 'linea'; linea: LineaJson; posicion: number }
     | { tipo: 'vaciado'; lineas: LineaJson[] };
+  pedidosAtendidos?: string[];
 }
 
 type LineaJson = Omit<Linea, 'agregadaEn'> & { agregadaEn: string };
@@ -67,15 +68,19 @@ function aCarrito(
     version,
     ...(doc.codigoCupon === undefined ? {} : { codigoCupon: doc.codigoCupon }),
     ...(doc.ultimaEliminacion ? { ultimaEliminacion: aEliminacion(doc.ultimaEliminacion) } : {}),
+    ...(doc.pedidosAtendidos ? { pedidosAtendidos: doc.pedidosAtendidos } : {}),
   };
 }
 
 /** Lo que se guarda en la columna `documento` (las fechas pasan a ISO al serializar). */
-function documento(c: Carrito): Pick<Carrito, 'lineas' | 'codigoCupon' | 'ultimaEliminacion'> {
+function documento(
+  c: Carrito,
+): Pick<Carrito, 'lineas' | 'codigoCupon' | 'ultimaEliminacion' | 'pedidosAtendidos'> {
   return {
     lineas: c.lineas,
     ...(c.codigoCupon === undefined ? {} : { codigoCupon: c.codigoCupon }),
     ...(c.ultimaEliminacion ? { ultimaEliminacion: c.ultimaEliminacion } : {}),
+    ...(c.pedidosAtendidos ? { pedidosAtendidos: c.pedidosAtendidos } : {}),
   };
 }
 

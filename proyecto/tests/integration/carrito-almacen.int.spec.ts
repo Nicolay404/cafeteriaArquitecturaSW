@@ -73,6 +73,17 @@ describe('T007/T008/T012/T013 — almacén del carrito con Redis y Postgres real
     expect(await almacen.obtener('otra-cuenta')).toBeUndefined();
   });
 
+  test('T017: los pedidos atendidos se conservan en Redis y en Postgres', async () => {
+    const guardado = await almacen.guardar({
+      ...completo,
+      lineas: [],
+      pedidosAtendidos: ['pedido-1', 'pedido-2'],
+    });
+    expect((await almacen.obtener('cuenta-1'))?.pedidosAtendidos).toEqual(['pedido-1', 'pedido-2']);
+    await redis.del(clave('cuenta-1'));
+    expect(await almacen.obtener('cuenta-1')).toEqual(guardado);
+  });
+
   test('la lectura sale de Redis; si falta, la repone desde Postgres', async () => {
     await almacen.guardar(completo);
     await pool.query(

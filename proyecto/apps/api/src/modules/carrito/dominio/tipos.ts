@@ -38,6 +38,8 @@ export interface Carrito {
   readonly codigoCupon?: string;
   readonly ultimaEliminacion?: UltimaEliminacion;
   readonly ultimaActividad: Date;
+  /** Últimos pedidos que ya vaciaron este carrito; hacen idempotente vaciarTrasPedido (T017). */
+  readonly pedidosAtendidos?: readonly string[];
   /** Bloqueo optimista; lo incrementa el almacén al guardar (research R3). */
   readonly version: number;
 }
