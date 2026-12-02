@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Cargando, SiteFooter, StatusMessage } from '@cafeteria/ui';
 import { formatearPrecioUsd } from '../../../../../../packages/contracts/src/catalogo.ts';
-import type {
-  CarritoHttp,
-  LineaCarritoHttp,
+import {
+  unidadesEnCarrito,
+  type CarritoHttp,
+  type LineaCarritoHttp,
 } from '../../../../../../packages/contracts/src/carrito.ts';
+import { avisarCambioCarrito } from '../../../components/carrito-eventos.ts';
 import { CabeceraPrincipal } from '../../../components/navegacion.tsx';
 import * as api from './api-carrito.ts';
 import { nombreDe, textoAjuste, textoAviso, textoCupon } from './textos.ts';
@@ -80,6 +82,7 @@ export function CarritoVista() {
       return;
     }
     setEstado({ tipo: 'listo', csrf: sesion.data.csrf, carrito: carrito.data });
+    avisarCambioCarrito(unidadesEnCarrito(carrito.data));
     const avisos = carrito.data.avisos.length;
     if (avisos > 0)
       anunciar(
@@ -173,6 +176,7 @@ export function CarritoVista() {
     setOcupado(false);
     if (r.ok) {
       setEstado({ tipo: 'listo', csrf, carrito: r.data });
+      avisarCambioCarrito(unidadesEnCarrito(r.data));
       anunciar(`${mensaje(r.data)} Total: ${total(r.data.totalCentavos)}.`);
       if (r.data.ajuste) {
         const linea = r.data.lineas.find((l) => l.productoId === r.data.ajuste?.productoId);

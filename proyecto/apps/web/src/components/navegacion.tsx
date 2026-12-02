@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { SiteHeader } from '@cafeteria/ui';
 import type { NavItem } from '@cafeteria/ui';
+import { escucharCambioCarrito } from './carrito-eventos.ts';
 
 export type RolNavegacion = 'cliente' | 'personal' | 'admin' | null;
 
@@ -11,12 +12,35 @@ export function normalizarRol(rol: string | null | undefined): RolNavegacion {
   return null;
 }
 
+/** Enlace al carrito con el número de unidades en el texto y un nombre accesible completo. */
+function itemCarrito(rutaActual: string, unidades: number | undefined): NavItem {
+  const conCantidad = unidades !== undefined && unidades > 0;
+  return {
+    href: '/carrito',
+    label: conCantidad ? `Carrito (${String(unidades)})` : 'Carrito',
+    icono: 'carrito',
+    current: rutaActual === '/carrito',
+    ...(unidades !== undefined
+      ? {
+          ariaLabel:
+            unidades === 0
+              ? 'Carrito, vacío'
+              : `Carrito, ${String(unidades)} ${unidades === 1 ? 'producto' : 'productos'}`,
+        }
+      : {}),
+  };
+}
+
 /**
  * Navegación principal única para toda la aplicación, ordenada por sesión y rol.
  * Ocultar enlaces según rol mejora la claridad, pero nunca sustituye la verificación
- * de permisos y MFA en el servidor.
+ * de permisos y MFA en el servidor. El carrito solo aparece para clientes (Spec #4, T021).
  */
-export function construirNav(rol: RolNavegacion, rutaActual: string): NavItem[] {
+export function construirNav(
+  rol: RolNavegacion,
+  rutaActual: string,
+  unidadesCarrito?: number,
+): NavItem[] {
   if (!rol) {
     return [
       { href: '/', label: 'Inicio', current: rutaActual === '/' },
@@ -34,8 +58,11 @@ export function construirNav(rol: RolNavegacion, rutaActual: string): NavItem[] 
   const items: NavItem[] = [
     { href: '/', label: 'Inicio', current: rutaActual === '/' },
     { href: '/menu', label: 'Menú', current: rutaActual === '/menu' },
-    { href: '/cuenta', label: 'Mi cuenta', current: rutaActual === '/cuenta' },
   ];
+
+  if (rol === 'cliente') items.push(itemCarrito(rutaActual, unidadesCarrito));
+
+  items.push({ href: '/cuenta', label: 'Mi cuenta', current: rutaActual === '/cuenta' });
 
   if (rol === 'personal' || rol === 'admin') {
     items.push({
@@ -58,7 +85,8 @@ export function construirNav(rol: RolNavegacion, rutaActual: string): NavItem[] 
 /**
  * Cabecera compartida que muestra la navegación según la sesión y el rol.
  * Si el componente padre ya conoce el rol, pásalo en `rol` para evitar otra llamada;
- * si se omite, consulta `/api/auth/sesion` en el cliente.
+ * si se omite, consulta `/api/auth/sesion` en el cliente. Para un cliente consulta una vez
+ * cuántas unidades tiene en el carrito y se actualiza con el evento `carrito:cambio`.
  */
 export function CabeceraPrincipal({
   rutaActual,
@@ -68,6 +96,7 @@ export function CabeceraPrincipal({
   rol?: RolNavegacion;
 }>) {
   const [rolDetectado, setRolDetectado] = useState<RolNavegacion>(rol ?? null);
+  const [unidades, setUnidades] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (rol !== undefined) {
@@ -90,5 +119,31 @@ export function CabeceraPrincipal({
   }, [rol]);
 
   const rolEfectivo = rol !== undefined ? rol : rolDetectado;
-  return <SiteHeader nav={construirNav(rolEfectivo, rutaActual)} />;
+
+  useEffect(() => {
+    if (rolEfectivo !== 'cliente') return;
+    let activo = true;
+    const dejarDeEscuchar = escucharCambioCarrito((n) => {
+      if (activo) setUnidades(n);
+    });
+    void fetch('/api/carrito', { cache: 'no-store', credentials: 'same-origin' })
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ lineas?: { cantidad?: unknown }[] }>) : null,
+      )
+      .then((data) => {
+        if (!activo || !data?.lineas) return;
+        const total = data.lineas.reduce(
+          (suma, l) => suma + (typeof l.cantidad === 'number' ? l.cantidad : 0),
+          0,
+        );
+        setUnidades((previo) => previo ?? total);
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+      dejarDeEscuchar();
+    };
+  }, [rolEfectivo]);
+
+  return <SiteHeader nav={construirNav(rolEfectivo, rutaActual, unidades)} />;
 }
