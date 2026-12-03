@@ -14,6 +14,11 @@ export type {
   PreciosParaCarrito,
   ProductoParaCarrito,
 } from './aplicacion/puertos.js';
+export {
+  OlvidarClienteEliminado,
+  type CuentasParaCarrito,
+  type ResultadoOlvido,
+} from './aplicacion/olvidar-cliente.js';
 export { AlmacenRedisPostgres } from './infraestructura/almacen-redis-postgres.js';
 export { CatalogoParaCarritoAdaptador } from './infraestructura/catalogo.adaptador.js';
 export {

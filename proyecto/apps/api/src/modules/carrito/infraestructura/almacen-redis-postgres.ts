@@ -148,7 +148,8 @@ export class AlmacenRedisPostgres implements AlmacenCarritos {
 
   async borrar(cuentaId: string): Promise<void> {
     await this.pool.query('DELETE FROM cart.carts WHERE cuenta_id = $1', [cuentaId]);
-    await this.borrarRedis(cuentaId);
+    // Sin tragarse el error: si la copia no se borra, quien llama reintenta (LOPDP, T014).
+    await this.redis.del(this.clave(cuentaId));
   }
 
   /** Borra los carritos sin actividad desde `antesDe` (research R6). Devuelve cuántos. */

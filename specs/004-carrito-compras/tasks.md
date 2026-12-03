@@ -47,7 +47,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 - [x] T012 [US2] Integración: dos «dispositivos» (dos instancias del servicio) modifican el mismo carrito a la vez sin perder cambios; el segundo ve el estado más reciente (LOCAL, Docker; dep. T008; US2.1–2.2, SC-002).
 - [ ] T013 [US2] Purga diaria de carritos caducados en el worker y TTL de 30 días en Redis; test de integración (LOCAL, Docker; dep. T008; R6). Hecho: TTL y `purgarCaducados(antesDe)` con su prueba. Falta: programarla a diario en el worker (COORD: el worker es compartido).
-- [ ] T014 [US2] Consumir el evento de eliminación de cuenta de Clientes (`cliente.eliminado` en su contrato; verificar el nombre real en `main`) y borrar el carrito de forma idempotente (LOPDP).
+- [ ] T014 [US2] Consumir el evento de eliminación de cuenta de Clientes (`cliente.eliminado` en su contrato; verificar el nombre real en `main`) y borrar el carrito de forma idempotente (LOPDP). Hecha la lógica: el nombre real es `cliente.eliminado` con carga `{ personaId }`; `OlvidarClienteEliminado` traduce a `cuentaId` con `cuentaDe` de Identidad, borra en Postgres y Redis (idempotente) y, si Redis falla, lanza el error para que el evento se reintente; probado con Postgres y Redis reales. Falta (COORD): suscribirlo en el worker cuando exista el consumidor del outbox `customers.outbox_clientes` (aún no existe en `main`).
 
 ---
 
