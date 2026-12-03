@@ -86,7 +86,7 @@ Rutas relativas a `proyecto/`; `promociones/` = `apps/api/src/modules/promocione
 - [x] T020 Auditoría: insertar en `promotions.promotion_changes` en cada cambio, con test de integración (FR-014) (LOCAL; dep. T008).
 - [x] T021 Caché de vigentes en Redis con invalidación y TTL 60 s (`promociones/infraestructura/cache-vigentes.ts`), test de integración (R8) (LOCAL, Docker).
 - [x] T022 (Desbloqueada: Identidad en main.) `POST /admin/promociones/simular` (FR-013) sobre `cotizar` con `instante` futuro. Hecho: toma precios y categorías reales de Catálogo.
-- [ ] T023 BLOQUEADO(2): pantallas de administración (listar, crear, editar, simular) con `design-taste-frontend` + `frontend-design`, Playwright + axe, revisión AAA manual; requiere aprobación visual del equipo (SC-003).
+- [ ] T023 Pantallas de administración (listar, crear, editar, simular) con `design-taste-frontend` + `frontend-design`, Playwright + axe, revisión AAA manual; requiere aprobación visual del equipo (SC-003). Hecho: `/promociones` (lista con filtro, crear/editar con errores por campo, pausar/reanudar/archivar con confirmación, historial, simulador), proxy `/api/admin/promociones` y pruebas Vitest. Pendiente: E2E con Playwright + axe (necesita T027), revisión AAA manual, aprobación visual y el enlace en la navegación de admin (COORD, `navegacion.tsx` es compartido).
 - [x] T024 Medir el motor con 50 unidades y 200 promociones (< 5 ms) y registrar el resultado en `specs/005-promociones-descuentos/evidence/rendimiento.md` (LOCAL). La prueba k6 de SC-005 se suma a la del Spec 1.
 - [ ] T025 Verificar cobertura ≥ 95 % del módulo, lint, typecheck y la ejecución de `quickstart.md` (LOCAL).
 

@@ -1,0 +1,273 @@
+/* Administración de promociones (Spec #5, T023). Solo tokens del sistema de diseño del equipo
+   (packages/ui/ui.css), cuyos pares de color cumplen contraste AAA (≥ 7:1). Sin animaciones
+   propias. El elemento con más peso es el descuento de cada promoción, escrito en palabras;
+   todo lo demás queda en segundo plano. */
+
+.promo-pagina {
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.promo-rejilla {
+  display: grid;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .promo-rejilla {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.promo-rejilla h2,
+.promo-simulador h2 {
+  margin-top: 0;
+}
+
+.promo-rejilla h2:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.promo-lista-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.promo-filtro,
+.promo-grupo,
+.promo-categoria {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.promo-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  margin-block: var(--esp-4);
+}
+
+.promo-filtro legend,
+.promo-grupo > legend {
+  font-weight: 700;
+  margin-bottom: var(--esp-2);
+  padding: 0;
+}
+
+.promo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.promo-item {
+  padding: var(--esp-5);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+.promo-item-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.promo-item-cabecera h3 {
+  margin: 0;
+  margin-right: var(--esp-2);
+}
+
+.promo-item-valor {
+  font-family: var(--fuente-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--espresso);
+  margin: var(--esp-3) 0 var(--esp-1);
+}
+
+.promo-item-ventana {
+  font-weight: 600;
+  margin: 0 0 var(--esp-2);
+}
+
+.promo-item-detalle {
+  color: var(--tinta-suave);
+  margin: 0 0 var(--esp-1);
+  max-width: 65ch;
+}
+
+.promo-item-acciones {
+  margin-top: var(--esp-4);
+}
+
+.promo-editor {
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.promo-tipos,
+.promo-productos {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+@media (min-width: 40rem) {
+  .promo-tipos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.promo-fila-campos {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+@media (min-width: 40rem) {
+  .promo-fila-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.promo-editor input[type='datetime-local'],
+.promo-editor select,
+.promo-simulador input,
+.promo-simulador select {
+  min-height: 44px;
+  width: 100%;
+  padding: var(--esp-2) var(--esp-3);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-campo);
+  background: var(--blanco);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.promo-combo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.promo-combo-linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: var(--esp-3);
+  align-items: end;
+}
+
+.promo-combo-linea > .boton {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.promo-menu {
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-campo);
+  padding: var(--esp-3) var(--esp-4);
+  margin-top: var(--esp-3);
+  background: var(--blanco);
+}
+
+.promo-menu summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.promo-menu summary:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.promo-categoria {
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--borde-suave);
+}
+
+.promo-productos {
+  padding-left: var(--esp-5);
+}
+
+.promo-simulador {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.promo-simulador form {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.promo-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: var(--esp-3);
+}
+
+.promo-tabla th,
+.promo-tabla td {
+  padding: var(--esp-2) var(--esp-3);
+  border-bottom: 1px solid var(--borde-suave);
+  text-align: left;
+  vertical-align: top;
+}
+
+.promo-tabla td {
+  font-variant-numeric: tabular-nums;
+}
+
+.promo-tabla tfoot th,
+.promo-tabla tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.promo-tabla-promo {
+  display: block;
+  font-weight: 400;
+  color: var(--exito);
+}
+
+.promo-historial {
+  margin: 0 0 var(--esp-4);
+  padding-left: var(--esp-5);
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.promo-historial-autor {
+  display: block;
+  color: var(--tinta-suave);
+}
+
+.promo-id {
+  font-family: var(--fuente-codigo);
+}
+
+/* En pantallas estrechas la tabla se desplaza dentro de su marco y conserva sus encabezados. */
+.promo-tabla-marco {
+  overflow-x: auto;
+}
+
+.promo-tabla-marco:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
