@@ -29,6 +29,11 @@ export interface PreciosParaCarrito {
     sujeto?: string;
   }): Promise<Cotizacion>; // tipo Cotizacion de contracts/promociones-api.md del spec 5
 }
+
+/** Lo que el Carrito necesita de Identidad (spec 2) para atender `cliente.eliminado`. */
+export interface CuentasParaCarrito {
+  cuentaDe(personaId: string): Promise<string | null>; // CustomerAccountService.cuentaDe
+}
 ```
 
 | Puerto | Proveedor | Estado |
@@ -36,4 +41,5 @@ export interface PreciosParaCarrito {
 | `CatalogoParaCarrito` | Catálogo (spec 3) | Sin interfaz publicada; propuesta para coordinar |
 | `PreciosParaCarrito` | Promociones (spec 5) | `PromocionesApi` en borrador en `feature/spec-5`; conectar cuando se integre |
 | `clienteId` de la sesión | Identidad (spec 2) | No definido aún entre módulos; coordinar |
-| Evento `cliente.eliminado` | Clientes (spec 2) | Anunciado; el Carrito borrará el carrito del cliente |
+| Evento `cliente.eliminado` | Clientes (spec 2) | En `main` con carga `{ personaId }`. `OlvidarClienteEliminado.manejar(carga)` borra el carrito (T014); falta suscribirlo en el worker cuando exista el consumidor del outbox (COORD) |
+| `CuentasParaCarrito` | Identidad (spec 2) | `CustomerAccountService.cuentaDe` en `main`; responde también tras eliminar la cuenta (la fila queda desactivada) |

@@ -6,11 +6,13 @@ import type { Infrastructure } from './infrastructure.fixture.js';
 import { MIGRATIONS_DIR, migrate } from '../../scripts/db/migrate.js';
 import { AlmacenRedisPostgres } from '../../apps/api/src/modules/carrito/infraestructura/almacen-redis-postgres.js';
 import { CarritoService } from '../../apps/api/src/modules/carrito/aplicacion/carrito.service.js';
+import { OlvidarClienteEliminado } from '../../apps/api/src/modules/carrito/aplicacion/olvidar-cliente.js';
 import { ConflictoCarrito } from '../../apps/api/src/modules/carrito/aplicacion/puertos.js';
 import type { Carrito } from '../../apps/api/src/modules/carrito/dominio/tipos.js';
 import { CotizadorPromociones } from '../../apps/api/src/modules/promociones/index.js';
 
-// T007 (migración 030), T008 (almacén Redis + Postgres), T012 (dos dispositivos) y T013 (purga).
+// T007 (migración 030), T008 (almacén Redis + Postgres), T012 (dos dispositivos), T013 (purga)
+// y T014 (borrar el carrito de una cuenta eliminada).
 const prefijo = 'cafeteria:test';
 const T0 = new Date('2026-12-01T15:00:00.000Z');
 
@@ -149,8 +151,25 @@ describe('T007/T008/T012/T013 — almacén del carrito con Redis y Postgres real
     const v1 = await sinRedis.guardar(completo);
     expect(await sinRedis.obtener('cuenta-1')).toEqual(v1);
     await expect(sinRedis.guardar(completo)).rejects.toThrow(ConflictoCarrito);
-    await sinRedis.borrar('cuenta-1');
+    // Borrar sí exige la copia: falla para que se reintente, aunque Postgres ya quedó limpio.
+    await expect(sinRedis.borrar('cuenta-1')).rejects.toThrow();
     expect(await sinRedis.obtener('cuenta-1')).toBeUndefined();
+  });
+
+  test('T014: cliente.eliminado borra el carrito de su cuenta en Postgres y Redis', async () => {
+    await almacen.guardar(completo);
+    await almacen.guardar({ ...completo, cuentaId: 'cuenta-2' });
+    const olvidar = new OlvidarClienteEliminado({
+      almacen,
+      cuentas: { cuentaDe: (p) => Promise.resolve(p === 'persona-1' ? 'cuenta-1' : null) },
+    });
+    expect(await olvidar.manejar({ personaId: 'persona-1' })).toBe('borrado');
+    expect(await olvidar.manejar({ personaId: 'persona-1' })).toBe('borrado'); // repetido
+    expect(await almacen.obtener('cuenta-1')).toBeUndefined();
+    expect(await redis.exists(clave('cuenta-1'))).toBe(0);
+    const { rowCount } = await pool.query("SELECT 1 FROM cart.carts WHERE cuenta_id = 'cuenta-1'");
+    expect(rowCount).toBe(0);
+    expect(await almacen.obtener('cuenta-2')).toBeDefined();
   });
 
   test('borrar elimina el carrito de Postgres y de Redis', async () => {

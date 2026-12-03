@@ -46,6 +46,11 @@ export interface AlmacenCarritos {
    * versión nueva. Si otro dispositivo guardó antes, lanza ConflictoCarrito (research R3).
    */
   guardar(carrito: Carrito): Promise<Carrito>;
+  /**
+   * Borra el carrito de la fuente de verdad y de la copia rápida; idempotente. Si no puede borrar
+   * alguna de las dos, falla para que se reintente: un carrito olvidado no puede seguir guardado
+   * (LOPDP, T014).
+   */
   borrar(cuentaId: string): Promise<void>;
 }
 
