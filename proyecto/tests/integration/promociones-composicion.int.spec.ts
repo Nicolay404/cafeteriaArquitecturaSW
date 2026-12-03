@@ -74,21 +74,29 @@ describe('crearPromociones — módulo conectado con Postgres y Redis reales', (
   test('crear, editar y cambiar de estado invalidan la caché al momento', async () => {
     const promociones = crear();
     expect((await promociones.cotizador.cotizar({ lineas: [cafe] })).descuentoCentavos).toBe(0);
-    const p = await promociones.administrar.crear(
-      {
-        nombre: 'Navidad',
-        valor: { tipo: 'porcentaje', puntosBasicos: 2000 },
-        alcance: { productoIds: [], categoriaIds: ['calientes'], menuIds: [] },
-        inicio: new Date('2026-12-20T05:00:00.000Z'),
-        fin: new Date('2026-12-26T05:00:00.000Z'),
-        prioridad: 0,
-        acumulable: false,
-      },
+    const datos = {
+      nombre: 'Navidad',
+      valor: { tipo: 'porcentaje' as const, puntosBasicos: 2000 },
+      alcance: { productoIds: [], categoriaIds: ['calientes'], menuIds: [] },
+      inicio: new Date('2026-12-20T05:00:00.000Z'),
+      fin: new Date('2026-12-26T05:00:00.000Z'),
+      prioridad: 0,
+      acumulable: false,
+    };
+    const p = await promociones.administrar.crear(datos, 'admin-1');
+    expect((await promociones.cotizador.cotizar({ lineas: [cafe] })).descuentoCentavos).toBe(100);
+    const editada = await promociones.administrar.actualizar(
+      p.id,
+      p.version,
+      { ...datos, valor: { tipo: 'porcentaje', puntosBasicos: 5000 } },
       'admin-1',
     );
-    expect((await promociones.cotizador.cotizar({ lineas: [cafe] })).descuentoCentavos).toBe(100);
-    await promociones.administrar.cambiarEstado(p.id, p.version, 'pausar', 'admin-1');
+    expect((await promociones.cotizador.cotizar({ lineas: [cafe] })).descuentoCentavos).toBe(250);
+    await promociones.administrar.cambiarEstado(editada.id, editada.version, 'pausar', 'admin-1');
     expect((await promociones.cotizador.cotizar({ lineas: [cafe] })).descuentoCentavos).toBe(0);
+    expect((await promociones.administrar.obtener(p.id))?.estado).toBe('pausada');
+    const pausadas = await promociones.administrar.listar({ estado: 'pausada' });
+    expect(pausadas.map((x) => x.id)).toEqual([p.id]);
   });
 
   test('los intentos fallidos de cupón se limitan con Redis', async () => {

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PromocionHttp } from '../../../../../../packages/contracts/src/promociones.ts';
+import * as api from './api-promociones.ts';
 import { PromocionesAdminPanel } from './panel.tsx';
 
 afterEach(() => {
@@ -68,6 +69,8 @@ function simularApi(
       const responder = (r: Respuesta) =>
         new Response(JSON.stringify(r.body), { status: r.status });
       if (url === '/api/auth/sesion') return responder({ status: 200, body: sesion });
+      const ruta = rutas[`${llamada.method} ${url}`];
+      if (ruta) return responder(ruta(llamada));
       if (url === '/api/admin/catalogo/menus')
         return responder({
           status: 200,
@@ -75,8 +78,6 @@ function simularApi(
         });
       if (url === '/api/admin/catalogo/menus/m1')
         return responder({ status: 200, body: DETALLE_MENU });
-      const ruta = rutas[`${llamada.method} ${url}`];
-      if (ruta) return responder(ruta(llamada));
       return responder({ status: 404, body: { codigo: 'no_encontrado', mensaje: 'No existe.' } });
     }),
   );
@@ -278,5 +279,154 @@ describe('PromocionesAdminPanel (T023)', () => {
       lineas: [{ productoId: 'p1', cantidad: 2 }],
       codigoCupon: 'NAVIDAD',
     });
+  });
+  it('crea una promoción, cierra el formulario y recarga la lista', async () => {
+    let creada = false;
+    simularApi({
+      'GET /api/admin/promociones': () => ({ status: 200, body: creada ? [PROMO] : [] }),
+      'POST /api/admin/promociones': () => {
+        creada = true;
+        return { status: 201, body: PROMO };
+      },
+    });
+    render(<PromocionesAdminPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nueva promoción' }));
+    fireEvent.change(campo('promo-nombre'), { target: { value: 'Navidad 20 %' } });
+    fireEvent.change(campo('promo-porcentaje'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear promoción' }));
+    expect(await screen.findByText('Promoción «Navidad 20 %» creada.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Nueva promoción' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Navidad 20 %' })).toBeTruthy();
+  });
+
+  it('filtra por estado y avisa si fallan el catálogo o la lista', async () => {
+    const llamadas = simularApi({
+      'GET /api/admin/promociones': () => ({ status: 200, body: [PROMO] }),
+      'GET /api/admin/promociones?estado=pausada': () => ({
+        status: 500,
+        body: { codigo: 'error', mensaje: 'Fallo al filtrar.' },
+      }),
+      'GET /api/admin/catalogo/menus': () => ({
+        status: 500,
+        body: { codigo: 'error', mensaje: 'Catálogo caído.' },
+      }),
+    });
+    render(<PromocionesAdminPanel />);
+    expect(await screen.findByText('No se cargó el catálogo: Catálogo caído.')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Pausadas'));
+    expect(await screen.findByText('Fallo al filtrar.')).toBeTruthy();
+    expect(llamadas.some((l) => l.url === '/api/admin/promociones?estado=pausada')).toBe(true);
+  });
+
+  it('cancelar el archivado no envía nada y un fallo del historial se anuncia', async () => {
+    const llamadas = simularApi({
+      'GET /api/admin/promociones': () => ({ status: 200, body: [PROMO] }),
+      [`GET /api/admin/promociones/${ID}`]: () => ({
+        status: 500,
+        body: { codigo: 'error', mensaje: 'No se pudo leer el historial.' },
+      }),
+    });
+    render(<PromocionesAdminPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Archivar' }));
+    const dialogo = await screen.findByRole('dialog');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(llamadas.some((l) => l.url.endsWith('/archivar'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver historial' }));
+    expect(await screen.findByText('No se pudo leer el historial.')).toBeTruthy();
+  });
+
+  it('el simulador valida cantidades, muestra errores de la API y el cupón con mínimo', async () => {
+    let intento = 0;
+    simularApi({
+      'GET /api/admin/promociones': () => ({ status: 200, body: [] }),
+      'POST /api/admin/promociones/simular': () => {
+        intento += 1;
+        if (intento === 1)
+          return {
+            status: 400,
+            body: {
+              codigo: 'datos_invalidos',
+              mensaje: 'Datos inválidos',
+              campos: [{ campo: 'instante', mensaje: 'La fecha no es válida.' }],
+            },
+          };
+        return {
+          status: 201,
+          body: {
+            instante: '2026-12-21T15:00:00.000Z',
+            lineas: [
+              {
+                productoId: 'p1',
+                cantidad: 1,
+                precioBaseCentavos: 250,
+                subtotalCentavos: 250,
+                descuentoCentavos: 0,
+                totalCentavos: 250,
+                promociones: [],
+              },
+            ],
+            subtotalCentavos: 250,
+            descuentoCentavos: 0,
+            totalCentavos: 250,
+            promocionesAplicadas: [],
+            cupon: { estado: 'monto_minimo', faltanteCentavos: 500 },
+          },
+        };
+      },
+    });
+    render(<PromocionesAdminPanel />);
+    await waitFor(() =>
+      expect(campo('sim-linea-0-producto').querySelectorAll('option').length).toBe(2),
+    );
+    fireEvent.change(campo('sim-instante'), { target: { value: '2026-12-21T10:00' } });
+    fireEvent.change(campo('sim-linea-0-producto'), { target: { value: 'p1' } });
+    fireEvent.change(campo('sim-linea-0-cantidad'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calcular precio' }));
+    expect(
+      (await screen.findAllByText('Cada cantidad debe ser un entero desde 1.')).length,
+    ).toBeGreaterThan(0);
+
+    fireEvent.change(campo('sim-linea-0-cantidad'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir otro producto' }));
+    expect(campo('sim-linea-1-producto')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Calcular precio' }));
+    expect(await screen.findByText('La fecha no es válida.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Calcular precio' }));
+    expect(await screen.findByText(/le faltan .+ para la compra mínima del cupón/)).toBeTruthy();
+    expect(screen.getByText(/Ninguna promoción se aplica/)).toBeTruthy();
+  });
+});
+
+describe('api-promociones', () => {
+  it('ordena categorías y productos del catálogo y avisa si no hay conexión', async () => {
+    simularApi({
+      'GET /api/admin/catalogo/menus/m1': () => ({
+        status: 200,
+        body: {
+          ...DETALLE_MENU,
+          categorias: [
+            { id: 'c2', menuId: 'm1', nombre: 'Postres', orden: 1 },
+            { id: 'c1', menuId: 'm1', nombre: 'Bebidas', orden: 0 },
+          ],
+          productos: [
+            { id: 'p2', categoriaId: 'c1', nombre: 'Té', precioCentavos: 200, orden: 1 },
+            { id: 'p1', categoriaId: 'c1', nombre: 'Café', precioCentavos: 250, orden: 0 },
+          ],
+        },
+      }),
+    });
+    const r = await api.catalogo();
+    expect(r.ok && r.data[0]?.categorias.map((c) => c.nombre)).toEqual(['Bebidas', 'Postres']);
+    expect(r.ok && r.data[0]?.categorias[0]?.productos.map((p) => p.id)).toEqual(['p1', 'p2']);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('sin red'))),
+    );
+    const fallo = await api.listar();
+    expect(fallo).toMatchObject({ ok: false, status: 0, error: { codigo: 'sin_conexion' } });
   });
 });
