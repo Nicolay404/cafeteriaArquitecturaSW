@@ -20,14 +20,7 @@ function itemCarrito(rutaActual: string, unidades: number | undefined): NavItem 
     label: conCantidad ? `Carrito (${String(unidades)})` : 'Carrito',
     icono: 'carrito',
     current: rutaActual === '/carrito',
-    ...(unidades !== undefined
-      ? {
-          ariaLabel:
-            unidades === 0
-              ? 'Carrito, vacío'
-              : `Carrito, ${String(unidades)} ${unidades === 1 ? 'producto' : 'productos'}`,
-        }
-      : {}),
+    ...(unidades === undefined ? {} : { ariaLabel: nombreAccesibleCarrito(unidades) }),
   };
 }
 
@@ -36,6 +29,12 @@ function itemCarrito(rutaActual: string, unidades: number | undefined): NavItem 
  * Ocultar enlaces según rol mejora la claridad, pero nunca sustituye la verificación
  * de permisos y MFA en el servidor. El carrito solo aparece para clientes (Spec #4, T021).
  */
+/** Nombre accesible del enlace al carrito: incluye el texto visible y cuántos productos hay. */
+function nombreAccesibleCarrito(unidades: number): string {
+  if (unidades === 0) return 'Carrito, vacío';
+  return `Carrito, ${String(unidades)} ${unidades === 1 ? 'producto' : 'productos'}`;
+}
+
 export function construirNav(
   rol: RolNavegacion,
   rutaActual: string,

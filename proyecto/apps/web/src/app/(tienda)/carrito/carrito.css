@@ -116,6 +116,10 @@
 
 .carrito-linea-cantidad {
   grid-area: cantidad;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--esp-2);

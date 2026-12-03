@@ -64,8 +64,7 @@ function avisosInformativos(
 }
 
 const mismaVista = (a: VistaLinea | undefined, b: VistaLinea): boolean =>
-  a !== undefined &&
-  a.precioBaseCentavos === b.precioBaseCentavos &&
+  a?.precioBaseCentavos === b.precioBaseCentavos &&
   a.promocionIds.length === b.promocionIds.length &&
   a.promocionIds.every((id, i) => id === b.promocionIds[i]);
 
