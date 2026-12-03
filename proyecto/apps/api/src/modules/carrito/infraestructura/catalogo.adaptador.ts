@@ -44,10 +44,17 @@ export class CatalogoParaCarritoAdaptador implements CatalogoParaCarrito {
       return categorias;
     };
 
-    for (const id of unicos) {
-      const snap = await this.consulta.obtenerProductoPublicado(id);
-      if (!snap) continue;
-      const categorias = await categoriasDe(snap.menuId, snap.numeroVersion);
+    // En paralelo; las versiones de menú se piden una sola vez porque se guarda la promesa.
+    const leidos = await Promise.all(
+      unicos.map(async (id) => {
+        const snap = await this.consulta.obtenerProductoPublicado(id);
+        if (!snap) return undefined;
+        return { id, snap, categorias: await categoriasDe(snap.menuId, snap.numeroVersion) };
+      }),
+    );
+    for (const leido of leidos) {
+      if (!leido) continue;
+      const { id, snap, categorias } = leido;
       resultado.set(id, {
         productoId: snap.productoId,
         nombre: snap.nombre,

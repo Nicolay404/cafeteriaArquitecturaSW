@@ -96,7 +96,7 @@ export interface CarritoApi {
 const INTENTOS_ANTE_CONFLICTO = 3;
 
 const disponibleAhora = (p: ProductoParaCarrito | undefined): p is ProductoParaCarrito =>
-  p !== undefined && p.estado === 'disponible' && p.dentroDeHorario;
+  p?.estado === 'disponible' && p.dentroDeHorario;
 
 export class CarritoService implements CarritoApi {
   private readonly reloj: Reloj;
@@ -196,7 +196,7 @@ export class CarritoService implements CarritoApi {
     pedidoId: string,
     pedidas?: readonly LineaPedida[],
   ): Promise<void> {
-    for (let intento = 1; ; intento += 1) {
+    await this.conReintentos(async () => {
       const ahora = this.reloj();
       const guardado = await this.deps.almacen.obtener(clienteId);
       if (!guardado) return;
@@ -206,14 +206,8 @@ export class CarritoService implements CarritoApi {
         pedidas,
         ahora,
       );
-      if (!cambio) return;
-      try {
-        await this.deps.almacen.guardar(carrito);
-        return;
-      } catch (error) {
-        if (!(error instanceof ConflictoCarrito) || intento >= INTENTOS_ANTE_CONFLICTO) throw error;
-      }
-    }
+      if (cambio) await this.deps.almacen.guardar(carrito);
+    });
   }
 
   private async producto(productoId: string): Promise<ProductoParaCarrito | undefined> {
@@ -226,19 +220,25 @@ export class CarritoService implements CarritoApi {
     cuentaId: string,
     cambio: (carrito: Carrito, ahora: Date) => ResultadoCambio,
   ): Promise<VistaCarrito> {
-    for (let intento = 1; ; intento += 1) {
+    return this.conReintentos(async () => {
       const ahora = this.reloj();
       const guardado = await this.deps.almacen.obtener(cuentaId);
       const actual = guardado
         ? vigente(guardado, ahora, this.limites)
         : carritoVacio(cuentaId, ahora);
       const { carrito, ajuste } = cambio(actual, ahora);
-      try {
-        const nuevo = await this.deps.almacen.guardar(carrito);
-        return await this.construirVista(nuevo, ahora, ajuste);
-      } catch (error) {
-        if (!(error instanceof ConflictoCarrito) || intento >= INTENTOS_ANTE_CONFLICTO) throw error;
-      }
+      const nuevo = await this.deps.almacen.guardar(carrito);
+      return this.construirVista(nuevo, ahora, ajuste);
+    });
+  }
+
+  /** Repite el paso (que relee el carrito) si otro dispositivo guardó antes, hasta el límite. */
+  private async conReintentos<T>(paso: () => Promise<T>, intento = 1): Promise<T> {
+    try {
+      return await paso();
+    } catch (error) {
+      if (!(error instanceof ConflictoCarrito) || intento >= INTENTOS_ANTE_CONFLICTO) throw error;
+      return this.conReintentos(paso, intento + 1);
     }
   }
 

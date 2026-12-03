@@ -47,11 +47,12 @@ export function BotonAgregar({
     }
     const unidades = unidadesEnCarrito(r.data);
     avisarCambioCarrito(unidades);
+    const productos = unidades === 1 ? 'producto' : 'productos';
     setMensaje({
       tono: 'ok',
       texto: r.data.ajuste
         ? textoAjuste(r.data.ajuste, nombre)
-        : `Añadido. Tienes ${String(unidades)} ${unidades === 1 ? 'producto' : 'productos'} en el carrito.`,
+        : `Añadido. Tienes ${String(unidades)} ${productos} en el carrito.`,
     });
   }
 
