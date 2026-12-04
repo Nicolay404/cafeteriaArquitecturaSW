@@ -2,8 +2,9 @@
 
 Todos requieren rol `admin` con MFA verificado en el servidor (`@Access` de Identidad) y la
 cabecera `x-csrf-token` en los métodos que cambian datos. Están detrás del flag
-`promociones.admin` (`deps.isEnabled`, se registra en T027): si está apagado, todas las rutas
-responden 404. Los tipos compartidos están
+`promociones-habilitado` (apagado por defecto; `deps.isEnabled`, registrado en T027): si está
+apagado, todas las rutas responden 404 y el carrito cotiza a precio base, sin promociones ni
+cupones. Los tipos compartidos están
 en `packages/contracts/src/promociones.ts`.
 
 | Método y ruta | Uso | Respuestas |
