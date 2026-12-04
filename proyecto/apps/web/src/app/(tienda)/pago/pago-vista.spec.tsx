@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PagoVista } from './pago-vista.tsx';
-import { parsearDolaresACentavos } from './tipos.ts';
+import { parsearDolaresACentavos, tonoEstadoPago } from './tipos.ts';
 
 const ORDER_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -20,6 +20,10 @@ describe('PagoVista — flujo de pagos del cliente (Spec #7 T030–T033)', () =>
     expect(parsearDolaresACentavos('-1')).toBeNull();
     expect(parsearDolaresACentavos('abc')).toBeNull();
     expect(parsearDolaresACentavos('1.234')).toBeNull();
+    expect(tonoEstadoPago('approved')).toBe('ok');
+    expect(tonoEstadoPago('rejected')).toBe('error');
+    expect(tonoEstadoPago('refunded')).toBe('warning');
+    expect(tonoEstadoPago('pending')).toBe('warning');
   });
 
   it('permite pagar con tarjeta sandbox, manejar rechazo y reintentar hasta aprobar sin campos PAN/CVV', async () => {
@@ -221,5 +225,142 @@ describe('PagoVista — flujo de pagos del cliente (Spec #7 T030–T033)', () =>
     fireEvent.click(await screen.findByRole('radio', { name: /Efectivo en mostrador/ }));
     fireEvent.click(screen.getByRole('button', { name: /Continuar con Efectivo en mostrador/ }));
     expect(await screen.findByText(/Acércate a caja para pagar/)).toBeTruthy();
+  });
+
+  it('cubre sin sesión, sin pedido activo, pago previo existente y errores de archivo/red', async () => {
+    // 1. Sin sesión
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    );
+    render(<PagoVista orderIdInicial={ORDER_ID} />);
+    expect(await screen.findByText(/Inicia sesión para pagar tu pedido/)).toBeTruthy();
+    cleanup();
+
+    // 2. Sesión activa sin orderId
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ rol: 'cliente', csrf: 'c' }), { status: 200 }),
+      ),
+    );
+    render(<PagoVista orderIdInicial="" />);
+    expect(await screen.findByText(/Selecciona un pedido pendiente/)).toBeTruthy();
+    cleanup();
+
+    // 3. Pago por transferencia ya existente con comprobante previo
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/sesion')) {
+          return new Response(JSON.stringify({ rol: 'cliente', csrf: 'c' }), { status: 200 });
+        }
+        if (url.endsWith(`/api/payments/order/${ORDER_ID}`)) {
+          return new Response(
+            JSON.stringify({
+              id: 'pay-prev-1',
+              orderId: ORDER_ID,
+              customerId: 'cli-1',
+              method: 'transfer',
+              status: 'pending',
+              amountCents: 1300,
+              currency: 'USD',
+              externalReference: null,
+              failureReason: null,
+              createdAt: '2026-12-04T09:00:00.000Z',
+              receipt: {
+                id: 'rec-prev',
+                paymentId: 'pay-prev-1',
+                fileName: 'prev.jpg',
+                originalName: 'mi-foto.jpg',
+                mimeType: 'image/jpeg',
+                fileSizeBytes: 5000,
+                status: 'pending_verification',
+                retentionUntil: '2027-03-04T09:00:00.000Z',
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+    render(<PagoVista orderIdInicial={ORDER_ID} />);
+    expect(await screen.findByText(/mi-foto\.jpg/)).toBeTruthy();
+    cleanup();
+
+    // 4. Error de API al iniciar pago y archivo > 5 MB
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/sesion')) {
+          return new Response(JSON.stringify({ rol: 'cliente', csrf: 'c' }), { status: 200 });
+        }
+        if (url.endsWith('/api/payments/intent') && init?.method === 'POST') {
+          return new Response(JSON.stringify({ message: 'Límite de efectivo excedido' }), {
+            status: 422,
+          });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+    render(<PagoVista orderIdInicial={ORDER_ID} amountCentsInicial={900} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Continuar con Tarjeta de crédito o débito/ }),
+    );
+    expect(await screen.findByText('Límite de efectivo excedido')).toBeTruthy();
+  });
+
+  it('rechaza archivo de comprobante mayor a 5 MB y maneja fallo de subida', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/sesion')) {
+          return new Response(JSON.stringify({ rol: 'cliente', csrf: 'c' }), { status: 200 });
+        }
+        if (url.endsWith('/api/payments/intent') && init?.method === 'POST') {
+          return new Response(
+            JSON.stringify({
+              paymentId: 'pay-big-1',
+              orderId: ORDER_ID,
+              customerId: 'cli-1',
+              method: 'transfer',
+              status: 'pending',
+              amountCents: 800,
+              currency: 'USD',
+              gatewaySession: null,
+              transferDetails: null,
+              createdAt: '2026-12-04T09:00:00.000Z',
+            }),
+            { status: 201 },
+          );
+        }
+        if (url.endsWith('/api/payments/pay-big-1/receipt') && init?.method === 'POST') {
+          return new Response(JSON.stringify({ mensaje: 'Error guardando archivo' }), {
+            status: 500,
+          });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<PagoVista orderIdInicial={ORDER_ID} amountCentsInicial={800} />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Transferencia bancaria/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar con Transferencia bancaria/ }));
+
+    const fileInput = await screen.findByLabelText(/Comprobante de transferencia/);
+    const bigFile = new File(['x'], 'grande.pdf', { type: 'application/pdf' });
+    Object.defineProperty(bigFile, 'size', { value: 6 * 1024 * 1024 });
+    fireEvent.change(fileInput, { target: { files: [bigFile] } });
+    expect(screen.getByText(/supera el límite máximo de 5 MB/)).toBeTruthy();
+
+    fireEvent.change(fileInput, { target: { files: [] } });
+    const okFile = new File(['ok'], 'ok.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [okFile] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
+    expect(await screen.findByText('Error guardando archivo')).toBeTruthy();
   });
 });
