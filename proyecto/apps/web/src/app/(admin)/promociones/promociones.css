@@ -54,6 +54,28 @@
   margin-block: var(--esp-4);
 }
 
+/* Cada opción del filtro se pulsa en toda su etiqueta, de al menos 44 px (WCAG 2.5.5 AAA). */
+.promo-filtro .campo-casilla {
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.promo-filtro input[type='radio'] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--espresso);
+}
+
+.promo-filtro label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline-end: var(--esp-2);
+  cursor: pointer;
+}
+
 .promo-filtro legend,
 .promo-grupo > legend {
   font-weight: 700;

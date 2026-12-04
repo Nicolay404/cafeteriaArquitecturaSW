@@ -41,15 +41,18 @@ function Resultado({
   return (
     <section className="promo-resultado" aria-labelledby="promo-resultado-titulo">
       <h3 id="promo-resultado-titulo">Resultado de la simulación</h3>
-      {/* Desplazable con teclado cuando no cabe (WCAG 2.1.1). */}
+      {/* Desplazable con teclado cuando no cabe (WCAG 2.1.1). Se nombra con el título de la
+          tabla: si repitiera el de la sección habría dos regiones iguales (axe landmark-unique). */}
       <div
         className="promo-tabla-marco"
         tabIndex={0}
         role="region"
-        aria-labelledby="promo-resultado-titulo"
+        aria-labelledby="promo-resultado-tabla"
       >
         <table className="promo-tabla">
-          <caption className="solo-lectores">Precio de cada producto con las promociones</caption>
+          <caption id="promo-resultado-tabla" className="solo-lectores">
+            Precio de cada producto con las promociones
+          </caption>
           <thead>
             <tr>
               <th scope="col">Producto</th>
