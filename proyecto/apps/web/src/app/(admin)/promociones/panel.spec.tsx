@@ -273,6 +273,11 @@ describe('PromocionesAdminPanel (T023)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Calcular precio' }));
 
     expect(await screen.findByRole('table')).toBeTruthy();
+    // La sección y la caja desplazable de la tabla tienen nombres distintos (axe landmark-unique).
+    expect(screen.getByRole('region', { name: 'Resultado de la simulación' })).toBeTruthy();
+    expect(
+      screen.getByRole('region', { name: 'Precio de cada producto con las promociones' }),
+    ).toBeTruthy();
     expect(screen.getByText('El cupón se aplicó.')).toBeTruthy();
     expect(llamadas.find((l) => l.url.endsWith('/simular'))?.body).toEqual({
       instante: '2026-12-21T10:00',
