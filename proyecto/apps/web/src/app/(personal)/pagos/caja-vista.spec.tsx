@@ -17,44 +17,52 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function makeOpPayment(overrides: Record<string, unknown>) {
+  return {
+    id: 'pay-1',
+    orderId: 'ord-1',
+    customerId: 'cli-1',
+    method: 'cash',
+    status: 'pending',
+    amountCents: 750,
+    currency: 'USD',
+    externalReference: null,
+    failureReason: null,
+    createdAt: '2026-12-04T09:00:00.000Z',
+    receipt: null,
+    ...overrides,
+  };
+}
+
+function mockCajaFetch(
+  sesion: Record<string, unknown>,
+  handlers: (url: string, init?: RequestInit) => Response | null,
+) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/sesion')) return Response.json(sesion);
+      return handlers(url, init) ?? new Response('{}', { status: 404 });
+    }),
+  );
+}
+
 describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
   it('restringe acceso a clientes y permite al personal cobrar en efectivo y verificar transferencias', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ rol: 'cliente', mfaVerificado: false }), { status: 200 }),
-      ),
-    );
+    mockCajaFetch({ rol: 'cliente', mfaVerificado: false }, () => null);
     render(<CajaPagosVista />);
     expect(await screen.findByText(/Acceso restringido al personal/)).toBeTruthy();
     cleanup();
 
     let pendientes = [
-      {
-        id: 'pay-cash-1',
-        orderId: 'ord-cash-1',
-        customerId: 'cli-1',
-        method: 'cash',
-        status: 'pending',
-        amountCents: 750,
-        currency: 'USD',
-        externalReference: null,
-        failureReason: null,
-        createdAt: '2026-12-04T09:00:00.000Z',
-        receipt: null,
-      },
-      {
+      makeOpPayment({ id: 'pay-cash-1', orderId: 'ord-cash-1', method: 'cash', amountCents: 750 }),
+      makeOpPayment({
         id: 'pay-tr-1',
         orderId: 'ord-tr-1',
         customerId: 'cli-2',
         method: 'transfer',
-        status: 'pending',
         amountCents: 1200,
-        currency: 'USD',
-        externalReference: null,
-        failureReason: null,
-        createdAt: '2026-12-04T09:01:00.000Z',
         receipt: {
           id: 'rec-1',
           paymentId: 'pay-tr-1',
@@ -65,33 +73,21 @@ describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
           status: 'pending_verification',
           retentionUntil: '2027-03-04T09:00:00.000Z',
         },
-      },
+      }),
     ];
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        if (url.endsWith('/api/auth/sesion')) {
-          return new Response(
-            JSON.stringify({ rol: 'personal', mfaVerificado: true, csrf: 'csrf-p' }),
-            { status: 200 },
-          );
-        }
-        if (url.endsWith('/api/payments/pending')) {
-          return new Response(JSON.stringify({ payments: pendientes }), { status: 200 });
-        }
-        if (url.endsWith('/api/payments/pay-cash-1/collect-cash') && init?.method === 'POST') {
-          pendientes = pendientes.filter((p) => p.id !== 'pay-cash-1');
-          return new Response(JSON.stringify({ changeCents: 250 }), { status: 200 });
-        }
-        if (url.endsWith('/api/payments/pay-tr-1/verify-transfer') && init?.method === 'POST') {
-          pendientes = pendientes.filter((p) => p.id !== 'pay-tr-1');
-          return new Response(JSON.stringify({ paymentStatus: 'rejected' }), { status: 200 });
-        }
-        return new Response('{}', { status: 404 });
-      }),
-    );
+    mockCajaFetch({ rol: 'personal', mfaVerificado: true, csrf: 'csrf-p' }, (url, init) => {
+      if (url.endsWith('/api/payments/pending')) return Response.json({ payments: pendientes });
+      if (url.endsWith('/api/payments/pay-cash-1/collect-cash') && init?.method === 'POST') {
+        pendientes = pendientes.filter((p) => p.id !== 'pay-cash-1');
+        return Response.json({ changeCents: 250 });
+      }
+      if (url.endsWith('/api/payments/pay-tr-1/verify-transfer') && init?.method === 'POST') {
+        pendientes = pendientes.filter((p) => p.id !== 'pay-tr-1');
+        return Response.json({ paymentStatus: 'rejected' });
+      }
+      return null;
+    });
 
     render(<CajaPagosVista />);
     const inputEfectivo = await screen.findByLabelText(
@@ -107,12 +103,12 @@ describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
       expect(screen.getAllByText(/Cobro en efectivo registrado/).length).toBeGreaterThan(0);
     });
 
-    // Rechazar transferencia en diálogo nativo con motivo obligatorio
     fireEvent.click(
       screen.getByRole('button', { name: /Rechazar transferencia del pedido ord-tr-1/ }),
     );
-    const inputMotivo = screen.getByLabelText(/Motivo del rechazo/);
-    fireEvent.change(inputMotivo, { target: { value: 'Comprobante borroso' } });
+    fireEvent.change(screen.getByLabelText(/Motivo del rechazo/), {
+      target: { value: 'Comprobante borroso' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar rechazo' }));
 
     await waitFor(() => {
@@ -124,80 +120,47 @@ describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
 
   it('cubre aprobación de transferencia, monto insuficiente, motivo corto y errores de servidor/red', async () => {
     const pagosMock = [
-      {
-        id: 'pay-c2',
-        orderId: 'ord-c2',
-        customerId: 'cli-1',
-        method: 'cash',
-        status: 'pending',
-        amountCents: 1000,
-        currency: 'USD',
-        externalReference: null,
-        failureReason: null,
-        createdAt: '2026-12-04T09:00:00.000Z',
-        receipt: null,
-      },
-      {
+      makeOpPayment({ id: 'pay-c2', orderId: 'ord-c2', method: 'cash', amountCents: 1000 }),
+      makeOpPayment({
         id: 'pay-t2',
         orderId: 'ord-t2',
         customerId: 'cli-2',
         method: 'transfer',
-        status: 'pending',
         amountCents: 1500,
-        currency: 'USD',
-        externalReference: null,
-        failureReason: null,
-        createdAt: '2026-12-04T09:01:00.000Z',
-        receipt: null,
-      },
+      }),
     ];
     let failNext = true;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        if (url.endsWith('/api/auth/sesion')) {
-          return new Response(
-            JSON.stringify({ rol: 'admin', mfaVerificado: true, csrf: 'csrf-a' }),
-            { status: 200 },
-          );
+    mockCajaFetch({ rol: 'admin', mfaVerificado: true, csrf: 'csrf-a' }, (url, init) => {
+      if (url.endsWith('/api/payments/pending')) return Response.json({ payments: pagosMock });
+      if (url.endsWith('/api/payments/pay-c2/collect-cash') && init?.method === 'POST') {
+        return Response.json({ message: 'Caja cerrada' }, { status: 400 });
+      }
+      if (url.endsWith('/api/payments/pay-t2/verify-transfer') && init?.method === 'POST') {
+        if (failNext) {
+          failNext = false;
+          return Response.json({ mensaje: 'Fallo al verificar' }, { status: 500 });
         }
-        if (url.endsWith('/api/payments/pending')) {
-          return new Response(JSON.stringify({ payments: pagosMock }), { status: 200 });
-        }
-        if (url.endsWith('/api/payments/pay-c2/collect-cash') && init?.method === 'POST') {
-          return new Response(JSON.stringify({ message: 'Caja cerrada' }), { status: 400 });
-        }
-        if (url.endsWith('/api/payments/pay-t2/verify-transfer') && init?.method === 'POST') {
-          if (failNext) {
-            failNext = false;
-            return new Response(JSON.stringify({ mensaje: 'Fallo al verificar' }), { status: 500 });
-          }
-          return new Response(JSON.stringify({ paymentStatus: 'approved' }), { status: 200 });
-        }
-        return new Response('{}', { status: 404 });
-      }),
-    );
+        return Response.json({ paymentStatus: 'approved' });
+      }
+      return null;
+    });
 
     render(<CajaPagosVista />);
     const input = await screen.findByLabelText(/Monto recibido en USD para pedido ord-c2/);
 
-    // Monto insuficiente
     fireEvent.change(input, { target: { value: '5.00' } });
     fireEvent.click(
       screen.getByRole('button', { name: /Registrar cobro en efectivo del pedido ord-c2/ }),
     );
     expect(await screen.findByText(/Ingresa un monto recibido válido igual o mayor/)).toBeTruthy();
 
-    // Error del servidor al cobrar efectivo
     fireEvent.change(input, { target: { value: '12.00' } });
     fireEvent.click(
       screen.getByRole('button', { name: /Registrar cobro en efectivo del pedido ord-c2/ }),
     );
     expect(await screen.findByText('Caja cerrada')).toBeTruthy();
 
-    // Sin comprobante adjunto + error al aprobar + éxito al aprobar
     expect(screen.getByText(/Aún sin comprobante adjunto/)).toBeTruthy();
     const btnAprobar = screen.getByRole('button', {
       name: /Aprobar transferencia del pedido ord-t2/,
@@ -210,7 +173,6 @@ describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
       (await screen.findAllByText(/Transferencia aprobada para el pedido ord-t2/)).length,
     ).toBeGreaterThan(0);
 
-    // Motivo corto y cancelar en diálogo
     fireEvent.click(
       screen.getByRole('button', { name: /Rechazar transferencia del pedido ord-t2/ }),
     );
@@ -220,17 +182,9 @@ describe('CajaPagosVista — vista operativa de caja (Spec #7 T034)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   });
 
-  it('maneja fallo al cargar sesión y fallo HTTP al consultar pendientes', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input).endsWith('/api/auth/sesion')) {
-          return new Response(JSON.stringify({ rol: 'personal', mfaVerificado: true, csrf: 'c' }), {
-            status: 200,
-          });
-        }
-        return new Response(JSON.stringify({ mensaje: 'Servicio saturado' }), { status: 503 });
-      }),
+  it('maneja fallo HTTP al consultar pendientes y listas vacías', async () => {
+    mockCajaFetch({ rol: 'personal', mfaVerificado: true, csrf: 'c' }, () =>
+      Response.json({ mensaje: 'Servicio saturado' }, { status: 503 }),
     );
     render(<CajaPagosVista />);
     expect(await screen.findByText('Servicio saturado')).toBeTruthy();

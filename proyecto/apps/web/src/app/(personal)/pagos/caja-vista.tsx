@@ -77,10 +77,30 @@ export function CajaPagosVista() {
     };
   }, [cargarPendientes]);
 
+  async function enviarAccionCaja<T>(
+    url: string,
+    body: Record<string, unknown>,
+    fallbackError: string,
+  ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+    if (!sesion) return { ok: false, error: fallbackError };
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-csrf-token': sesion.csrf,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string; mensaje?: string };
+      return { ok: false, error: err.message ?? err.mensaje ?? fallbackError };
+    }
+    return { ok: true, data: (await res.json()) as T };
+  }
+
   async function cobrarEfectivo(pago: OperationalPaymentUi) {
     if (!sesion || ocupadoId) return;
-    const raw = recibidoPorPago[pago.id] ?? '';
-    const recibidosCents = parsearDolaresACentavos(raw);
+    const recibidosCents = parsearDolaresACentavos(recibidoPorPago[pago.id] ?? '');
     if (recibidosCents === null || recibidosCents < pago.amountCents) {
       setMensaje({
         kind: 'error',
@@ -92,24 +112,16 @@ export function CajaPagosVista() {
     setOcupadoId(pago.id);
     setMensaje(null);
     try {
-      const res = await fetch(`/api/payments/${pago.id}/collect-cash`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-csrf-token': sesion.csrf,
-        },
-        body: JSON.stringify({ amountReceivedCents: recibidosCents }),
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { message?: string; mensaje?: string };
-        setMensaje({
-          kind: 'error',
-          text: err.message ?? err.mensaje ?? 'No pudimos registrar el cobro en efectivo.',
-        });
+      const result = await enviarAccionCaja<{ changeCents: number }>(
+        `/api/payments/${pago.id}/collect-cash`,
+        { amountReceivedCents: recibidosCents },
+        'No pudimos registrar el cobro en efectivo.',
+      );
+      if (!result.ok) {
+        setMensaje({ kind: 'error', text: result.error });
         return;
       }
-      const data = (await res.json()) as { changeCents: number };
-      const texto = `Cobro en efectivo registrado. Cambio a entregar: ${formatearCentavosUsd(data.changeCents)}.`;
+      const texto = `Cobro en efectivo registrado. Cambio a entregar: ${formatearCentavosUsd(result.data.changeCents)}.`;
       setMensaje({ kind: 'ok', text: texto });
       setAnuncio(texto);
       await cargarPendientes();
@@ -125,20 +137,13 @@ export function CajaPagosVista() {
     setOcupadoId(pago.id);
     setMensaje(null);
     try {
-      const res = await fetch(`/api/payments/${pago.id}/verify-transfer`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-csrf-token': sesion.csrf,
-        },
-        body: JSON.stringify({ action: 'approve' }),
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { message?: string; mensaje?: string };
-        setMensaje({
-          kind: 'error',
-          text: err.message ?? err.mensaje ?? 'No pudimos aprobar la transferencia.',
-        });
+      const result = await enviarAccionCaja<unknown>(
+        `/api/payments/${pago.id}/verify-transfer`,
+        { action: 'approve' },
+        'No pudimos aprobar la transferencia.',
+      );
+      if (!result.ok) {
+        setMensaje({ kind: 'error', text: result.error });
         return;
       }
       const texto = `Transferencia aprobada para el pedido ${pago.orderId}.`;
