@@ -15,6 +15,7 @@ import { runSeedMenu } from '../catalog/seed-menu.js';
 import { MIGRATIONS_DIR, migrate } from '../db/migrate.js';
 import { setFlag } from '../flags-set.js';
 import { seedAdmin } from '../identity/seed-admin.js';
+import { isMain } from '../local-environment.js';
 
 const FLAGS = [
   'identidad-habilitada',
@@ -75,7 +76,7 @@ async function seedAccounts(environment: Environment) {
   }
 }
 
-async function bootstrap(environment: Environment) {
+export async function bootstrap(environment: Environment) {
   authorizeDemoBootstrap(environment);
   const result = await migrate({
     databaseUrl: required(environment, 'DATABASE_URL'),
@@ -100,7 +101,7 @@ async function bootstrap(environment: Environment) {
 }
 
 /** Si cualquiera de los dos procesos termina, termina el contenedor para que Render lo reinicie. */
-function supervise(entries: string[]) {
+export function supervise(entries: string[]) {
   const children = entries.map((entry) => spawn(process.execPath, [entry], { stdio: 'inherit' }));
   let stopping = false;
   const stop = (code: number) => {
@@ -113,9 +114,13 @@ function supervise(entries: string[]) {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop(0));
 }
 
-await bootstrap(loadEnvironment({ envFile: null }));
-const root = fileURLToPath(new URL('../..', import.meta.url));
-supervise([
-  `${root}apps/api/dist/apps/api/src/main.js`,
-  `${root}apps/worker/dist/apps/worker/src/main.js`,
-]);
+export async function start(environment: Environment) {
+  await bootstrap(environment);
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  supervise([
+    `${root}apps/api/dist/apps/api/src/main.js`,
+    `${root}apps/worker/dist/apps/worker/src/main.js`,
+  ]);
+}
+
+if (isMain(import.meta.url)) await start(loadEnvironment({ envFile: null }));
