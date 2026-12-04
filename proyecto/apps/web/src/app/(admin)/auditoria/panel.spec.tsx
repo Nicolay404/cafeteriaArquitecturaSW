@@ -85,4 +85,67 @@ describe('PanelAuditoria (T029)', () => {
     render(<PanelAuditoria />);
     expect(await screen.findByText('No se encontraron eventos de auditoría')).toBeTruthy();
   });
+
+  it('soporta paginación, limpiar filtros, fechas invertidas y acceso denegado (403)', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        calls.push(url);
+        if (url.endsWith('/api/auth/sesion')) return Response.json(SESION_ADMIN);
+        const entries = Array.from({ length: 25 }, (_, i) => ({
+          id: `aud-${i}`,
+          timestamp: 'invalid-date',
+          actorId: 'admin-1',
+          actorRole: 'admin',
+          action: 'PRICE_UPDATE',
+          entityType: 'product',
+          entityId: `p-${i}`,
+          beforeState: null,
+          afterState: null,
+        }));
+        return Response.json({ totalCount: 30, entries });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<PanelAuditoria />);
+    await screen.findByRole('heading', { level: 1, name: 'Registro de auditoría' });
+
+    await user.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    await waitFor(() => expect(calls.some((u) => u.includes('offset=25'))).toBe(true));
+
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }));
+    await waitFor(() =>
+      expect(calls.filter((u) => u.includes('offset=0')).length).toBeGreaterThanOrEqual(2),
+    );
+
+    await user.type(screen.getByLabelText('Fecha desde'), '2026-11-10');
+    await user.type(screen.getByLabelText('Fecha hasta'), '2026-11-01');
+    await user.click(screen.getByRole('button', { name: 'Buscar en auditoría' }));
+    expect(await screen.findByText(/no puede ser posterior/i)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(4));
+  });
+
+  it('muestra acceso denegado a rol personal y enlace a cuenta', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        if (String(input).endsWith('/api/auth/sesion')) {
+          return Response.json({ ...SESION_ADMIN, rol: 'personal' });
+        }
+        return Response.json(
+          { codigo: 'rol_no_permitido', mensaje: 'Solo admin.' },
+          { status: 403 },
+        );
+      }),
+    );
+    render(<PanelAuditoria />);
+    expect(
+      (await screen.findByRole('link', { name: 'Volver a mi cuenta' })).getAttribute('href'),
+    ).toBe('/cuenta');
+  });
 });
