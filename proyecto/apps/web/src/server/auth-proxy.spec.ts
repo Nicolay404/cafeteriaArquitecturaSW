@@ -212,6 +212,76 @@ describe('proxyAdmin', () => {
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('POST');
   });
+
+  it('T027: reenvía reportes, auditoría, configuración y descarga CSV con query y cabeceras seguras', async () => {
+    const calls: Call[] = [];
+    const salesRes = await proxyAdmin(
+      new Request('http://web/api/admin/reports/sales?from=2026-11-01&to=2026-11-07', {
+        headers: { cookie: 'sid=adm' },
+      }),
+      ['reports', 'sales'],
+      API,
+      upstream(Response.json({ totalOrders: 3 }), calls),
+    );
+    expect(salesRes.status).toBe(200);
+    expect(calls[0]!.url).toBe(`${API}/api/admin/reports/sales?from=2026-11-01&to=2026-11-07`);
+
+    const csvHeaders = new Headers({
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="reporte-sales.csv"',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'",
+    });
+    const exportRes = await proxyAdmin(
+      new Request(
+        'http://web/api/admin/reports/export?type=sales&from=2026-11-01&to=2026-11-07&format=csv',
+      ),
+      ['reports', 'export'],
+      API,
+      upstream(new Response('Fecha,Total\n2026-11-01,10.00\n', { headers: csvHeaders }), calls),
+    );
+    expect(exportRes.status).toBe(200);
+    expect(exportRes.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+    expect(exportRes.headers.get('content-disposition')).toContain('reporte-sales.csv');
+    expect(exportRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(exportRes.headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect(exportRes.headers.get('cache-control')).toBe('no-store');
+
+    const putCfg = await proxyAdmin(
+      new Request('http://web/api/admin/config/payments.cash.max_pending_orders', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie: 'sid=adm', 'x-csrf-token': 'c1' },
+        body: JSON.stringify({ value: 4 }),
+      }),
+      ['config', 'payments.cash.max_pending_orders'],
+      API,
+      upstream(
+        Response.json({ configKey: 'payments.cash.max_pending_orders', configValue: 4 }),
+        calls,
+      ),
+    );
+    expect(putCfg.status).toBe(200);
+    expect(calls[2]!.init.method).toBe('PUT');
+    expect(calls[2]!.url).toBe(`${API}/api/admin/config/payments.cash.max_pending_orders`);
+
+    const badMethod = await proxyAdmin(
+      post(),
+      ['reports', 'sales'],
+      API,
+      upstream(new Response('x')),
+    );
+    expect(badMethod.status).toBe(405);
+    expect(
+      (
+        await proxyAdmin(
+          new Request('http://web/x'),
+          ['config', 'bad/key'],
+          API,
+          upstream(new Response('x')),
+        )
+      ).status,
+    ).toBe(404);
+  });
 });
 
 describe('proxyCustomer', () => {

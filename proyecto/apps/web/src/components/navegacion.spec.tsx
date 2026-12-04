@@ -40,13 +40,21 @@ describe('construirNav y CabeceraPrincipal', () => {
       'Catálogo',
       'Promociones',
       'Personal',
+      'Reportes',
+      'Auditoría',
+      'Configuración',
     ]);
     const promociones = construirNav('admin', '/promociones').find(
       (i) => i.label === 'Promociones',
     );
     expect(promociones).toEqual({ href: '/promociones', label: 'Promociones', current: true });
-    for (const rol of ['cliente', 'personal', null] as const)
-      expect(construirNav(rol, '/').some((i) => i.href === '/promociones')).toBe(false);
+    for (const rol of ['cliente', 'personal', null] as const) {
+      const nav = construirNav(rol, '/');
+      expect(nav.some((i) => i.href === '/promociones')).toBe(false);
+      expect(nav.some((i) => i.href === '/reportes')).toBe(false);
+      expect(nav.some((i) => i.href === '/auditoria')).toBe(false);
+      expect(nav.some((i) => i.href === '/configuracion')).toBe(false);
+    }
   });
 
   it('T021: el carrito muestra sus unidades y tiene un nombre accesible completo', () => {

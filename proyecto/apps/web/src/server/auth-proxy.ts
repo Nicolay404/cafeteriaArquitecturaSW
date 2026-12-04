@@ -23,6 +23,19 @@ const ALLOWED: Record<string, readonly string[]> = {
 const STAFF_ACTION =
   /^personal\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:desactivar|reactivar|restablecer-mfa)$/i;
 
+/** Administración de reportes, auditoría y configuración operativa (Spec #8, T027). */
+const ADMIN_EXACT: Record<string, readonly string[]> = {
+  personal: ['GET', 'POST'],
+  overview: ['GET'],
+  'reports/sales': ['GET'],
+  'reports/top-products': ['GET'],
+  'reports/promotions': ['GET'],
+  'reports/export': ['GET'],
+  audit: ['GET', 'POST'],
+  config: ['GET'],
+};
+const ADMIN_CONFIG_KEY = /^config\/[a-z0-9._-]{1,64}$/i;
+
 /** Rutas del propio cliente (US3 y US4); `yo` es el perfil. */
 const CUSTOMER: Record<string, readonly string[]> = {
   yo: ['GET', 'PATCH', 'DELETE'],
@@ -39,7 +52,13 @@ const CUSTOMER: Record<string, readonly string[]> = {
 
 const MAX_BODY_BYTES = 10_000;
 const FORWARDED_REQUEST_HEADERS = ['content-type', 'cookie', 'x-csrf-token', 'user-agent'];
-const RETURNED_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'retry-after'];
+const RETURNED_RESPONSE_HEADERS = [
+  'content-type',
+  'content-disposition',
+  'x-content-type-options',
+  'content-security-policy',
+  'retry-after',
+];
 
 const unavailable = () =>
   Response.json(
@@ -124,8 +143,11 @@ export async function proxyAdmin(
 }
 
 function staffMethods(route: string | undefined): readonly string[] | undefined {
-  if (route === 'personal') return ['GET', 'POST'];
-  return route && STAFF_ACTION.test(route) ? ['POST'] : undefined;
+  if (!route) return undefined;
+  if (Object.hasOwn(ADMIN_EXACT, route)) return ADMIN_EXACT[route];
+  if (STAFF_ACTION.test(route)) return ['POST'];
+  if (ADMIN_CONFIG_KEY.test(route)) return ['GET', 'PUT'];
+  return undefined;
 }
 
 async function forward(
@@ -149,8 +171,10 @@ async function forward(
     );
 
   try {
+    const target = new URL(path, apiOrigin);
+    target.search = new URL(request.url).search;
     return await relay(
-      await fetcher(new URL(path, apiOrigin).href, {
+      await fetcher(target.href, {
         method: request.method,
         headers: forwardedHeaders(request),
         ...(body !== undefined ? { body } : {}),
