@@ -33,6 +33,8 @@ export async function runSeedMenu(
   args: string[],
   log: (line: string) => void,
   load: (envFile: string) => Environment = (envFile) => loadEnvironment({ envFile }),
+  // Por defecto solo en local. El arranque de la demo en la nube pasa su propia comprobación.
+  authorize: (environment: Environment) => void = requireLocal,
 ): Promise<number> {
   let pool: Pool | undefined;
   let cache: CatalogoCache | undefined;
@@ -42,7 +44,7 @@ export async function runSeedMenu(
       options: { 'env-file': { type: 'string', default: '.env' } },
     });
     const environment = load(values['env-file']!);
-    requireLocal(environment);
+    authorize(environment);
     const redisUrl = required(environment, 'REDIS_URL');
     const prefix = environment['FEATURE_FLAGS_PREFIX'] ?? 'cafeteria:local:flags';
 
