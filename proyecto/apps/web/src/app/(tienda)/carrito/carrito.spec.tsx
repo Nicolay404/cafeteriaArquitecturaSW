@@ -106,9 +106,13 @@ describe('CarritoVista (T022, T023)', () => {
       },
     });
     render(<CarritoVista />);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Añadir una unidad de Café americano' }),
-    );
+    const mas = (await screen.findByRole('button', {
+      name: 'Añadir una unidad de Café americano',
+    })) as HTMLButtonElement;
+    fireEvent.click(mas);
+    // Mientras se guarda no se deshabilita: en el navegador un botón deshabilitado pierde el foco.
+    expect(mas.getAttribute('aria-disabled')).toBe('true');
+    expect(mas.disabled).toBe(false);
     await waitFor(() => expect(vivo()).toMatch(/Cantidad de Café americano: 3\. Total: .*6[.,]00/));
     const llamada = api.find((c) => c.ruta === '/api/carrito/lineas/cafe');
     expect(llamada?.method).toBe('PUT');

@@ -204,7 +204,7 @@ export function CarritoVista() {
       ref={botonDeshacer}
       type="button"
       className="boton boton-secundario"
-      disabled={ocupado}
+      aria-disabled={ocupado || undefined}
       onClick={deshacer}
     >
       Deshacer la última eliminación
@@ -262,7 +262,7 @@ export function CarritoVista() {
               <button
                 type="button"
                 className="boton boton-secundario"
-                disabled={ocupado}
+                aria-disabled={ocupado || undefined}
                 onClick={vaciar}
               >
                 Vaciar el carrito
@@ -331,7 +331,7 @@ function LineaCarrito({
           type="button"
           className="carrito-paso"
           aria-label={`Quitar una unidad de ${nombre}`}
-          disabled={ocupado}
+          aria-disabled={ocupado || undefined}
           onClick={() => onCantidad(linea, linea.cantidad - 1)}
         >
           −
@@ -341,7 +341,8 @@ function LineaCarrito({
           type="button"
           className="carrito-paso"
           aria-label={`Añadir una unidad de ${nombre}`}
-          disabled={ocupado || retirado}
+          disabled={retirado}
+          aria-disabled={ocupado || undefined}
           onClick={() => onCantidad(linea, linea.cantidad + 1)}
         >
           +
@@ -371,7 +372,7 @@ function LineaCarrito({
         type="button"
         className="carrito-quitar"
         aria-label={`Quitar ${nombre} del carrito`}
-        disabled={ocupado}
+        aria-disabled={ocupado || undefined}
         onClick={() => onQuitar(linea)}
       >
         Quitar
@@ -510,7 +511,11 @@ function ResumenCarrito({
               aria-describedby={describirCupon(errorCodigo !== null, carrito.cupon !== undefined)}
               onChange={(evento) => onCodigo(evento.target.value)}
             />
-            <button type="submit" className="boton boton-secundario" disabled={ocupado}>
+            <button
+              type="submit"
+              className="boton boton-secundario"
+              aria-disabled={ocupado || undefined}
+            >
               Aplicar cupón
             </button>
           </div>
@@ -526,7 +531,7 @@ function ResumenCarrito({
             <button
               type="button"
               className="boton boton-secundario"
-              disabled={ocupado}
+              aria-disabled={ocupado || undefined}
               onClick={onQuitarCupon}
             >
               Quitar cupón
