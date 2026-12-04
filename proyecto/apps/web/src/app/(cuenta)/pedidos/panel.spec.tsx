@@ -67,4 +67,43 @@ describe('PanelPedidos', () => {
       await screen.findByRole('heading', { level: 1, name: 'Inicia sesión para ver tus pedidos' }),
     ).toBeTruthy();
   });
+
+  it('T035: muestra estado del pago y enlace Pagar para pedidos pendientes sin pago aprobado', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/clientes/yo/pedidos')) {
+          return Response.json({
+            pedidos: [
+              {
+                id: 'ped-pend',
+                fecha: '2026-12-01T10:00:00.000Z',
+                totalCentavos: 950,
+                estado: 'pendiente',
+              },
+              {
+                id: 'ped-ok',
+                fecha: '2026-12-01T11:00:00.000Z',
+                totalCentavos: 1200,
+                estado: 'entregado',
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/api/payments/order/ped-pend')) {
+          return Response.json({ status: 'pending', method: 'transfer' });
+        }
+        if (url.endsWith('/api/payments/order/ped-ok')) {
+          return Response.json({ status: 'approved', method: 'card' });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    render(<PanelPedidos />);
+    const pagarLink = await screen.findByRole('link', { name: 'Pagar' });
+    expect(pagarLink.getAttribute('href')).toBe('/pago?orderId=ped-pend&amountCents=950');
+    expect(await screen.findByText('Aprobado')).toBeTruthy();
+  });
 });
