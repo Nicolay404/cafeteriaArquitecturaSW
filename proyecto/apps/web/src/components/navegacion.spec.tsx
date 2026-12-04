@@ -38,8 +38,15 @@ describe('construirNav y CabeceraPrincipal', () => {
       'Mi cuenta',
       'Disponibilidad',
       'Catálogo',
+      'Promociones',
       'Personal',
     ]);
+    const promociones = construirNav('admin', '/promociones').find(
+      (i) => i.label === 'Promociones',
+    );
+    expect(promociones).toEqual({ href: '/promociones', label: 'Promociones', current: true });
+    for (const rol of ['cliente', 'personal', null] as const)
+      expect(construirNav(rol, '/').some((i) => i.href === '/promociones')).toBe(false);
   });
 
   it('T021: el carrito muestra sus unidades y tiene un nombre accesible completo', () => {
@@ -90,6 +97,7 @@ describe('construirNav y CabeceraPrincipal', () => {
     );
     render(<CabeceraPrincipal rutaActual="/menu" />);
     expect(await screen.findByRole('link', { name: 'Catálogo' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Promociones' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Personal' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Disponibilidad' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).toBeNull();

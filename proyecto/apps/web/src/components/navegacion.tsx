@@ -74,6 +74,7 @@ export function construirNav(
   if (rol === 'admin') {
     items.push(
       { href: '/catalogo', label: 'Catálogo', current: rutaActual === '/catalogo' },
+      { href: '/promociones', label: 'Promociones', current: rutaActual === '/promociones' },
       { href: '/personal', label: 'Personal', current: rutaActual === '/personal' },
     );
   }
