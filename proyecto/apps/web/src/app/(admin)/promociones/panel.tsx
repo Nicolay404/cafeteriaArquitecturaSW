@@ -253,19 +253,35 @@ export function PromocionesAdminPanel() {
 
   return (
     <Marco rol="admin">
-      <header className="tienda-encabezado">
-        <h1>Promociones</h1>
-        <p className="cuenta-intro">
-          Programa descuentos para festividades, cupones y combos. Los precios con descuento se
-          calculan solos dentro de la fecha y hora que elijas.
-        </p>
+      <header className="tienda-encabezado tienda-encabezado-editorial">
+        <div className="tienda-encabezado-texto">
+          <h1>Promociones</h1>
+          <p className="cuenta-intro">
+            Programa descuentos para festividades, cupones y combos. Los precios con descuento se
+            calculan solos dentro de la fecha y hora que elijas.
+          </p>
+          {promociones.length > 0 && (
+            <div className="tienda-encabezado-meta">
+              <span className="tienda-meta-pildora">
+                {promociones.filter((p) => p.estado === 'activa').length} activas
+              </span>
+            </div>
+          )}
+        </div>
+        <div className="tienda-encabezado-foto" aria-hidden="true">
+          <img src="/images/barra-cafe.jpg" alt="" />
+        </div>
       </header>
 
       <div aria-live="polite">
         {aviso && <StatusMessage kind={aviso.tono}>{aviso.texto}</StatusMessage>}
       </div>
 
-      <div className="promo-rejilla">
+      <div
+        className={
+          vista.tipo === 'ninguna' ? 'promo-rejilla' : 'promo-rejilla promo-rejilla-dividida'
+        }
+      >
         <section className="catalogo-tarjeta-panel" aria-labelledby="promo-lista-titulo">
           <div className="promo-lista-cabecera">
             <h2 id="promo-lista-titulo">Programadas</h2>

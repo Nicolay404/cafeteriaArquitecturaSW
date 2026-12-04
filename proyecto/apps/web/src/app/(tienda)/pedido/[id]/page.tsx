@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SeguimientoPedidoVista } from './seguimiento-vista.tsx';
 
 export const metadata: Metadata = {
-  title: 'Seguimiento de pedido · Café de tus ojos',
+  title: 'Seguimiento de pedido - Café de tus ojos',
   robots: { index: false },
 };
 

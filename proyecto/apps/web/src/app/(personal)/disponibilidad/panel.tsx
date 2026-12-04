@@ -152,12 +152,25 @@ export function DisponibilidadPanel() {
     <div className="tienda-shell">
       <CabeceraPrincipal rutaActual="/disponibilidad" rol={normalizarRol(sesion?.rol)} />
       <div className="tienda-main">
-        <header className="tienda-encabezado">
-          <h1>Disponibilidad del día</h1>
-          <p className="cuenta-intro">
-            Marca productos como agotados o disponibles y ajusta sus existencias. Los precios y
-            descripciones solo los cambia un administrador.
-          </p>
+        <header className="tienda-encabezado tienda-encabezado-editorial">
+          <div className="tienda-encabezado-texto">
+            <h1>Disponibilidad del día</h1>
+            <p className="cuenta-intro">
+              Marca productos como agotados o disponibles y ajusta sus existencias. Los precios y
+              descripciones solo los cambia un administrador.
+            </p>
+            {productos.length > 0 && (
+              <div className="tienda-encabezado-meta">
+                <span className="tienda-meta-pildora">
+                  {productos.filter((p) => p.disponibilidad === 'disponible').length} de{' '}
+                  {productos.length} disponibles
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="tienda-encabezado-foto" aria-hidden="true">
+            <img src="/images/latte-arte.jpg" alt="" />
+          </div>
         </header>
 
         {mensaje && <StatusMessage kind={mensaje.kind}>{mensaje.text}</StatusMessage>}
@@ -168,60 +181,66 @@ export function DisponibilidadPanel() {
             <p>Cuando un administrador publique un menú, sus productos aparecerán aquí.</p>
           </section>
         ) : (
-          <div className="catalogo-panel-grid">
+          <div className="disponibilidad-grid">
             {productos.map((prod) => (
-              <article key={prod.id} className="catalogo-tarjeta-panel">
-                <div className="catalogo-acciones-fila">
-                  <strong>{prod.nombre}</strong>
-                  <span>
-                    {prod.menuNombre} — {prod.categoriaNombre}
-                  </span>
+              <article key={prod.id} className="catalogo-tarjeta-panel disponibilidad-tarjeta">
+                <div className="disponibilidad-cabecera">
+                  <div className="disponibilidad-titulo">
+                    <strong>{prod.nombre}</strong>
+                    <span className="disponibilidad-meta">
+                      {prod.menuNombre} - {prod.categoriaNombre}
+                    </span>
+                  </div>
                   <Badge tone={prod.disponibilidad === 'disponible' ? 'ok' : 'error'}>
                     {prod.disponibilidad === 'disponible' ? 'Disponible' : 'Agotado'}
                   </Badge>
                 </div>
 
-                <div className="catalogo-acciones-fila">
-                  {prod.disponibilidad === 'disponible' ? (
-                    <Button
-                      variant="danger"
-                      busy={enviando}
-                      onClick={() => void cambiar(prod, 'agotado')}
-                    >
-                      Marcar agotado
-                    </Button>
-                  ) : (
-                    <Button
-                      busy={enviando}
-                      onClick={() =>
-                        void cambiar(
-                          prod,
-                          'disponible',
-                          prod.existencias === 0 ? null : prod.existencias,
-                        )
+                <div className="disponibilidad-controles">
+                  <div className="disponibilidad-stock">
+                    <Field
+                      id={`stock-${prod.id}`}
+                      name={`stock-${prod.id}`}
+                      label={`Existencias de ${prod.nombre}`}
+                      hint="Vacío = sin control numérico."
+                      value={stockDraft[prod.id] ?? ''}
+                      onChange={(e) =>
+                        setStockDraft((prev) => ({ ...prev, [prod.id]: e.target.value }))
                       }
+                    />
+                    <Button
+                      variant="secondary"
+                      busy={enviando}
+                      onClick={() => void guardarExistencias(prod)}
                     >
-                      Marcar disponible
+                      Guardar existencias
                     </Button>
-                  )}
+                  </div>
 
-                  <Field
-                    id={`stock-${prod.id}`}
-                    name={`stock-${prod.id}`}
-                    label={`Existencias de ${prod.nombre}`}
-                    hint="Vacío = sin control numérico."
-                    value={stockDraft[prod.id] ?? ''}
-                    onChange={(e) =>
-                      setStockDraft((prev) => ({ ...prev, [prod.id]: e.target.value }))
-                    }
-                  />
-                  <Button
-                    variant="secondary"
-                    busy={enviando}
-                    onClick={() => void guardarExistencias(prod)}
-                  >
-                    Guardar existencias
-                  </Button>
+                  <div className="disponibilidad-estado-accion">
+                    {prod.disponibilidad === 'disponible' ? (
+                      <Button
+                        variant="danger"
+                        busy={enviando}
+                        onClick={() => void cambiar(prod, 'agotado')}
+                      >
+                        Marcar agotado
+                      </Button>
+                    ) : (
+                      <Button
+                        busy={enviando}
+                        onClick={() =>
+                          void cambiar(
+                            prod,
+                            'disponible',
+                            prod.existencias === 0 ? null : prod.existencias,
+                          )
+                        }
+                      >
+                        Marcar disponible
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

@@ -2,7 +2,7 @@
 
 import { AccountShell, Cargando, StatusMessage } from '@cafeteria/ui';
 import type { SesionResponse } from '@cafeteria/contracts/cuenta';
-import { construirNav, normalizarRol } from '../../components/navegacion.tsx';
+import { construirNav, normalizarRol, useRolCacheado } from '../../components/navegacion.tsx';
 import type { RolNavegacion } from '../../components/navegacion.tsx';
 
 export type EstadoAcceso =
@@ -118,10 +118,12 @@ export function VistaAccesoAdmin({
   textoUnauth: string;
 }>) {
   const navSinSesion = construirNav(null, ruta);
+  const rolCacheado = useRolCacheado();
 
   if (estado.kind === 'loading') {
+    const navCarga = construirNav(rolCacheado ?? 'admin', ruta);
     return (
-      <AccountShell title={titulo} size="wide" nav={navSinSesion}>
+      <AccountShell title={titulo} size="wide" nav={navCarga}>
         <Cargando>{textoCarga}</Cargando>
       </AccountShell>
     );

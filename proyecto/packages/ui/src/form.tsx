@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { ChangeEventHandler, ReactNode } from 'react';
-import { Icono } from './iconos.tsx';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { ChangeEventHandler, ComponentType, ReactNode } from 'react';
+import { Icono, Isotipo } from './iconos.tsx';
 import type { NombreIcono } from './iconos.tsx';
 
 // Componentes base de formulario y marcos (Spec #2). Accesibilidad AAA por construcción: etiqueta
@@ -305,79 +305,179 @@ export interface SplitVisual {
 export function BrandMark() {
   return (
     <span className="cuenta-marca-icono" aria-hidden="true">
-      <Icono nombre="taza" tamano={20} />
+      <Isotipo tamano={40} variante="oscuro" />
     </span>
   );
 }
 
+export interface NavLinkProps {
+  href: string;
+  className?: string | undefined;
+  'aria-current'?: 'page' | undefined;
+  'aria-label'?: string | undefined;
+  children?: ReactNode;
+}
+
+export type NavLinkComponent = ComponentType<NavLinkProps>;
+
+const NavLinkContext = createContext<NavLinkComponent | undefined>(undefined);
+
+/** Permite inyectar enlaces de enrutador cliente (p. ej. next/link) sin acoplar @cafeteria/ui. */
+export function NavLinkProvider({
+  LinkComponent,
+  children,
+}: Readonly<{ LinkComponent: NavLinkComponent; children: ReactNode }>) {
+  return <NavLinkContext.Provider value={LinkComponent}>{children}</NavLinkContext.Provider>;
+}
+
+const RUTAS_NAV_SUPERIOR = new Set(['/', '/menu', '/carrito', '/cuenta', '/acceso', '/registro']);
+
 export function SiteHeader({ nav }: Readonly<{ nav?: readonly NavItem[] }>) {
   const [abierto, setAbierto] = useState(false);
+  const [gestionAbierta, setGestionAbierta] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
+  const botonGestion = useRef<HTMLButtonElement>(null);
+  const Enlace = useContext(NavLinkContext) ?? 'a';
+
+  const navSuperior = nav?.filter((item) => RUTAS_NAV_SUPERIOR.has(item.href)) ?? [];
+  const navGestion = nav?.filter((item) => !RUTAS_NAV_SUPERIOR.has(item.href)) ?? [];
+
+  const cerrarGestion = () => {
+    setGestionAbierta(false);
+    botonGestion.current?.focus();
+  };
 
   return (
-    <header
-      className="cuenta-cabecera"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !abierto) return;
-        setAbierto(false);
-        boton.current?.focus();
-      }}
-    >
-      <div className="cuenta-cabecera-interior">
-        <a className="cuenta-marca" href="/">
-          <BrandMark />
-          <span>Café de tus ojos</span>
-        </a>
-        {nav && nav.length > 0 ? (
-          <>
-            <button
-              ref={boton}
-              type="button"
-              className="menu-boton"
-              aria-expanded={abierto}
-              aria-controls="navegacion-principal"
-              onClick={() => setAbierto((previo) => !previo)}
-            >
-              <span className="menu-boton-rayas" aria-hidden="true" />
-              {abierto ? 'Cerrar' : 'Secciones'}
-            </button>
-            <nav
-              id="navegacion-principal"
-              className={abierto ? 'cuenta-nav cuenta-nav-abierta' : 'cuenta-nav'}
-              aria-label="Navegación principal"
-            >
-              {nav.map((item) => (
-                <a
+    <>
+      <header
+        className="cuenta-cabecera"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !abierto) return;
+          setAbierto(false);
+          boton.current?.focus();
+        }}
+      >
+        <div className="cuenta-cabecera-interior">
+          <Enlace className="cuenta-marca" href="/">
+            <BrandMark />
+            <span>Café de tus ojos</span>
+          </Enlace>
+          {navSuperior.length > 0 ? (
+            <>
+              <button
+                ref={boton}
+                type="button"
+                className="menu-boton"
+                aria-expanded={abierto}
+                aria-controls="navegacion-principal"
+                onClick={() => setAbierto((previo) => !previo)}
+              >
+                <span className="menu-boton-rayas" aria-hidden="true" />
+                {abierto ? 'Cerrar' : 'Secciones'}
+              </button>
+              <nav
+                id="navegacion-principal"
+                className={abierto ? 'cuenta-nav cuenta-nav-abierta' : 'cuenta-nav'}
+                aria-label="Navegación principal"
+              >
+                {navSuperior.map((item) => (
+                  <Enlace
+                    key={item.href}
+                    href={item.href}
+                    className={item.cta ? 'nav-cta' : undefined}
+                    aria-current={item.current ? 'page' : undefined}
+                    aria-label={item.ariaLabel}
+                  >
+                    {item.icono ? <Icono nombre={item.icono} tamano={20} /> : null}
+                    {item.label}
+                  </Enlace>
+                ))}
+              </nav>
+            </>
+          ) : null}
+        </div>
+      </header>
+
+      {navGestion.length > 0 ? (
+        <>
+          <button
+            ref={botonGestion}
+            type="button"
+            className={
+              gestionAbierta ? 'admin-dock-toggle admin-dock-toggle-oculto' : 'admin-dock-toggle'
+            }
+            aria-expanded={gestionAbierta}
+            aria-controls="panel-gestion-flotante"
+            onClick={() => setGestionAbierta(true)}
+          >
+            <span className="menu-boton-rayas" aria-hidden="true" />
+            <span>Gestión</span>
+          </button>
+
+          {gestionAbierta ? (
+            <div
+              className="admin-sidebar-velo"
+              aria-hidden="true"
+              onClick={() => setGestionAbierta(false)}
+            />
+          ) : null}
+
+          <aside
+            id="panel-gestion-flotante"
+            className={gestionAbierta ? 'admin-sidebar admin-sidebar-abierto' : 'admin-sidebar'}
+            aria-label="Panel de gestión"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && gestionAbierta) cerrarGestion();
+            }}
+          >
+            <div className="admin-sidebar-cabecera">
+              <p className="admin-sidebar-titulo">Gestión</p>
+              <button
+                type="button"
+                className="admin-sidebar-cerrar"
+                tabIndex={gestionAbierta ? undefined : -1}
+                aria-label="Cerrar panel de gestión"
+                onClick={cerrarGestion}
+              >
+                ✕
+              </button>
+            </div>
+            <nav className="admin-sidebar-nav" aria-label="Navegación de administración">
+              {navGestion.map((item) => (
+                <Enlace
                   key={item.href}
                   href={item.href}
-                  className={item.cta ? 'nav-cta' : undefined}
                   aria-current={item.current ? 'page' : undefined}
                   aria-label={item.ariaLabel}
                 >
-                  {item.icono ? <Icono nombre={item.icono} tamano={20} /> : null}
-                  {item.label}
-                </a>
+                  {item.icono ? <Icono nombre={item.icono} tamano={18} /> : null}
+                  <span>{item.label}</span>
+                </Enlace>
               ))}
             </nav>
-          </>
-        ) : null}
-      </div>
-    </header>
+          </aside>
+        </>
+      ) : null}
+    </>
   );
 }
 
 export function SiteFooter() {
+  const Enlace = useContext(NavLinkContext) ?? 'a';
   return (
     <footer className="cuenta-pie">
       <div className="cuenta-pie-interior">
         <div className="pie-marca">
-          <p className="pie-nombre">Café de tus ojos</p>
+          <p className="pie-nombre">
+            <Isotipo tamano={44} variante="oscuro" />
+            <span>Café de tus ojos</span>
+          </p>
           <p>Carta digital y servicios en línea.</p>
         </div>
         <nav className="pie-enlaces" aria-label="Enlaces del pie">
-          <a href="/menu">Ver la carta</a>
-          <a href="/registro">Crear una cuenta</a>
-          <a href="/acceso">Entrar a mi cuenta</a>
+          <Enlace href="/menu">Ver la carta</Enlace>
+          <Enlace href="/registro">Crear una cuenta</Enlace>
+          <Enlace href="/acceso">Entrar a mi cuenta</Enlace>
         </nav>
         <p className="cuenta-pie-credito">
           Fotografías de muestra (CC0) de Unsplash, vía Wikimedia Commons.

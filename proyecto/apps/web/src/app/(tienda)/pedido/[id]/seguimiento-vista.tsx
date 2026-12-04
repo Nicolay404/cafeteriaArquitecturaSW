@@ -285,7 +285,7 @@ export function SeguimientoPedidoVista({ pedidoId }: Readonly<{ pedidoId: string
                         <tr key={linea.productoId}>
                           <th scope="row">
                             {linea.nombre}
-                            {linea.descripcion ? ` — ${linea.descripcion}` : ''}
+                            {linea.descripcion ? ` - ${linea.descripcion}` : ''}
                           </th>
                           <td>{linea.cantidad}</td>
                           <td>{formatearMonedaUsd(linea.totalCentavos)}</td>

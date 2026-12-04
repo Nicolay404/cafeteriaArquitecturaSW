@@ -204,7 +204,7 @@ export function Simulador({
                     <option value="">Elige un producto</option>
                     {productos.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.nombre} — {formatearPrecioUsd(p.precioCentavos)}
+                        {p.nombre} - {formatearPrecioUsd(p.precioCentavos)}
                       </option>
                     ))}
                   </select>

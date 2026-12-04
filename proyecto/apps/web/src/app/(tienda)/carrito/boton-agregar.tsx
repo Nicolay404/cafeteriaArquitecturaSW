@@ -18,6 +18,7 @@ export function BotonAgregar({
   nombre,
 }: Readonly<{ productoId: string; nombre: string }>) {
   const [ocupado, setOcupado] = useState(false);
+  const [cantidadProducto, setCantidadProducto] = useState(0);
   const [mensaje, setMensaje] = useState<Mensaje>(null);
 
   async function agregar() {
@@ -46,6 +47,8 @@ export function BotonAgregar({
       return;
     }
     const unidades = unidadesEnCarrito(r.data);
+    const lineaActual = r.data.lineas.find((l) => l.productoId === productoId);
+    if (lineaActual) setCantidadProducto(lineaActual.cantidad);
     avisarCambioCarrito(unidades);
     const productos = unidades === 1 ? 'producto' : 'productos';
     setMensaje({
@@ -58,24 +61,46 @@ export function BotonAgregar({
 
   return (
     <div className="agregar-carrito">
-      <button
-        type="button"
-        className="boton"
-        aria-label={`Agregar ${nombre} al carrito`}
-        aria-disabled={ocupado || undefined}
-        onClick={() => void agregar()}
-      >
-        {ocupado ? 'Agregando…' : 'Agregar'}
-      </button>
+      <div className="agregar-fila">
+        <button
+          type="button"
+          className="boton"
+          aria-label={`Agregar ${nombre} al carrito`}
+          aria-disabled={ocupado || undefined}
+          onClick={() => void agregar()}
+        >
+          {ocupado ? 'Agregando…' : 'Agregar'}
+        </button>
+        {cantidadProducto > 0 && (
+          <span className="agregar-cantidad-pildora" aria-hidden="true">
+            ×{cantidadProducto} en carrito
+          </span>
+        )}
+      </div>
       {/* <output> tiene el rol «status»: anuncia sin mover el foco. */}
       <output
-        className={mensaje?.tono === 'error' ? 'agregar-mensaje agregar-error' : 'agregar-mensaje'}
+        className={
+          mensaje
+            ? mensaje.tono === 'error'
+              ? 'agregar-mensaje agregar-mensaje-activo agregar-error'
+              : 'agregar-mensaje agregar-mensaje-activo'
+            : 'agregar-mensaje'
+        }
       >
-        {mensaje?.texto}
-        {mensaje?.tono === 'ok' && (
+        {mensaje && (
           <>
-            {' '}
-            <a href="/carrito">Ver el carrito</a>
+            <span className="agregar-icono" aria-hidden="true">
+              {mensaje.tono === 'error' ? '⚠' : '✓'}
+            </span>
+            <span className="agregar-texto">
+              {mensaje.texto}
+              {mensaje.tono === 'ok' && (
+                <>
+                  {' '}
+                  <a href="/carrito">Ver el carrito</a>
+                </>
+              )}
+            </span>
           </>
         )}
       </output>

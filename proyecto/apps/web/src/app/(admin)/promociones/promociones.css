@@ -15,8 +15,8 @@
 }
 
 @media (min-width: 64rem) {
-  .promo-rejilla {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .promo-rejilla.promo-rejilla-dividida {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   }
 }
 
@@ -50,14 +50,28 @@
 .promo-filtro {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-2) var(--esp-4);
+  gap: 0.625rem;
   margin-block: var(--esp-4);
 }
 
-/* Cada opción del filtro se pulsa en toda su etiqueta, de al menos 44 px (WCAG 2.5.5 AAA). */
+/* Cada opción del filtro es una píldora y se pulsa en toda su etiqueta, de al menos 44 px
+   (WCAG 2.5.5 AAA). */
 .promo-filtro .campo-casilla {
+  min-height: 2.75rem;
   align-items: center;
   gap: var(--esp-2);
+  padding-inline: 0.7rem 0.95rem;
+  border-radius: var(--radio-pildora);
+  border: 1.5px solid var(--borde);
+  background: var(--blanco);
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.promo-filtro .campo-casilla:has(input:checked) {
+  background: var(--destacado);
+  border-color: var(--espresso);
 }
 
 .promo-filtro input[type='radio'] {
@@ -72,7 +86,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding-inline-end: var(--esp-2);
+  margin: 0;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -91,11 +106,17 @@
   gap: var(--esp-4);
 }
 
+.promo-rejilla:not(.promo-rejilla-dividida) .promo-lista {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
 .promo-item {
+  display: flex;
+  flex-direction: column;
   padding: var(--esp-5);
-  border: 1px solid var(--borde-suave);
+  border: 1px solid rgba(110, 81, 62, 0.24);
   border-radius: var(--radio-tarjeta);
-  background: var(--blanco);
+  background: var(--piedra);
   color: var(--tinta);
 }
 
@@ -103,12 +124,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--esp-2);
 }
 
 .promo-item-cabecera h3 {
   margin: 0;
-  margin-right: var(--esp-2);
+  margin-right: auto;
+  font-family: var(--fuente-display);
+  font-size: 1.2rem;
+  font-weight: 800;
 }
 
 .promo-item-valor {
@@ -132,7 +157,10 @@
 }
 
 .promo-item-acciones {
-  margin-top: var(--esp-4);
+  margin-top: auto;
+  padding-top: var(--esp-4);
+  margin-bottom: 0;
+  border-top: 1px solid rgba(110, 81, 62, 0.16);
 }
 
 .promo-editor {

@@ -288,7 +288,7 @@ export function ColaPersonalVista() {
                       <div className="cola-cabecera">
                         <h2>
                           Pedido {pedido.numero}{' '}
-                          <span className="sr-only">— estado {pedido.estadoTexto}</span>
+                          <span className="sr-only">- estado {pedido.estadoTexto}</span>
                         </h2>
                         <Badge tone={tonoBadgeEstado(pedido.estado)}>{pedido.estadoTexto}</Badge>
                       </div>

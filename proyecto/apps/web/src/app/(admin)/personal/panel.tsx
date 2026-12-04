@@ -16,7 +16,12 @@ import {
   StatusMessage,
 } from '@cafeteria/ui';
 import { camposPorNombre, esperaLegible, llamar, validar } from '../../(cuenta)/cliente-api.ts';
-import { construirNav, normalizarRol } from '../../../components/navegacion.tsx';
+import {
+  construirNav,
+  guardarRolCacheado,
+  useRolCacheado,
+  normalizarRol,
+} from '../../../components/navegacion.tsx';
 import type { RolNavegacion } from '../../../components/navegacion.tsx';
 
 type LoadState =
@@ -42,6 +47,7 @@ function estadoBadge(estado: PersonalItem['estado']) {
 }
 
 export function PanelPersonal() {
+  const rolCacheado = useRolCacheado();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -76,6 +82,7 @@ export function PanelPersonal() {
     }
 
     const rol = normalizarRol(sesion.data.rol);
+    guardarRolCacheado(rol);
 
     if (!list.ok) {
       if (list.status === 401) {
@@ -246,7 +253,11 @@ export function PanelPersonal() {
 
   if (state.kind === 'loading')
     return (
-      <AccountShell title="Administración de personal" size="wide" nav={NAV_SIN_SESION}>
+      <AccountShell
+        title="Administración de personal"
+        size="wide"
+        nav={construirNav(rolCacheado ?? 'admin', '/personal')}
+      >
         <Cargando>Cargando la lista de personal…</Cargando>
       </AccountShell>
     );
@@ -333,35 +344,37 @@ export function PanelPersonal() {
           <h2 id="titulo-invitar-personal">Invitar a una persona del personal</h2>
           <form onSubmit={(event) => void submitInvite(event)} noValidate>
             <ErrorSummary attempt={inviteAttempt} errors={inviteErrorList} />
-            <Field
-              id="invite-nombre"
-              name="nombre"
-              label="Nombre"
-              autoComplete="name"
-              required
-              value={inviteValues.nombre}
-              onChange={(event) =>
-                setInviteValues((current) => ({ ...current, nombre: event.target.value }))
-              }
-              error={inviteErrors['nombre']}
-            />
-            <Field
-              id="invite-correo"
-              name="correo"
-              label="Correo electrónico"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={inviteValues.correo}
-              onChange={(event) =>
-                setInviteValues((current) => ({ ...current, correo: event.target.value }))
-              }
-              error={inviteErrors['correo']}
-            />
+            <div className="rejilla-dos">
+              <Field
+                id="invite-nombre"
+                name="nombre"
+                label="Nombre"
+                autoComplete="name"
+                required
+                value={inviteValues.nombre}
+                onChange={(event) =>
+                  setInviteValues((current) => ({ ...current, nombre: event.target.value }))
+                }
+                error={inviteErrors['nombre']}
+              />
+              <Field
+                id="invite-correo"
+                name="correo"
+                label="Correo electrónico"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={inviteValues.correo}
+                onChange={(event) =>
+                  setInviteValues((current) => ({ ...current, correo: event.target.value }))
+                }
+                error={inviteErrors['correo']}
+              />
+            </div>
             <div className="acciones">
               <Button type="submit" busy={inviting} busyLabel="Enviando invitación…">
                 Enviar invitación
@@ -441,8 +454,12 @@ export function PanelPersonal() {
                 const isBusy = busyId === item.id;
                 return (
                   <tr key={item.id}>
-                    <th scope="row">{item.nombre || 'Sin nombre'}</th>
-                    <td data-etiqueta="Correo">{item.correo}</td>
+                    <th scope="row" className="tabla-nombre">
+                      {item.nombre || 'Sin nombre'}
+                    </th>
+                    <td data-etiqueta="Correo" className="tabla-correo">
+                      {item.correo}
+                    </td>
                     <td data-etiqueta="Estado">{estadoBadge(item.estado)}</td>
                     <td data-etiqueta="Segundo factor">
                       {item.mfaConfigurado ? (

@@ -38,7 +38,7 @@ describe('páginas de cuenta', () => {
     [pedidos, 'Mis pedidos'],
     [privacidad, 'Privacidad y mis datos'],
   ])('cada página tiene su propio título', (metadata, title) => {
-    expect(String(metadata.title)).toBe(`${title} · Café de tus ojos`);
+    expect(String(metadata.title)).toBe(`${title} - Café de tus ojos`);
   });
 
   it('las páginas con token no se indexan ni filtran la URL por Referer', () => {
