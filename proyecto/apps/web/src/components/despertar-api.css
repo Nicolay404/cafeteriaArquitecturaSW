@@ -1,0 +1,9 @@
+/* En el flujo de la página, no flotante: así nunca tapa el elemento con el foco. */
+.despertar-api p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  text-align: center;
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+  border-bottom: 2px solid var(--aviso);
+}
