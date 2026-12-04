@@ -281,10 +281,13 @@ export class ReportsRepository {
         promotion_id, holiday_name, created_at, delivered_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT (id) DO UPDATE SET
+        payment_method = EXCLUDED.payment_method,
         order_status = EXCLUDED.order_status,
         total_cents = EXCLUDED.total_cents,
         discount_cents = EXCLUDED.discount_cents,
-        delivered_at = EXCLUDED.delivered_at
+        promotion_id = COALESCE(EXCLUDED.promotion_id, reports.order_projection.promotion_id),
+        holiday_name = COALESCE(EXCLUDED.holiday_name, reports.order_projection.holiday_name),
+        delivered_at = COALESCE(EXCLUDED.delivered_at, reports.order_projection.delivered_at)
     `;
     await this.db.query(query, [
       order.id,
@@ -298,6 +301,32 @@ export class ReportsRepository {
       order.createdAt,
       order.deliveredAt,
     ]);
+  }
+
+  async updateOrderProjectionStatus(
+    orderId: string,
+    orderStatus: string,
+    paymentMethod?: PaymentMethodType,
+  ): Promise<void> {
+    if (paymentMethod) {
+      await this.db.query(
+        `UPDATE reports.order_projection SET order_status = $2, payment_method = $3 WHERE id = $1`,
+        [orderId, orderStatus, paymentMethod],
+      );
+      return;
+    }
+    await this.db.query(`UPDATE reports.order_projection SET order_status = $2 WHERE id = $1`, [
+      orderId,
+      orderStatus,
+    ]);
+  }
+
+  async replaceOrderItemProjections(
+    orderId: string,
+    items: OrderItemProjectionEntity[],
+  ): Promise<void> {
+    await this.db.query(`DELETE FROM reports.order_item_projection WHERE order_id = $1`, [orderId]);
+    await this.saveOrderItemProjections(items);
   }
 
   async saveOrderItemProjections(items: OrderItemProjectionEntity[]): Promise<void> {

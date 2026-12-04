@@ -8,6 +8,7 @@ import { ReportsRepository, type DbClient } from './repositories/reports.reposit
 import { AdminConfigService } from './services/admin-config.service.js';
 import { AuditService } from './services/audit.service.js';
 import { CsvExporterService } from './services/csv-exporter.service.js';
+import { OrderProjectionService } from './services/order-projection.service.js';
 import { SalesReportService } from './services/sales-report.service.js';
 
 export interface ReportesModuleOptions {
@@ -23,6 +24,7 @@ export class ReportesModule {
     const salesReportService = new SalesReportService(reportsRepo, csvExporter);
     const auditService = new AuditService(auditRepo);
     const adminConfigService = new AdminConfigService(auditRepo, auditService);
+    const orderProjectionService = new OrderProjectionService(reportsRepo);
 
     return {
       module: ReportesModule,
@@ -34,12 +36,14 @@ export class ReportesModule {
         { provide: SalesReportService, useValue: salesReportService },
         { provide: AuditService, useValue: auditService },
         { provide: AdminConfigService, useValue: adminConfigService },
+        { provide: OrderProjectionService, useValue: orderProjectionService },
         AdminGuard,
       ],
       exports: [
         SalesReportService,
         AuditService,
         AdminConfigService,
+        OrderProjectionService,
         ReportsRepository,
         AuditRepository,
       ],

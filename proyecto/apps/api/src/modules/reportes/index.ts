@@ -4,6 +4,12 @@ export { AuditService } from './services/audit.service.js';
 export { AdminConfigService } from './services/admin-config.service.js';
 export { CsvExporterService } from './services/csv-exporter.service.js';
 export {
+  OrderProjectionService,
+  type PedidoEventoItem,
+  type PedidoEventoSobre,
+  type ProjectionResult,
+} from './services/order-projection.service.js';
+export {
   ReportsRepository,
   type DbClient,
   type OrderProjectionEntity,
