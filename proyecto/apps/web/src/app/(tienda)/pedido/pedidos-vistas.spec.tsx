@@ -176,6 +176,9 @@ describe('Pantallas del cliente — Confirmar y Seguimiento (T015, T021)', () =>
       estadoTexto: 'Listo para retirar',
       version: 3,
     };
+    await waitFor(() => {
+      expect(listeners['estado']).toBeDefined();
+    });
     listeners['estado']?.();
 
     await waitFor(() => {
