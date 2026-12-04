@@ -63,7 +63,6 @@ export function BotonAgregar({
         className="boton"
         aria-label={`Agregar ${nombre} al carrito`}
         aria-disabled={ocupado || undefined}
-        disabled={ocupado}
         onClick={() => void agregar()}
       >
         {ocupado ? 'Agregando…' : 'Agregar'}

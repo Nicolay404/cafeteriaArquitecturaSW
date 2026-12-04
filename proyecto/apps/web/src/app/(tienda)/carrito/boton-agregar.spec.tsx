@@ -60,6 +60,9 @@ describe('BotonAgregar (T020)', () => {
     const boton = screen.getByRole('button', { name: 'Agregar Café americano al carrito' });
     boton.focus();
     fireEvent.click(boton);
+    // Mientras agrega no se deshabilita: en el navegador un botón deshabilitado pierde el foco.
+    expect(boton.getAttribute('aria-disabled')).toBe('true');
+    expect((boton as HTMLButtonElement).disabled).toBe(false);
     const estado = await screen.findByRole('status');
     await waitFor(() =>
       expect(estado.textContent).toMatch(/Añadido\. Tienes 3 productos en el carrito\./),
