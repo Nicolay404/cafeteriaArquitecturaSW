@@ -3,14 +3,14 @@ services:
   - type: keyvalue
     name: cafeteria-redis
     plan: free
-    region: oregon
+    region: virginia
     ipAllowList: []
 
   - type: web
     name: cafeteria-api
     runtime: docker
     plan: free
-    region: oregon
+    region: virginia
     rootDir: proyecto
     dockerfilePath: ./Dockerfile.render
     dockerContext: .
