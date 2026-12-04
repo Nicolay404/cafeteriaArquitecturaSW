@@ -31,12 +31,14 @@ describe('construirNav y CabeceraPrincipal', () => {
       'Menú',
       'Mi cuenta',
       'Disponibilidad',
+      'Caja y pagos',
     ]);
     expect(construirNav('admin', '/catalogo').map((i) => i.label)).toEqual([
       'Inicio',
       'Menú',
       'Mi cuenta',
       'Disponibilidad',
+      'Caja y pagos',
       'Catálogo',
       'Promociones',
       'Personal',

@@ -64,11 +64,18 @@ export function construirNav(
   items.push({ href: '/cuenta', label: 'Mi cuenta', current: rutaActual === '/cuenta' });
 
   if (rol === 'personal' || rol === 'admin') {
-    items.push({
-      href: '/disponibilidad',
-      label: 'Disponibilidad',
-      current: rutaActual === '/disponibilidad',
-    });
+    items.push(
+      {
+        href: '/disponibilidad',
+        label: 'Disponibilidad',
+        current: rutaActual === '/disponibilidad',
+      },
+      {
+        href: '/pagos',
+        label: 'Caja y pagos',
+        current: rutaActual === '/pagos',
+      },
+    );
   }
 
   if (rol === 'admin') {

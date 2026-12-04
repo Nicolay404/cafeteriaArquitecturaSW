@@ -6,6 +6,8 @@ import { AccountShell, Badge, Cargando, Icono, StatusMessage } from '@cafeteria/
 import { llamar } from '../cliente-api.ts';
 import { construirNav } from '../../../components/navegacion.tsx';
 import { esSesionTerminada, formatearFecha, navCliente } from '../reautenticar-dialogo.tsx';
+import { ETIQUETA_ESTADO_PAGO, tonoEstadoPago } from '../../(tienda)/pago/tipos.ts';
+import type { EstadoPagoUi } from '../../(tienda)/pago/tipos.ts';
 
 type LoadState =
   | { kind: 'loading' }
@@ -41,6 +43,7 @@ function estadoPedidoBadge(estado: PedidoResumen['estado']) {
 
 export function PanelPedidos() {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [pagosPorPedido, setPagosPorPedido] = useState<Record<string, EstadoPagoUi>>({});
 
   useEffect(() => {
     let active = true;
@@ -52,6 +55,24 @@ export function PanelPedidos() {
       if (!active) return;
       if (result.ok) {
         setState({ kind: 'ready', pedidos: result.data.pedidos });
+        const entries = await Promise.all(
+          result.data.pedidos.map(async (p) => {
+            try {
+              const res = await fetch(`/api/payments/order/${p.id}`, { cache: 'no-store' });
+              if (!res.ok) return null;
+              const pago = (await res.json()) as { status?: EstadoPagoUi };
+              return pago.status ? ([p.id, pago.status] as const) : null;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (!active) return;
+        const mapa: Record<string, EstadoPagoUi> = {};
+        for (const item of entries) {
+          if (item) mapa[item[0]] = item[1];
+        }
+        setPagosPorPedido(mapa);
         return;
       }
       if (esSesionTerminada(result)) {
@@ -152,22 +173,49 @@ export function PanelPedidos() {
                 <th scope="col">Fecha</th>
                 <th scope="col">Total</th>
                 <th scope="col">Estado</th>
+                <th scope="col">Pago</th>
                 <th scope="col">Seguimiento</th>
               </tr>
             </thead>
             <tbody>
-              {state.pedidos.map((pedido) => (
-                <tr key={pedido.id}>
-                  <th scope="row">{formatearFecha(pedido.fecha)}</th>
-                  <td data-etiqueta="Total">{formatearTotal(pedido.totalCentavos)}</td>
-                  <td data-etiqueta="Estado">{estadoPedidoBadge(pedido.estado)}</td>
-                  <td data-etiqueta="Seguimiento">
-                    <a className="boton boton-secundario" href={`/pedido/${pedido.id}`}>
-                      Ver pedido
-                    </a>
-                  </td>
-                </tr>
-              ))}
+              {state.pedidos.map((pedido) => {
+                const estadoPago = pagosPorPedido[pedido.id];
+                const puedePagar =
+                  pedido.estado === 'pendiente' &&
+                  estadoPago !== 'approved' &&
+                  estadoPago !== 'refunded';
+                return (
+                  <tr key={pedido.id}>
+                    <th scope="row">{formatearFecha(pedido.fecha)}</th>
+                    <td data-etiqueta="Total">{formatearTotal(pedido.totalCentavos)}</td>
+                    <td data-etiqueta="Estado">{estadoPedidoBadge(pedido.estado)}</td>
+                    <td data-etiqueta="Pago">
+                      {estadoPago ? (
+                        <Badge tone={tonoEstadoPago(estadoPago)}>
+                          {ETIQUETA_ESTADO_PAGO[estadoPago]}
+                        </Badge>
+                      ) : (
+                        <span>Sin registrar</span>
+                      )}
+                    </td>
+                    <td data-etiqueta="Seguimiento">
+                      <div className="cola-acciones">
+                        {puedePagar && (
+                          <a
+                            className="boton"
+                            href={`/pago?orderId=${encodeURIComponent(pedido.id)}&amountCents=${pedido.totalCentavos}`}
+                          >
+                            Pagar
+                          </a>
+                        )}
+                        <a className="boton boton-secundario" href={`/pedido/${pedido.id}`}>
+                          Ver pedido
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
