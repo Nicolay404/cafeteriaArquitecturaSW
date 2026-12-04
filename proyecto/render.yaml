@@ -1,0 +1,51 @@
+# Demo en planes gratuitos. Decisión y límites: specs/001-plataforma-entrega/decisions/demo-gratuita.md
+databases:
+  - name: cafeteria-db
+    plan: free
+    region: oregon
+    ipAllowList: []
+
+services:
+  - type: keyvalue
+    name: cafeteria-redis
+    plan: free
+    region: oregon
+    ipAllowList: []
+
+  - type: web
+    name: cafeteria-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: proyecto
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /health/live
+    autoDeployTrigger: off
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: APP_VERSION, value: demo }
+      - { key: API_PORT, value: '10000' }
+      - { key: FEATURE_FLAGS_PREFIX, value: 'cafeteria:demo:flags' }
+      - { key: METRICS_EXPORT_ENABLED, value: 'false' }
+      - { key: HIBP_ENABLED, value: 'false' }
+      - { key: CAFE_TIMEZONE, value: America/Guayaquil }
+      - { key: PAYMENT_GATEWAY_PROVIDER, value: mock }
+      # Sin proveedor de correo: los envíos fallan en segundo plano.
+      - { key: SMTP_HOST, value: localhost }
+      - { key: SMTP_PORT, value: '1025' }
+      - { key: RENDER_DEMO_BOOTSTRAP, value: 'true' }
+      - { key: DATABASE_URL, fromDatabase: { name: cafeteria-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: cafeteria-redis, property: connectionString } }
+      - { key: PII_KEY_1, generateValue: true }
+      - { key: PII_INDEX_KEY, generateValue: true }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: PAYMENT_GATEWAY_WEBHOOK_SECRET, generateValue: true }
+      # Se escriben en el panel de Render, nunca en el repositorio.
+      - { key: RABBITMQ_URL, sync: false }
+      - { key: WEB_ORIGIN, sync: false }
+      - { key: SEED_ADMIN_NAME, sync: false }
+      - { key: SEED_ADMIN_EMAIL, sync: false }
+      - { key: SEED_ADMIN_PASSWORD, sync: false }
+      - { key: SEED_CLIENT_EMAIL, sync: false }
+      - { key: SEED_CLIENT_PASSWORD, sync: false }

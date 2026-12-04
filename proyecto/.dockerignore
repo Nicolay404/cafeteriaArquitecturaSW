@@ -25,3 +25,8 @@ Dockerfile*
 tests
 infra
 scripts
+# La demo de Render sí prepara la base: necesita los scripts y las migraciones.
+!scripts
+!infra
+infra/*
+!infra/migrations
