@@ -178,7 +178,7 @@ export function ConfirmarPedidoVista() {
                 <ul>
                   {pedido.lineas.map((linea) => (
                     <li key={linea.productoId}>
-                      {linea.cantidad} × {linea.nombre} — {formatearMonedaUsd(linea.totalCentavos)}
+                      {linea.cantidad} × {linea.nombre} - {formatearMonedaUsd(linea.totalCentavos)}
                     </li>
                   ))}
                 </ul>

@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import { AccountShell, Badge, Button, Cargando, Icono, StatusMessage } from '@cafeteria/ui';
 import type { NavItem } from '@cafeteria/ui';
 import { llamar } from '../cliente-api.ts';
-import { construirNav, normalizarRol } from '../../../components/navegacion.tsx';
+import {
+  construirNav,
+  guardarRolCacheado,
+  useRolCacheado,
+  normalizarRol,
+} from '../../../components/navegacion.tsx';
 
 interface Sesion {
   rol: string;
@@ -23,13 +28,18 @@ const ETIQUETA_ROL: Record<string, string> = {
 // Punto de llegada tras iniciar sesión. Muestra el estado de la sesión, accesos según el rol
 // (perfil, pedidos y privacidad solo para cliente; personal para admin) y permite cerrar sesión.
 export function Panel() {
+  const rolCacheado = useRolCacheado();
   const [state, setState] = useState<'loading' | 'out' | 'error' | Sesion>('loading');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void (async () => {
       const result = await llamar<Sesion>('sesion', { method: 'GET' });
-      if (result.ok) return setState(result.data);
+      if (result.ok) {
+        guardarRolCacheado(normalizarRol(result.data.rol));
+        return setState(result.data);
+      }
+      if (result.status === 401) guardarRolCacheado(null);
       setState(result.status === 401 ? 'out' : 'error');
     })();
   }, []);
@@ -37,12 +47,13 @@ export function Panel() {
   async function logout(session: Sesion) {
     setBusy(true);
     await llamar('cierre', { csrf: session.csrf });
+    guardarRolCacheado(null);
     window.location.assign('/acceso');
   }
 
   if (state === 'loading')
     return (
-      <AccountShell title="Mi cuenta" size="wide" nav={construirNav(null, '/cuenta')}>
+      <AccountShell title="Mi cuenta" size="wide" nav={construirNav(rolCacheado, '/cuenta')}>
         <Cargando>Cargando tu cuenta…</Cargando>
       </AccountShell>
     );
@@ -238,6 +249,21 @@ export function Panel() {
                 <div className="cuenta-atajo-pie">
                   <a className="boton boton-secundario" href="/catalogo">
                     Administrar catálogo
+                  </a>
+                </div>
+              </article>
+
+              <article className="cuenta-atajo">
+                <div className="cuenta-atajo-cuerpo">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="etiqueta" tamano={22} />
+                  </span>
+                  <h2>Promociones y cupones</h2>
+                  <p>Programa descuentos por temporada, combos y códigos promocionales.</p>
+                </div>
+                <div className="cuenta-atajo-pie">
+                  <a className="boton boton-secundario" href="/promociones">
+                    Gestionar promociones
                   </a>
                 </div>
               </article>

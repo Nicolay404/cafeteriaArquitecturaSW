@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Cargando, SiteFooter, StatusMessage } from '@cafeteria/ui';
+import { Badge, Cargando, Icono, SiteFooter, StatusMessage } from '@cafeteria/ui';
 import { formatearPrecioUsd } from '../../../../../../packages/contracts/src/catalogo.ts';
 import {
   unidadesEnCarrito,
@@ -211,14 +211,34 @@ export function CarritoVista() {
     </button>
   );
 
+  const totalUnidades = unidadesEnCarrito(carrito);
+
   return (
     <Shell rol="cliente">
-      <header className="carrito-encabezado">
-        <h1>Tu carrito</h1>
-        <p className="cuenta-intro">
-          Revisa cantidades y precios antes de pagar. Los descuentos de las promociones vigentes ya
-          están aplicados.
-        </p>
+      <header className="tienda-encabezado tienda-encabezado-editorial carrito-encabezado">
+        <div className="tienda-encabezado-texto">
+          <h1>Tu carrito</h1>
+          <p className="cuenta-intro">
+            Revisa cantidades y precios antes de pagar. Los descuentos de las promociones vigentes
+            ya están aplicados.
+          </p>
+          <div className="tienda-encabezado-meta">
+            <span className="tienda-meta-pildora">
+              {totalUnidades === 0
+                ? 'Sin productos todavía'
+                : plural(totalUnidades, 'producto en tu pedido', 'productos en tu pedido')}
+            </span>
+            {carrito.descuentoCentavos > 0 && (
+              <span className="tienda-meta-pildora">
+                Ahorras {total(carrito.descuentoCentavos)}
+              </span>
+            )}
+            <span className="tienda-meta-pildora">Precios en USD - IVA incluido</span>
+          </div>
+        </div>
+        <div className="tienda-encabezado-foto" aria-hidden="true">
+          <img src="/images/hero-cafe.jpg" alt="" />
+        </div>
       </header>
 
       <div className="solo-lectores" aria-live="polite" aria-atomic="true">
@@ -228,24 +248,40 @@ export function CarritoVista() {
       {nota && <StatusMessage kind="warning">{nota}</StatusMessage>}
 
       {carrito.lineas.length === 0 ? (
-        <section className="vacio-tarjeta carrito-mensaje" aria-labelledby="carrito-vacio">
-          <h2 id="carrito-vacio" ref={tituloLista} tabIndex={-1}>
-            Tu carrito está vacío
-          </h2>
-          <p>Elige productos del menú y aparecerán aquí con su precio final.</p>
-          <p className="acciones">
-            <a className="boton" href="/menu">
-              Ver el menú
-            </a>
-            {botonDeshacerVisible}
-          </p>
+        <section className="carrito-vacio-editorial" aria-labelledby="carrito-vacio">
+          <div className="carrito-vacio-cuerpo">
+            <span className="tarjeta-icono carrito-vacio-icono" aria-hidden="true">
+              <Icono nombre="carrito" tamano={24} />
+            </span>
+            <h2 id="carrito-vacio" ref={tituloLista} tabIndex={-1}>
+              Tu carrito está vacío
+            </h2>
+            <p>
+              Elige productos del menú y aparecerán aquí con su precio final, promociones aplicadas
+              y opción de cupón.
+            </p>
+            <p className="acciones">
+              <a className="boton" href="/menu">
+                Ver el menú
+              </a>
+              {botonDeshacerVisible}
+            </p>
+          </div>
+          <div className="carrito-vacio-foto" aria-hidden="true">
+            <img src="/images/latte-arte.jpg" alt="" />
+          </div>
         </section>
       ) : (
         <div className="carrito-rejilla">
           <section className="carrito-productos" aria-labelledby="carrito-productos-titulo">
-            <h2 id="carrito-productos-titulo" ref={tituloLista} tabIndex={-1}>
-              Productos
-            </h2>
+            <div className="carrito-productos-cabecera">
+              <h2 id="carrito-productos-titulo" ref={tituloLista} tabIndex={-1}>
+                Productos
+              </h2>
+              <a className="carrito-seguir" href="/menu">
+                Seguir viendo el menú
+              </a>
+            </div>
             <ul className="carrito-lista" aria-busy={ocupado}>
               {carrito.lineas.map((linea) => (
                 <LineaCarrito
@@ -467,7 +503,12 @@ function ResumenCarrito({
 }>) {
   return (
     <aside className="carrito-resumen" aria-labelledby="carrito-resumen-titulo">
-      <h2 id="carrito-resumen-titulo">Resumen</h2>
+      <div className="carrito-resumen-cabecera">
+        <span className="tarjeta-icono carrito-resumen-icono" aria-hidden="true">
+          <Icono nombre="recibo" tamano={20} />
+        </span>
+        <h2 id="carrito-resumen-titulo">Resumen</h2>
+      </div>
       <dl className="carrito-totales">
         <div>
           <dt>Subtotal</dt>

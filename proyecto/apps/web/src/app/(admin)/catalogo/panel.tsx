@@ -543,12 +543,24 @@ export function CatalogoAdminPanel() {
     <div className="tienda-shell">
       <CabeceraPrincipal rutaActual="/catalogo" rol={normalizarRol(sesion?.rol)} />
       <div className="tienda-main">
-        <header className="tienda-encabezado">
-          <h1>Administración del catálogo</h1>
-          <p className="cuenta-intro">
-            Crea borradores, define horarios, sube imágenes con texto alternativo, previsualiza
-            antes de publicar y controla las versiones del menú.
-          </p>
+        <header className="tienda-encabezado tienda-encabezado-editorial">
+          <div className="tienda-encabezado-texto">
+            <h1>Administración del catálogo</h1>
+            <p className="cuenta-intro">
+              Crea borradores, define horarios, sube imágenes con texto alternativo, previsualiza
+              antes de publicar y controla las versiones del menú.
+            </p>
+            {menus.length > 0 && (
+              <div className="tienda-encabezado-meta">
+                <span className="tienda-meta-pildora">
+                  {menus.length} {menus.length === 1 ? 'menú registrado' : 'menús registrados'}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="tienda-encabezado-foto" aria-hidden="true">
+            <img src="/images/hero-cafe.jpg" alt="" />
+          </div>
         </header>
 
         <ErrorSummary errors={errores} attempt={intento} />
@@ -562,62 +574,70 @@ export function CatalogoAdminPanel() {
         )}
 
         <div className="catalogo-panel-grid">
-          <section className="catalogo-tarjeta-panel" aria-labelledby="crear-menu-h2">
-            <h2 id="crear-menu-h2">Nuevo menú en borrador</h2>
-            <form onSubmit={crearMenu}>
-              <Field
-                id="nuevo-menu-nombre"
-                name="nuevoMenuNombre"
-                label="Nombre del menú"
-                required
-                value={nuevoMenuNombre}
-                onChange={(e) => setNuevoMenuNombre(e.target.value)}
-              />
-              <Field
-                id="nuevo-menu-desc"
-                name="nuevoMenuDesc"
-                label="Descripción"
-                value={nuevoMenuDesc}
-                onChange={(e) => setNuevoMenuDesc(e.target.value)}
-              />
-              <HorariosEditor
-                idPrefix="nuevo-horario"
-                horarios={nuevoMenuHorarios}
-                disabled={enviando}
-                onChange={setNuevoMenuHorarios}
-              />
-              <Button type="submit" busy={enviando}>
-                {enviando ? 'Guardando…' : 'Crear borrador'}
-              </Button>
-            </form>
-          </section>
+          <div className="catalogo-resumen-grid">
+            <section className="catalogo-tarjeta-panel" aria-labelledby="crear-menu-h2">
+              <h2 id="crear-menu-h2">Nuevo menú en borrador</h2>
+              <form onSubmit={crearMenu}>
+                <Field
+                  id="nuevo-menu-nombre"
+                  name="nuevoMenuNombre"
+                  label="Nombre del menú"
+                  required
+                  value={nuevoMenuNombre}
+                  onChange={(e) => setNuevoMenuNombre(e.target.value)}
+                />
+                <Field
+                  id="nuevo-menu-desc"
+                  name="nuevoMenuDesc"
+                  label="Descripción"
+                  value={nuevoMenuDesc}
+                  onChange={(e) => setNuevoMenuDesc(e.target.value)}
+                />
+                <HorariosEditor
+                  idPrefix="nuevo-horario"
+                  horarios={nuevoMenuHorarios}
+                  disabled={enviando}
+                  onChange={setNuevoMenuHorarios}
+                />
+                <Button type="submit" busy={enviando}>
+                  {enviando ? 'Guardando…' : 'Crear borrador'}
+                </Button>
+              </form>
+            </section>
 
-          <section className="catalogo-tarjeta-panel" aria-labelledby="lista-menus-h2">
-            <h2 id="lista-menus-h2">Menús registrados</h2>
-            {menus.length === 0 ? (
-              <p className="cuenta-intro">Todavía no hay menús creados.</p>
-            ) : (
-              <ul>
-                {menus.map((m) => {
-                  const est = ETIQUETA_ESTADO[m.estado] ?? { texto: m.estado, tono: 'neutral' };
-                  return (
-                    <li key={m.id} className="catalogo-acciones-fila">
-                      <strong>{m.nombre}</strong>
-                      <Badge tone={est.tono}>{est.texto}</Badge>
-                      {m.versionActualNumero !== null && <span>v{m.versionActualNumero}</span>}
-                      <Button
-                        variant="secondary"
-                        busy={enviando}
-                        onClick={() => void cargarDetalle(m.id)}
-                      >
-                        Abrir menú
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+            <section className="catalogo-tarjeta-panel" aria-labelledby="lista-menus-h2">
+              <h2 id="lista-menus-h2">Menús registrados</h2>
+              {menus.length === 0 ? (
+                <p className="cuenta-intro">Todavía no hay menús creados.</p>
+              ) : (
+                <ul className="catalogo-lista-menus">
+                  {menus.map((m) => {
+                    const est = ETIQUETA_ESTADO[m.estado] ?? { texto: m.estado, tono: 'neutral' };
+                    return (
+                      <li key={m.id} className="catalogo-lista-fila">
+                        <div className="catalogo-lista-info">
+                          <strong>{m.nombre}</strong>
+                          {m.versionActualNumero !== null && (
+                            <span className="catalogo-lista-meta">v{m.versionActualNumero}</span>
+                          )}
+                        </div>
+                        <div className="catalogo-lista-acciones">
+                          <Badge tone={est.tono}>{est.texto}</Badge>
+                          <Button
+                            variant="secondary"
+                            busy={enviando}
+                            onClick={() => void cargarDetalle(m.id)}
+                          >
+                            Abrir menú
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
 
           {detalle && (
             <>
@@ -1074,7 +1094,7 @@ export function CatalogoAdminPanel() {
                   <ul>
                     {auditoria.slice(0, 10).map((reg) => (
                       <li key={reg.id}>
-                        {new Date(reg.creadoEn).toLocaleString('es-EC')} — {reg.entidad} (
+                        {new Date(reg.creadoEn).toLocaleString('es-EC')} - {reg.entidad} (
                         {reg.accion}) por {reg.actorRol}
                       </li>
                     ))}

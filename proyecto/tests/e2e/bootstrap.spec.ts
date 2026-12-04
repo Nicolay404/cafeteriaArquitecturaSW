@@ -48,11 +48,21 @@ test.describe('inicio básico', () => {
   test('la animación del inicio es finita y termina antes de cinco segundos', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
+    // Las animaciones ligadas al scroll no duran tiempo (avanzan solo al desplazarse): se excluyen.
     const ends = (await page.evaluate(
-      'document.getAnimations().map((a) => a.effect.getComputedTiming().endTime)',
+      'document.getAnimations().filter((a) => a.timeline === document.timeline).map((a) => a.effect.getComputedTiming().endTime)',
     )) as number[];
     expect(ends.length).toBeGreaterThan(0);
     expect(Math.max(...ends)).toBeLessThanOrEqual(5000);
+  });
+
+  test('las esquinas del hero empiezan rectas y se redondean al desplazarse', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const hero = page.locator('.portada-hero');
+    await expect(hero).toHaveCSS('border-bottom-left-radius', '0px');
+    await page.evaluate('window.scrollTo({ top: 600, behavior: "instant" })');
+    await expect(hero).not.toHaveCSS('border-bottom-left-radius', '0px');
   });
 
   test('el primer Tab muestra el enlace de salto y Enter lleva el foco al contenido', async ({

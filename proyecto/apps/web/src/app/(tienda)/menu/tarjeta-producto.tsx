@@ -56,13 +56,15 @@ export function TarjetaProducto({
             ? producto.alergenos.map((a) => ETIQUETAS_ALERGENOS[a]).join(', ')
             : 'Sin alérgenos declarados'}
         </p>
-        <div className="producto-estado-fila">
-          <Badge tone={producto.disponible ? 'ok' : 'error'}>{producto.estadoTexto}</Badge>
-          {!producto.disponible && (
-            <span className="producto-alergenos">No se puede añadir al carrito</span>
-          )}
+        <div className="producto-pie">
+          <div className="producto-estado-fila">
+            <Badge tone={producto.disponible ? 'ok' : 'error'}>{producto.estadoTexto}</Badge>
+            {!producto.disponible && (
+              <span className="producto-alergenos">No se puede añadir al carrito</span>
+            )}
+          </div>
+          {accion}
         </div>
-        {accion}
       </div>
     </article>
   );
