@@ -468,3 +468,7 @@ Ninguna de estas piezas se inventará ni se generará con IA; cuando se construy
   - Código QR: paquete `qrcode-generator` (versión exacta, sin dependencias, licencia MIT), generado íntegramente en el navegador sin enviar el secreto a servicios externos ni guardarlo en almacenamiento local.
   - Nombre y logo: «Cafetería» como texto provisional, sin logotipo.
   - Textos: borradores actuales en español, sin inventar enlace ni texto de política de privacidad.
+
+## Aprobación del equipo (2026-12-04)
+
+El equipo aprobó el diseño, los textos, las pantallas y la carta de ejemplo (informado por Nicolay el 2026-12-04; sin nombres ni acta). Sustituye las notas anteriores de «pendiente del equipo (T045)».

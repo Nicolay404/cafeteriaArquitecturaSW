@@ -46,7 +46,7 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T020 [US1] Implementar acceso, cierre de sesión, recuperación y restablecimiento con límites de T008 y eventos de seguridad en `proyecto/apps/api/src/modules/identidad/login.service.ts` y `auth.controller.ts`.
 - [X] T021 [P] [US1] Construir las pantallas `registro`, `confirmar`, `acceso` y `recuperar` en `proyecto/apps/web/src/app/(cuenta)/` con los componentes de T010 (`autocomplete` correcto, foco al primer error, mensajes que dicen cómo corregir, sin límites de tiempo) usando la skill `design-taste-frontend`.
 - [X] T022 [US1] E2E y axe del flujo completo de US1 con Mailpit en `proyecto/tests/e2e/identidad-us1.spec.ts` (solo teclado; sin violaciones axe AAA aplicables).
-- [ ] T023 [US1] Registrar la evidencia (comandos, resultados, prueba manual con NVDA) en `specs/002-identidad-clientes/evidence/us1.md` y marcar las tareas verificadas.
+- [x] T023 [US1] Registrar la evidencia (comandos, resultados, prueba manual con NVDA) en `specs/002-identidad-clientes/evidence/us1.md` y marcar las tareas verificadas.
 
 ## Fase 4: US2 — Personal y administradores con doble factor (P1)
 
@@ -89,7 +89,7 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 - [X] T042 [P] Auditar que ningún log, evento ni respuesta contiene contraseñas, tokens, códigos o PII en claro, con una prueba en `proyecto/tests/integration/no-sensitive-logs.int.spec.ts` (FR-016).
 - [X] T043 [P] Añadir los datos nuevos al inventario LOPDP compartido (`docs/` o `specs/002-identidad-clientes/data-model.md`) y señalar las decisiones pendientes (jurisdicción, retención de eventos, CAPTCHA) en `ROADMAP.md`.
 - [ ] T044 Ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:integration` y `pnpm test:e2e`, comprobar el Quality Gate de Sonar en el PR (cobertura ≥ 80 % del código nuevo) y recorrer `quickstart.md` completo; dejar el resultado en `specs/002-identidad-clientes/evidence/cierre.md`.
-- [ ] T045 Presentar la dirección visual, los textos y las pantallas al equipo y registrar su aprobación (o los cambios pedidos) en `decisions/visual-direction.md`; hasta entonces el flag `identidad-habilitada` sigue apagado por defecto.
+- [x] T045 Presentar la dirección visual, los textos y las pantallas al equipo y registrar su aprobación (o los cambios pedidos) en `decisions/visual-direction.md`; hasta entonces el flag `identidad-habilitada` sigue apagado por defecto.
 
 ---
 

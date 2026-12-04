@@ -56,3 +56,18 @@ Preparación: `pnpm dev`, NVDA encendido, ratón sin usar. En cada flujo: Tab si
 | US2 | Administrador: configurar y verificar segundo factor → invitar personal → restablecer 2FA (diálogo, Escape) | pendiente | |
 | US3 | Editar perfil → cambiar correo → cambiar contraseña → historial | pendiente | |
 | US4 | Privacidad: consentimientos → descargar copia → eliminar cuenta | pendiente | |
+
+## Actualización 2026-12-04
+
+Prueba hecha por Nicolay con NVDA en Brave y **reportada por él** el 2026-12-04, sin fallos. No hay grabación ni notas por paso.
+
+| Recorrido | Resultado reportado |
+|---|---|
+| Registro (envío vacío y correcto) | sin fallos |
+| Confirmación del correo desde Mailpit | sin fallos |
+| Acceso (contraseña incorrecta y correcta) | sin fallos |
+| Recuperación de contraseña | sin fallos |
+| Perfil (cambiar un dato) | sin fallos |
+| Menú público (recorrido, búsqueda y filtros) | sin fallos |
+
+**T041 sigue abierta:** faltan con NVDA US2 (segundo factor y personal), US4 (privacidad) y de US3 el cambio de correo, de contraseña y el historial; y la revisión de diseño solo cubrió portada y registro.

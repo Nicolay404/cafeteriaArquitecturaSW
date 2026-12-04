@@ -42,3 +42,27 @@ Qué comprueban los 9 recorridos de US1:
 - **Hallazgo al empaquetar:** la primera construcción de la imagen de la API falló porque un import `.ts` de los contratos no se puede emitir con `tsc`. Las comprobaciones por commit no lo veían porque la API no declaraba a los contratos como dependencia; se corrigió con `rewriteRelativeImportExtensions` y declarando la dependencia, de modo que Turbo reconstruya la API cuando cambien los contratos.
 - Los límites por IP (5 registros por hora) persisten entre ejecuciones; el E2E los limpia en Redis, solo en local.
 - Hallazgo: en este Windows el puerto 5432 está reservado y Postgres no arrancó con el Compose por defecto; se usó `POSTGRES_PORT=55432` en un `.env` local (ignorado por git).
+
+## Actualización 2026-12-04
+
+Prueba hecha por Nicolay con NVDA en Brave y **reportada por él** el 2026-12-04, sin fallos. No hay grabación ni notas por paso.
+
+| Recorrido | Resultado reportado |
+|---|---|
+| Registro (envío vacío y correcto) | sin fallos |
+| Confirmación del correo desde Mailpit | sin fallos |
+| Acceso (contraseña incorrecta y correcta) | sin fallos |
+| Recuperación de contraseña | sin fallos |
+| Perfil (cambiar un dato) | sin fallos |
+| Menú público (recorrido, búsqueda y filtros) | sin fallos |
+
+El cierre de sesión no formaba parte de la guía manual; lo cubre la prueba E2E.
+
+Commit local `87942c2` (contenido de `origin/main` más el cambio sin subir de las esquinas del hero y su prueba) · Windows, Docker.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm lint`, `pnpm format:check`, `pnpm -r typecheck` | sin errores |
+| `pnpm test:unit` | 888 (Vitest) y 614 (Jest) |
+| `pnpm test:integration` | 303 en 42 suites |
+| `pnpm test:e2e` | 30 de 30 |
