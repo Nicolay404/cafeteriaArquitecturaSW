@@ -256,6 +256,57 @@ export function Panel() {
                   </a>
                 </div>
               </article>
+
+              <article className="cuenta-atajo">
+                <div className="cuenta-atajo-cuerpo">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="recibo" tamano={22} />
+                  </span>
+                  <h2>Reportes y ventas</h2>
+                  <p>
+                    Consulta ventas diarias, ticket promedio, productos más vendidos, promociones y
+                    exporta a CSV.
+                  </p>
+                </div>
+                <div className="cuenta-atajo-pie">
+                  <a className="boton boton-secundario" href="/reportes">
+                    Ver reportes
+                  </a>
+                </div>
+              </article>
+
+              <article className="cuenta-atajo">
+                <div className="cuenta-atajo-cuerpo">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="escudo" tamano={22} />
+                  </span>
+                  <h2>Auditoría del sistema</h2>
+                  <p>Revisa el registro inmutable de cambios por fecha, autor, entidad y acción.</p>
+                </div>
+                <div className="cuenta-atajo-pie">
+                  <a className="boton boton-secundario" href="/auditoria">
+                    Consultar auditoría
+                  </a>
+                </div>
+              </article>
+
+              <article className="cuenta-atajo">
+                <div className="cuenta-atajo-cuerpo">
+                  <span className="tarjeta-icono" aria-hidden="true">
+                    <Icono nombre="candado" tamano={22} />
+                  </span>
+                  <h2>Configuración operativa</h2>
+                  <p>
+                    Actualiza parámetros operativos en caliente con confirmación y trazabilidad en
+                    auditoría.
+                  </p>
+                </div>
+                <div className="cuenta-atajo-pie">
+                  <a className="boton boton-secundario" href="/configuracion">
+                    Abrir configuración
+                  </a>
+                </div>
+              </article>
             </>
           ) : null}
 

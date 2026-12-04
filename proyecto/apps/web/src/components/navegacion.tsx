@@ -76,6 +76,9 @@ export function construirNav(
       { href: '/catalogo', label: 'Catálogo', current: rutaActual === '/catalogo' },
       { href: '/promociones', label: 'Promociones', current: rutaActual === '/promociones' },
       { href: '/personal', label: 'Personal', current: rutaActual === '/personal' },
+      { href: '/reportes', label: 'Reportes', current: rutaActual === '/reportes' },
+      { href: '/auditoria', label: 'Auditoría', current: rutaActual === '/auditoria' },
+      { href: '/configuracion', label: 'Configuración', current: rutaActual === '/configuracion' },
     );
   }
 

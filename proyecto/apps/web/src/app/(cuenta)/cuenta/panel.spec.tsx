@@ -37,6 +37,31 @@ describe('Panel de la cuenta', () => {
     expect(screen.queryByRole('link', { name: 'Privacidad' })).toBeNull();
   });
 
+  it('T031: con sesión de administrador muestra accesos a reportes, auditoría y configuración', async () => {
+    mockApi({
+      sesion: {
+        body: {
+          rol: 'admin',
+          nombre: 'Sofía',
+          mfaConfigurado: true,
+          mfaVerificado: true,
+          csrf: 'c',
+        },
+      },
+    });
+    render(<Panel />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Sofía' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver reportes' }).getAttribute('href')).toBe(
+      '/reportes',
+    );
+    expect(screen.getByRole('link', { name: 'Consultar auditoría' }).getAttribute('href')).toBe(
+      '/auditoria',
+    );
+    expect(screen.getByRole('link', { name: 'Abrir configuración' }).getAttribute('href')).toBe(
+      '/configuracion',
+    );
+  });
+
   it('sin nombre usa un título neutro', async () => {
     mockApi({ sesion: { body: { rol: 'cliente', nombre: null, csrf: 'c' } } });
     render(<Panel />);
