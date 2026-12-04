@@ -32,16 +32,15 @@ function joinPath(segments: readonly string[]): string | undefined {
   return segments.join('/');
 }
 
-function forwardedHeaders(request: Request): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const name of FORWARDED_HEADERS) {
-    const val = request.headers.get(name);
-    if (val) out[name] = val;
-  }
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  const ip = forwarded || request.headers.get('x-real-ip')?.trim();
-  if (ip) out['x-forwarded-for'] = ip;
-  return out;
+function extractPaymentHeaders(source: Headers): Record<string, string> {
+  const entries = FORWARDED_HEADERS.flatMap((key) => {
+    const value = source.get(key);
+    return value ? [[key, value] as const] : [];
+  });
+  const ip =
+    source.get('x-forwarded-for')?.split(',')[0]?.trim() || source.get('x-real-ip')?.trim();
+  if (ip) entries.push(['x-forwarded-for', ip]);
+  return Object.fromEntries(entries);
 }
 
 export async function proxyPayments(
@@ -87,7 +86,7 @@ export async function proxyPayments(
     target.search = new URL(request.url).search;
     const upstream = await fetcher(target.href, {
       method: request.method,
-      headers: forwardedHeaders(request),
+      headers: extractPaymentHeaders(request.headers),
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
