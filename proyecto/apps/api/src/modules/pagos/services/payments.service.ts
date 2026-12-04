@@ -1,3 +1,4 @@
+import { createHmac, randomUUID } from 'node:crypto';
 import type {
   CreatePaymentIntentDto,
   GatewayWebhookDto,
@@ -5,7 +6,11 @@ import type {
 } from '../../../../../../packages/contracts/src/index.js';
 import type { PaymentsConfig } from '../config.js';
 import type { OutboxRepository } from '../repositories/outbox.repository.js';
-import type { PaymentEntity, PaymentRepository } from '../repositories/payment.repository.js';
+import type {
+  PaymentEntity,
+  PaymentRepository,
+  PendingOperationalPaymentEntity,
+} from '../repositories/payment.repository.js';
 import { CircuitBreaker } from './gateway/circuit-breaker.js';
 import type { PaymentGatewayPort } from './gateway/payment-gateway.port.js';
 
@@ -252,5 +257,52 @@ export class PaymentsService {
 
   async getPaymentById(id: string): Promise<PaymentEntity | null> {
     return this.paymentRepo.findPaymentById(id);
+  }
+
+  async getPaymentByOrderId(orderId: string): Promise<PendingOperationalPaymentEntity | null> {
+    const payment = await this.paymentRepo.findPaymentByOrderId(orderId);
+    if (!payment) return null;
+    const receipt =
+      payment.method === 'transfer'
+        ? await this.paymentRepo.findTransferReceiptByPaymentId(payment.id)
+        : null;
+    return { ...payment, receipt };
+  }
+
+  async listPendingOperationalPayments(): Promise<PendingOperationalPaymentEntity[]> {
+    return this.paymentRepo.listPendingOperationalPayments();
+  }
+
+  /**
+   * Simulación de resultado de tarjeta en entorno sandbox (`gatewayProvider === 'mock'`).
+   * Nunca recibe ni almacena PAN/CVV; invoca el flujo real de webhook firmado con HMAC-SHA256.
+   */
+  async simulateMockCardOutcome(
+    paymentId: string,
+    outcome: 'approved' | 'rejected',
+  ): Promise<{ received: boolean; paymentId?: string; status?: string }> {
+    if (this.config.gatewayProvider !== 'mock') {
+      throw new Error('La simulación de tarjeta solo está disponible con pasarela mock');
+    }
+    const payment = await this.paymentRepo.findPaymentById(paymentId);
+    if (!payment) {
+      throw new PaymentNotFoundError();
+    }
+    if (payment.method !== 'card') {
+      throw new Error('Solo se pueden simular resultados de pagos con tarjeta');
+    }
+
+    const payload = {
+      eventId: `mock_evt_${randomUUID()}`,
+      eventType: outcome === 'approved' ? 'payment.succeeded' : 'payment.failed',
+      transactionId: `mock_tx_${randomUUID().slice(0, 12)}`,
+      orderReference: payment.orderId,
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+      timestamp: new Date().toISOString(),
+    };
+    const rawBody = JSON.stringify(payload);
+    const signature = createHmac('sha256', this.config.webhookSecret).update(rawBody).digest('hex');
+    return this.handleGatewayWebhook(rawBody, signature, { ...payload, signature });
   }
 }

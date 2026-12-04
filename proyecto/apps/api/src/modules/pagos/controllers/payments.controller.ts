@@ -117,6 +117,28 @@ export class PaymentsController {
     }
   }
 
+  @Get('pending')
+  @Access(PERSONAL_O_ADMIN)
+  async listPending(@Req() request: GuardedRequest) {
+    requireStaffOrAdmin(request);
+    const payments = await this.paymentsService.listPendingOperationalPayments();
+    return { payments };
+  }
+
+  @Get('order/:orderId')
+  @Access({})
+  async getPaymentByOrder(@Param('orderId') orderId: string, @Req() request: GuardedRequest) {
+    const session = requireSession(request);
+    const payment = await this.paymentsService.getPaymentByOrderId(orderId);
+    if (!payment) {
+      throw new NotFoundException('Pago no encontrado para este pedido');
+    }
+    if (session.rol === 'cliente' && payment.customerId !== session.cuentaId) {
+      throw new ForbiddenException('No tienes permiso para consultar este pago');
+    }
+    return payment;
+  }
+
   @Get(':paymentId')
   @Access({})
   async getPayment(@Param('paymentId') paymentId: string, @Req() request: GuardedRequest) {
@@ -129,6 +151,35 @@ export class PaymentsController {
       throw new ForbiddenException('No tienes permiso para consultar este pago');
     }
     return payment;
+  }
+
+  @Post(':paymentId/simulate-card')
+  @HttpCode(200)
+  @Access({})
+  async simulateCard(
+    @Param('paymentId') paymentId: string,
+    @Body() body: { outcome?: 'approved' | 'rejected' },
+    @Req() request: GuardedRequest,
+  ) {
+    const session = requireSession(request);
+    const payment = await this.paymentsService.getPaymentById(paymentId);
+    if (!payment) {
+      throw new NotFoundException('Pago no encontrado');
+    }
+    if (session.rol === 'cliente' && payment.customerId !== session.cuentaId) {
+      throw new ForbiddenException('No tienes permiso para operar este pago');
+    }
+    const outcome = body?.outcome === 'rejected' ? 'rejected' : 'approved';
+    try {
+      return await this.paymentsService.simulateMockCardOutcome(paymentId, outcome);
+    } catch (error) {
+      if (error instanceof PaymentNotFoundError) {
+        throw new NotFoundException(error.message);
+      }
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'Error al simular resultado de tarjeta',
+      );
+    }
   }
 
   @Post(':paymentId/collect-cash')

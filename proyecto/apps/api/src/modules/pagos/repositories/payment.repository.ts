@@ -50,6 +50,10 @@ export interface TransferReceiptEntity {
   retentionUntil: string;
 }
 
+export interface PendingOperationalPaymentEntity extends PaymentEntity {
+  receipt: TransferReceiptEntity | null;
+}
+
 export interface RefundEntity {
   id: string;
   paymentId: string;
@@ -107,6 +111,28 @@ export class PaymentRepository {
     `;
     const res = await this.db.query<PaymentEntity>(query, [id]);
     return res.rows[0] ?? null;
+  }
+
+  async listPendingOperationalPayments(): Promise<PendingOperationalPaymentEntity[]> {
+    const query = `
+      SELECT
+        id, order_id AS "orderId", customer_id AS "customerId", method,
+        status, amount_cents AS "amountCents", currency,
+        external_reference AS "externalReference", idempotency_key AS "idempotencyKey",
+        failure_reason AS "failureReason", created_at AS "createdAt", updated_at AS "updatedAt"
+      FROM payments.payment
+      WHERE status = 'pending' AND method IN ('cash', 'transfer')
+      ORDER BY created_at ASC
+      LIMIT 100
+    `;
+    const res = await this.db.query<PaymentEntity>(query);
+    const items: PendingOperationalPaymentEntity[] = [];
+    for (const row of res.rows) {
+      const receipt =
+        row.method === 'transfer' ? await this.findTransferReceiptByPaymentId(row.id) : null;
+      items.push({ ...row, receipt });
+    }
+    return items;
   }
 
   async findPaymentByOrderId(orderId: string): Promise<PaymentEntity | null> {

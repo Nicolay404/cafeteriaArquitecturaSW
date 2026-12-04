@@ -1625,5 +1625,76 @@ describe('Módulo Pagos - Spec #7 (Comprehensive Unit Tests)', () => {
       });
       expect(adminRefund.status).toBe(200);
     });
+
+    it('expone consulta por pedido, lista operativa de caja y simulación sandbox de tarjeta', async () => {
+      // Cliente no puede ver la cola operativa de caja
+      const clientPending = await fetch(`${baseUrl}/api/payments/pending`, {
+        headers: { cookie: 'sid=tok-cli-1' },
+      });
+      expect(clientPending.status).toBe(403);
+
+      // Personal sí puede consultar pendientes
+      const staffPending = await fetch(`${baseUrl}/api/payments/pending`, {
+        headers: { cookie: 'sid=tok-staff' },
+      });
+      expect(staffPending.status).toBe(200);
+
+      // Crear pago con tarjeta y consultar por orderId
+      const cardOrderId = 'order-card-sim-1';
+      const cardIntentRes = await fetch(`${baseUrl}/api/payments/intent`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-cli-1',
+          'x-csrf-token': 'csrf-cli-1',
+        },
+        body: JSON.stringify({
+          orderId: cardOrderId,
+          method: 'card',
+          amountCents: 950,
+          currency: 'USD',
+        }),
+      });
+      expect(cardIntentRes.status).toBe(201);
+      const cardIntent = (await cardIntentRes.json()) as { paymentId: string };
+
+      // Otro cliente no puede leer el pago por orderId ni simularlo
+      const otherByOrder = await fetch(`${baseUrl}/api/payments/order/${cardOrderId}`, {
+        headers: { cookie: 'sid=tok-cli-2' },
+      });
+      expect(otherByOrder.status).toBe(403);
+
+      const otherSim = await fetch(
+        `${baseUrl}/api/payments/${cardIntent.paymentId}/simulate-card`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: 'sid=tok-cli-2',
+            'x-csrf-token': 'csrf-cli-2',
+          },
+          body: JSON.stringify({ outcome: 'approved' }),
+        },
+      );
+      expect(otherSim.status).toBe(403);
+
+      // Titular consulta por orderId y aprueba en sandbox
+      const ownerByOrder = await fetch(`${baseUrl}/api/payments/order/${cardOrderId}`, {
+        headers: { cookie: 'sid=tok-cli-1' },
+      });
+      expect(ownerByOrder.status).toBe(200);
+
+      const simOk = await fetch(`${baseUrl}/api/payments/${cardIntent.paymentId}/simulate-card`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: 'sid=tok-cli-1',
+          'x-csrf-token': 'csrf-cli-1',
+        },
+        body: JSON.stringify({ outcome: 'approved' }),
+      });
+      expect(simOk.status).toBe(200);
+      expect((await simOk.json()) as { status: string }).toMatchObject({ status: 'approved' });
+    });
   });
 });
