@@ -29,3 +29,17 @@ La regla `proyecto/** text eol=lf` de `.gitattributes` trataba fotografías y fu
 - Quality Gate de SonarQube (cobertura del código nuevo ≥ 80 %): solo se evalúa en el PR.
 - T023 y T041: prueba manual con teclado y NVDA (tabla en `accesibilidad.md`).
 - T045: aprobación del equipo; hasta entonces `identidad-habilitada` sigue apagado por defecto. La portada ya enlaza a la cuenta, así que con el flag apagado esos enlaces llevan a una función no disponible.
+
+## Actualización 2026-12-04
+
+Commit local `87942c2` (contenido de `origin/main` más el cambio sin subir de las esquinas del hero y su prueba) · Windows, Docker.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm lint`, `pnpm format:check`, `pnpm -r typecheck` | sin errores |
+| `pnpm test:unit` | 888 (Vitest) y 614 (Jest) |
+| `pnpm test:integration` | 303 en 42 suites |
+| `pnpm test:e2e` | 30 de 30 |
+
+- El equipo aprobó el diseño, los textos, las pantallas y la carta de ejemplo (informado por Nicolay el 2026-12-04; sin nombres ni acta).
+- **T044 sigue abierta:** falta el Quality Gate de SonarQube en el PR, repetir `pnpm build` y completar a mano los recorridos de `quickstart.md`.
