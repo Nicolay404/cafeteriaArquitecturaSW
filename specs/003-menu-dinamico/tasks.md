@@ -90,4 +90,4 @@ Formato: `- [ ] T### [P] [US#] Descripción con ruta`. Rutas relativas a la raí
 
 - [X] T032 Script repetible `pnpm catalog:seed` (`proyecto/scripts/catalog/`) que publica una carta de ejemplo con fotos CC0 mediante los casos de uso del catálogo; instrucciones en `README.md`.
 - [X] T033 Rediseño de `/menu` (cabecera compacta, categorías fijas en escritorio, tarjetas en arco) según `../002-identidad-clientes/decisions/visual-direction.md`; pruebas e2e acotadas a sus propios productos para convivir con datos cargados.
-- [ ] T034 Aprobación del equipo de la carta de ejemplo y del rediseño; prueba manual con lector de pantalla.
+- [x] T034 Aprobación del equipo de la carta de ejemplo y del rediseño; prueba manual con lector de pantalla.

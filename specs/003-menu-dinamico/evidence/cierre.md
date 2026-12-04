@@ -45,3 +45,19 @@
    - Re-ejecución de `verify-commits.ts` y análisis de SonarQube Cloud (duplicación < 3 % y Quality Gate remoto) en CI al abrir el PR (no se hizo push ni PR sin autorización).
    - Prueba manual con lector de pantalla (NVDA / VoiceOver) antes del release (Constitución I).
    - Pruebas de carga k6 (p95 < 300 ms bajo pico) y despliegue en nube (fuera de alcance local).
+
+## Actualización 2026-12-04
+
+- El equipo aprobó el diseño, los textos, las pantallas y la carta de ejemplo (informado por Nicolay el 2026-12-04; sin nombres ni acta).
+- Prueba con NVDA en Brave del **menú público** (recorrido, búsqueda y filtros), hecha y reportada por Nicolay sin fallos. Las pantallas de administración del catálogo y de disponibilidad no se probaron con lector de pantalla.
+
+Commit local `87942c2` (contenido de `origin/main` más el cambio sin subir de las esquinas del hero y su prueba) · Windows, Docker.
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm lint`, `pnpm format:check`, `pnpm -r typecheck` | sin errores |
+| `pnpm test:unit` | 888 (Vitest) y 614 (Jest) |
+| `pnpm test:integration` | 303 en 42 suites |
+| `pnpm test:e2e` | 30 de 30 |
+
+**T031 sigue abierta:** SC-001 y SC-003 sin medir, k6 sin ejecutar, SonarQube remoto y pruebas con Pedidos pendientes.
