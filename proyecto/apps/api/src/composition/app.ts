@@ -59,7 +59,13 @@ import {
   buildPedidosModule,
 } from '../modules/pedidos/index.js';
 import type { CarritoParaPedidos } from '../modules/pedidos/index.js';
-import { CotizadorPromociones } from '../modules/promociones/index.js';
+import {
+  AdminPromocionesService,
+  CatalogoParaPromocionesAdaptador,
+  CotizadorPromociones,
+  buildPromocionesModule,
+  crearPromociones,
+} from '../modules/promociones/index.js';
 import { ReportesModule } from '../modules/reportes/index.js';
 import { FlagsService } from '../platform/flags.service.js';
 import { buildPlatformModule } from '../platform/platform.module.js';
@@ -191,26 +197,53 @@ export async function createApp(config: AppConfig) {
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
 
-  // Carrito (Spec #4), detrás de `carrito-habilitado` (apagado por defecto). Mientras Promociones
-  // (Spec #5) no esté registrado, cotiza sin promociones: precios base y ningún cupón existe, así
-  // que tampoco hay intentos de cupón que limitar. Spec #5 sustituye este cotizador por el real.
+  // Promociones (Spec #5), detrás de `promociones-habilitado` (apagado por defecto): sin el flag no
+  // existen las rutas de administración y el carrito cotiza a precio base, sin promociones ni
+  // cupones. Usa un cliente Redis propio (caché de vigentes y límite de intentos de cupón) que se
+  // cierra al apagar la app.
   const { clock } = config;
-  const relojCarrito = clock ? { reloj: () => new Date(clock()) } : {};
-  const carritoRedis: ReturnType<typeof createClient> = createClient({ url: config.redisUrl });
-  carritoRedis.on('error', () => {});
-  await carritoRedis.connect();
+  const reloj = clock ? { reloj: () => new Date(clock()) } : {};
+  const promocionesRedis: ReturnType<typeof createClient> = createClient({ url: config.redisUrl });
+  promocionesRedis.on('error', () => {});
+  await promocionesRedis.connect();
+  const promocionesModulo = crearPromociones({
+    pool,
+    redis: promocionesRedis,
+    prefijo: prefix,
+    ...reloj,
+  });
+  const promociones = buildPromocionesModule({
+    admin: new AdminPromocionesService({
+      administrar: promocionesModulo.administrar,
+      cotizador: promocionesModulo.cotizador,
+      catalogo: new CatalogoParaPromocionesAdaptador(catalogoService),
+      zonaHoraria: config.cafeTimezone ?? 'America/Guayaquil',
+    }),
+    isEnabled: () => flags.isEnabled('promociones-habilitado'),
+  });
   const preciosSinPromociones = new CotizadorPromociones(
     { candidatas: async () => [] },
     {
       limitador: { estaBloqueado: async () => false, registrarFallo: async () => {} },
-      ...relojCarrito,
+      ...reloj,
     },
   );
+
+  // Carrito (Spec #4), detrás de `carrito-habilitado` (apagado por defecto). Aplica promociones y
+  // cupones solo con `promociones-habilitado` encendido; si no, precio base.
+  const carritoRedis: ReturnType<typeof createClient> = createClient({ url: config.redisUrl });
+  carritoRedis.on('error', () => {});
+  await carritoRedis.connect();
   const carritoService = new CarritoService({
     almacen: new AlmacenRedisPostgres(pool, carritoRedis, { prefijo: prefix }),
     catalogo: new CatalogoParaCarritoAdaptador(catalogoService),
-    precios: preciosSinPromociones,
-    ...relojCarrito,
+    precios: {
+      cotizar: async (solicitud) =>
+        (await flags.isEnabled('promociones-habilitado'))
+          ? promocionesModulo.cotizador.cotizar(solicitud)
+          : preciosSinPromociones.cotizar(solicitud),
+    },
+    ...reloj,
   });
   const carrito = buildCarritoModule({
     carrito: carritoService,
@@ -292,6 +325,7 @@ export async function createApp(config: AppConfig) {
         sessions.close(),
         catalogoCache.close(),
         carritoRedis.close(),
+        promocionesRedis.close(),
         pedidosTiempoReal.close(),
         pedidosLimitador.close(),
         pool.end(),
@@ -306,6 +340,7 @@ export async function createApp(config: AppConfig) {
       clientes,
       catalogo,
       carrito,
+      promociones,
       pedidosModulo,
       pagos,
       reportes,
@@ -328,6 +363,7 @@ export async function createApp(config: AppConfig) {
     imagenes: imagenesService,
     catalogoCache,
     carrito: carritoService,
+    promociones: promocionesModulo,
     pedidosConfirmar: confirmarPedidoService,
     pedidosEstado: estadoPedidoService,
     pedidosRepo,

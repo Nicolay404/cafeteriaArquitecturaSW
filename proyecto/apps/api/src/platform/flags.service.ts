@@ -6,12 +6,14 @@ import { createClient } from 'redis';
 //   identidad-habilitada: rutas de Identidad y Clientes del Spec #2 mientras no estén cerradas.
 //   catalogo-habilitado: rutas de Catálogo dinámico del Spec #3 mientras no estén cerradas.
 //   carrito-habilitado: rutas del Carrito del Spec #4 mientras no estén cerradas.
+//   promociones-habilitado: administración de Promociones del Spec #5 y descuentos en el carrito.
 //   pedidos-habilitado: rutas de Pedidos del Spec #6 mientras no estén cerradas.
 export const TECHNICAL_FLAGS = [
   'capacidad-tecnica-de-prueba',
   'identidad-habilitada',
   'catalogo-habilitado',
   'carrito-habilitado',
+  'promociones-habilitado',
   'pedidos-habilitado',
 ] as const;
 export type TechnicalFlag = (typeof TECHNICAL_FLAGS)[number];
