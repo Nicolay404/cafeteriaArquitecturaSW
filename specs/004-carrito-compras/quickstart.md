@@ -14,7 +14,13 @@ pnpm test:integration --runTestsByPath tests/integration/carrito-almacen.int.spe
 pnpm exec vitest run carrito boton-agregar navegacion
 
 pnpm lint; pnpm typecheck
+
+# E2E con teclado y axe (T024): Compose levantado y migrado; arranca web, API y worker
+$env:E2E_ENV_FILE='.env.example'; pnpm exec playwright test tests/e2e/carrito-us1.spec.ts
 ```
+
+Si el puerto 5432 está ocupado o reservado en Windows, usa otro en `POSTGRES_PORT` y la misma
+`DATABASE_URL`, como explica el [quickstart del Spec 1](../001-plataforma-entrega/quickstart.md).
 
 Resultado de la última ejecución y cobertura: [`evidence/cobertura.md`](evidence/cobertura.md).
 
@@ -29,4 +35,4 @@ Resultado de la última ejecución y cobertura: [`evidence/cobertura.md`](eviden
 | Rutas HTTP, flag `carrito-habilitado`, 401/403 | `carrito.controller.spec.ts` y `tests/integration/carrito-app.int.spec.ts` |
 | Borrar el carrito al eliminarse la cuenta (LOPDP) | `aplicacion/olvidar-cliente.spec.ts` y `tests/integration/carrito-almacen.int.spec.ts` |
 | US1 y US3 en pantalla: cantidades, deshacer, cupón, avisos | `apps/web/src/app/(tienda)/carrito/carrito.spec.tsx` |
-| US3.4, FR-009 anuncios sin mover el foco | Pruebas de componentes; falta el E2E Playwright + axe (T024) |
+| US3.4, FR-009 anuncios sin mover el foco | Pruebas de componentes y `tests/e2e/carrito-us1.spec.ts` (teclado, foco visible, axe, 320 px) |
