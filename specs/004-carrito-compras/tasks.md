@@ -62,7 +62,7 @@ Rutas relativas a `proyecto/`; `carrito/` = `apps/api/src/modules/carrito/`.
 
 - [x] T017 `CarritoApi` (`paraConfirmar`, `vaciarTrasPedido` idempotente por `pedidoId`) exportada desde `carrito/index.ts`, con tests (LOCAL; dep. T006, T016). Hecho: `paraConfirmar` no guarda nada; `vaciarTrasPedido` recuerda los 10 últimos pedidos, acepta las líneas pedidas para conservar lo añadido mientras tanto y reintenta ante conflictos; persistencia probada con Postgres y Redis reales.
 - [ ] T018 Añadir «contenido del carrito» al inventario de datos personales (finalidad: compra; retención: 30 días de inactividad) — COORD con quien mantiene el inventario (Spec 1/2).
-- [ ] T019 Cobertura ≥ 80 % del módulo, lint, typecheck y ejecución de `quickstart.md` (LOCAL).
+- [x] T019 Cobertura ≥ 80 % del módulo, lint, typecheck y ejecución de `quickstart.md` (LOCAL). Resultado en `evidence/cobertura.md`: API 99,75 % de sentencias (unitarios + integración fusionados), web 97,5 %; lint y typecheck sin errores.
 
 ---
 

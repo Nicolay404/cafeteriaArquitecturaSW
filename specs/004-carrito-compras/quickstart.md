@@ -7,11 +7,16 @@ desde `proyecto/`.
 # Dominio (TDD, sin Docker)
 node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/unit/jest.config.ts apps/api/src/modules/carrito
 
-# Persistencia Redis + Postgres reales (requiere Docker)
-pnpm test:integration --runTestsByPath tests/integration/carrito-almacen.int.spec.ts
+# Persistencia Redis + Postgres reales y la app registrada (requiere Docker)
+pnpm test:integration --runTestsByPath tests/integration/carrito-almacen.int.spec.ts tests/integration/carrito-app.int.spec.ts
+
+# Pantallas, proxy y cabecera (Vitest)
+pnpm exec vitest run carrito boton-agregar navegacion
 
 pnpm lint; pnpm typecheck
 ```
+
+Resultado de la última ejecución y cobertura: [`evidence/cobertura.md`](evidence/cobertura.md).
 
 | Escenario del spec | Dónde se prueba |
 |---|---|
@@ -21,4 +26,7 @@ pnpm lint; pnpm typecheck
 | US2.1–2.2 mismo carrito entre dispositivos y concurrencia | `tests/integration/carrito-almacen.int.spec.ts` |
 | US2.3 caducidad a los 30 días | `dominio/carrito.spec.ts` y la integración de la purga |
 | US3.1–3.3 avisos y confirmable | `dominio/avisos.spec.ts` |
-| US3.4, FR-009 anuncios sin mover el foco | E2E Playwright + axe (bloqueado por la UI y la sesión) |
+| Rutas HTTP, flag `carrito-habilitado`, 401/403 | `carrito.controller.spec.ts` y `tests/integration/carrito-app.int.spec.ts` |
+| Borrar el carrito al eliminarse la cuenta (LOPDP) | `aplicacion/olvidar-cliente.spec.ts` y `tests/integration/carrito-almacen.int.spec.ts` |
+| US1 y US3 en pantalla: cantidades, deshacer, cupón, avisos | `apps/web/src/app/(tienda)/carrito/carrito.spec.tsx` |
+| US3.4, FR-009 anuncios sin mover el foco | Pruebas de componentes; falta el E2E Playwright + axe (T024) |
