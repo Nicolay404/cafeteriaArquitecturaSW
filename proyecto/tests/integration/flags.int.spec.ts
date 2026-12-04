@@ -58,6 +58,7 @@ describe('T050 — flags técnicos con Redis real', () => {
       FLAG,
       'identidad-habilitada',
       'catalogo-habilitado',
+      'carrito-habilitado',
       'pedidos-habilitado',
     ]);
   });

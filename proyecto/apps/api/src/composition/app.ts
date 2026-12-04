@@ -2,6 +2,13 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
+import { createClient } from 'redis';
+import {
+  AlmacenRedisPostgres,
+  CarritoService,
+  CatalogoParaCarritoAdaptador,
+  buildCarritoModule,
+} from '../modules/carrito/index.js';
 import {
   CatalogoAdminService,
   CatalogoCache,
@@ -52,6 +59,7 @@ import {
   buildPedidosModule,
 } from '../modules/pedidos/index.js';
 import type { CarritoParaPedidos } from '../modules/pedidos/index.js';
+import { CotizadorPromociones } from '../modules/promociones/index.js';
 import { ReportesModule } from '../modules/reportes/index.js';
 import { FlagsService } from '../platform/flags.service.js';
 import { buildPlatformModule } from '../platform/platform.module.js';
@@ -183,6 +191,32 @@ export async function createApp(config: AppConfig) {
     isEnabled: () => flags.isEnabled('catalogo-habilitado'),
   });
 
+  // Carrito (Spec #4), detrás de `carrito-habilitado` (apagado por defecto). Mientras Promociones
+  // (Spec #5) no esté registrado, cotiza sin promociones: precios base y ningún cupón existe, así
+  // que tampoco hay intentos de cupón que limitar. Spec #5 sustituye este cotizador por el real.
+  const { clock } = config;
+  const relojCarrito = clock ? { reloj: () => new Date(clock()) } : {};
+  const carritoRedis: ReturnType<typeof createClient> = createClient({ url: config.redisUrl });
+  carritoRedis.on('error', () => {});
+  await carritoRedis.connect();
+  const preciosSinPromociones = new CotizadorPromociones(
+    { candidatas: async () => [] },
+    {
+      limitador: { estaBloqueado: async () => false, registrarFallo: async () => {} },
+      ...relojCarrito,
+    },
+  );
+  const carritoService = new CarritoService({
+    almacen: new AlmacenRedisPostgres(pool, carritoRedis, { prefijo: prefix }),
+    catalogo: new CatalogoParaCarritoAdaptador(catalogoService),
+    precios: preciosSinPromociones,
+    ...relojCarrito,
+  });
+  const carrito = buildCarritoModule({
+    carrito: carritoService,
+    isEnabled: () => flags.isEnabled('carrito-habilitado'),
+  });
+
   const pedidosTiempoReal = new PublicadorTiempoRealRedis({
     redisUrl: config.redisUrl,
     channel: `${prefix}:pedidos:cambios`,
@@ -257,6 +291,7 @@ export async function createApp(config: AppConfig) {
         limiter.close(),
         sessions.close(),
         catalogoCache.close(),
+        carritoRedis.close(),
         pedidosTiempoReal.close(),
         pedidosLimitador.close(),
         pool.end(),
@@ -270,6 +305,7 @@ export async function createApp(config: AppConfig) {
       identidad,
       clientes,
       catalogo,
+      carrito,
       pedidosModulo,
       pagos,
       reportes,
@@ -291,6 +327,7 @@ export async function createApp(config: AppConfig) {
     disponibilidad: disponibilidadService,
     imagenes: imagenesService,
     catalogoCache,
+    carrito: carritoService,
     pedidosConfirmar: confirmarPedidoService,
     pedidosEstado: estadoPedidoService,
     pedidosRepo,

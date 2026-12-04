@@ -11,6 +11,7 @@ import type { Infrastructure } from './infrastructure.fixture.js';
 import { createApp } from '../../apps/api/src/composition/app.js';
 import type { AppConfig } from '../../apps/api/src/composition/app.js';
 import { PiiCipher } from '../../apps/api/src/modules/clientes/index.js';
+import type { TechnicalFlag } from '../../apps/api/src/platform/flags.service.js';
 import { setFlag } from '../../scripts/flags-set.js';
 
 // Aplicación completa por HTTP con Postgres, Redis y Mailpit reales, y los pasos de un cliente
@@ -67,11 +68,11 @@ export async function startCustomerApp(name: string, extra: Partial<AppConfig> =
   });
   await created.app.listen(0, '127.0.0.1');
   const base = await created.app.getUrl();
-  const flag = (enabled: boolean) =>
+  const flag = (enabled: boolean, key: TechnicalFlag = 'identidad-habilitada') =>
     setFlag({
       redisUrl: infrastructure.redisUrl,
       prefix: `${prefix}:flags`,
-      key: 'identidad-habilitada',
+      key,
       enabled,
     });
   await flag(true);
