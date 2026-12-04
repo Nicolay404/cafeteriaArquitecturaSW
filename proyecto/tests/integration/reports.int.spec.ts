@@ -14,6 +14,7 @@ import { freshMigratedDatabase } from './database.fixture.js';
 import { startInfrastructure, type Infrastructure } from './infrastructure.fixture.js';
 import { ReportsRepository } from '../../apps/api/src/modules/reportes/repositories/reports.repository.js';
 import { AuditRepository } from '../../apps/api/src/modules/reportes/repositories/audit.repository.js';
+import { OrderProjectionService } from '../../apps/api/src/modules/reportes/index.js';
 
 const migration070Path = fileURLToPath(
   new URL('../../infra/migrations/070_reports_schema.sql', import.meta.url),
@@ -127,6 +128,83 @@ describe('Spec #8: Administración, reportes y auditoría (Integration Tests)', 
       expect(ranking[0]?.productId).toBe('prod-latte');
       expect(ranking[0]?.unitsSold).toBe(3);
       expect(ranking[0]?.rankingByUnits).toBe(1);
+    });
+
+    it('T032: proyecta eventos públicos de Pedidos idempotentemente en Postgres', async () => {
+      const projectionService = new OrderProjectionService(reportsRepo);
+      const deliveredAt = '2026-10-15T15:00:00.000Z';
+
+      await projectionService.handleOrderEvent({
+        eventId: 'evt-int-created-1',
+        eventName: 'pedido.creado',
+        payload: {
+          orderId: 'ord-evt-1',
+          customerId: 'cust-evt-1',
+          paymentMethod: 'transfer',
+          totalCents: 1800,
+          discountCents: 200,
+          promotionId: 'promo-otono',
+          holidayName: 'Otoño',
+          createdAt: '2026-10-15T14:30:00.000Z',
+        },
+      });
+      await projectionService.handleOrderEvent({
+        eventId: 'evt-int-paid-1',
+        eventName: 'pedido.pagado',
+        payload: { orderId: 'ord-evt-1', paymentMethod: 'transfer' },
+      });
+      await projectionService.handleOrderEvent({
+        eventId: 'evt-int-delivered-1',
+        eventName: 'pedido.entregado',
+        payload: {
+          orderId: 'ord-evt-1',
+          customerId: 'cust-evt-1',
+          paymentMethod: 'transfer',
+          totalCents: 1800,
+          discountCents: 200,
+          deliveredAt,
+          items: [
+            {
+              productId: 'prod-mocca',
+              productName: 'Mocca artesanal',
+              quantity: 2,
+              unitPriceCents: 1000,
+              discountCents: 200,
+            },
+          ],
+        },
+      });
+      // Re-entrega con distinto eventId no duplica ítems ni montos
+      await projectionService.handleOrderEvent({
+        eventId: 'evt-int-delivered-1-retry',
+        eventName: 'pedido.entregado',
+        payload: {
+          orderId: 'ord-evt-1',
+          customerId: 'cust-evt-1',
+          paymentMethod: 'transfer',
+          totalCents: 1800,
+          discountCents: 200,
+          deliveredAt,
+          items: [
+            {
+              productId: 'prod-mocca',
+              productName: 'Mocca artesanal',
+              quantity: 2,
+              unitPriceCents: 1000,
+              discountCents: 200,
+            },
+          ],
+        },
+      });
+
+      const sales = await reportsRepo.getSalesMetrics('2026-10-15', '2026-10-15');
+      expect(sales.totalOrders).toBe(1);
+      expect(sales.totalSalesCents).toBe(1800);
+
+      const top = await reportsRepo.getTopProducts('2026-10-15', '2026-10-15', 5);
+      expect(top).toHaveLength(1);
+      expect(top[0]?.unitsSold).toBe(2);
+      expect(top[0]?.productName).toBe('Mocca artesanal');
     });
   });
 

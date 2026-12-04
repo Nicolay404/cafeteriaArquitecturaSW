@@ -17,6 +17,7 @@ import { SalesReportService } from './services/sales-report.service.js';
 import { AuditService } from './services/audit.service.js';
 import { AdminConfigService } from './services/admin-config.service.js';
 import { CsvExporterService } from './services/csv-exporter.service.js';
+import { OrderProjectionService } from './services/order-projection.service.js';
 import { ReportsController, type HttpResponseLike } from './controllers/reports.controller.js';
 import { AuditController } from './controllers/audit.controller.js';
 import { AdminConfigController } from './controllers/admin-config.controller.js';
@@ -112,6 +113,8 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
         pendingTransferVerifications: 2,
       }),
       saveOrderProjection: mockFn().mockResolvedValue(undefined),
+      updateOrderProjectionStatus: mockFn().mockResolvedValue(undefined),
+      replaceOrderItemProjections: mockFn().mockResolvedValue(undefined),
       saveOrderItemProjections: mockFn().mockResolvedValue(undefined),
     } as unknown as { [K in keyof ReportsRepository]: MockAsyncFn };
 
@@ -711,8 +714,8 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
 
       expect(dynModule.module).toBe(ReportesModule);
       expect(dynModule.controllers).toBeDefined();
-      expect(dynModule.providers).toHaveLength(7);
-      expect(dynModule.exports).toHaveLength(5);
+      expect(dynModule.providers).toHaveLength(8);
+      expect(dynModule.exports).toHaveLength(6);
     });
   });
 
@@ -862,6 +865,182 @@ describe('Módulo Reportes y Administración - Spec #8 (Comprehensive Unit Tests
       expect(cfgBody.updatedBy).toBe('admin-real-uuid');
       expect(insertedAudit[1]?.[0]).toBe('admin-real-uuid');
       expect(insertedAudit[1]?.[1]).toBe('admin');
+    });
+  });
+
+  describe('T032: OrderProjectionService (ingesta de eventos de Pedidos)', () => {
+    it('proyecta pedido.creado, pedido.pagado, en_preparacion, listo, entregado, cancelado e idempotencia', async () => {
+      const projectionService = new OrderProjectionService(
+        mockReportsRepo as unknown as ReportsRepository,
+      );
+
+      // Inválido sin eventId u orderId
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: '',
+          eventName: 'pedido.creado',
+          payload: {},
+        }),
+      ).toEqual({ applied: false, reason: 'invalid_payload' });
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-no-order',
+          eventName: 'pedido.creado',
+          payload: {},
+        }),
+      ).toEqual({ applied: false, reason: 'invalid_payload' });
+
+      // pedido.creado
+      const created = await projectionService.handleOrderEvent({
+        eventId: 'evt-1',
+        eventName: 'pedido.creado',
+        aggregateId: 'ord-sync-1',
+        timestamp: '2026-11-10T10:00:00Z',
+        payload: {
+          orderId: 'ord-sync-1',
+          customerId: 'cust-1',
+          totalCents: 1200,
+          discountCents: 200,
+          paymentMethod: 'transfer',
+          promotionId: 'promo-1',
+          holidayName: 'Navidad',
+        },
+      });
+      expect(created).toEqual({ applied: true });
+      expect(mockReportsRepo.saveOrderProjection).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'ord-sync-1',
+          orderStatus: 'confirmed',
+          paymentMethod: 'transfer',
+          totalCents: 1200,
+          discountCents: 200,
+        }),
+      );
+
+      // Re-entrega del mismo eventId -> duplicado
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-1',
+          eventName: 'pedido.creado',
+          payload: { orderId: 'ord-sync-1' },
+        }),
+      ).toEqual({ applied: false, reason: 'duplicate_event' });
+
+      // pedido.pagado, en_preparacion, listo
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-2',
+          eventName: 'pedido.pagado',
+          payload: { orderId: 'ord-sync-1', paymentMethod: 'cash' },
+        }),
+      ).toEqual({ applied: true });
+      expect(mockReportsRepo.updateOrderProjectionStatus).toHaveBeenCalledWith(
+        'ord-sync-1',
+        'paid',
+        'cash',
+      );
+
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-3',
+          eventName: 'pedido.en_preparacion',
+          payload: { orderId: 'ord-sync-1' },
+        }),
+      ).toEqual({ applied: true });
+
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-4',
+          eventName: 'pedido.listo',
+          payload: { orderId: 'ord-sync-1' },
+        }),
+      ).toEqual({ applied: true });
+
+      // pedido.entregado con ítems válidos e inválidos
+      const delivered = await projectionService.handleOrderEvent({
+        eventId: 'evt-5',
+        eventName: 'pedido.entregado',
+        payload: {
+          orderId: 'ord-sync-1',
+          customerId: 'cust-1',
+          paymentMethod: 'unknown_fallback',
+          totalCents: 1200,
+          discountCents: 200,
+          deliveredAt: '2026-11-10T10:25:00Z',
+          items: [
+            null,
+            { productId: '', quantity: 1 },
+            {
+              productId: 'prod-latte',
+              productName: 'Café Latte',
+              quantity: 2,
+              unitPriceCents: 700,
+              discountCents: 200,
+            },
+          ],
+        },
+      });
+      expect(delivered).toEqual({ applied: true });
+      expect(mockReportsRepo.replaceOrderItemProjections).toHaveBeenCalledWith('ord-sync-1', [
+        expect.objectContaining({
+          orderId: 'ord-sync-1',
+          productId: 'prod-latte',
+          productName: 'Café Latte',
+          quantity: 2,
+          totalCents: 1200,
+        }),
+      ]);
+
+      // pedido.cancelado y evento ignorado
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-6',
+          eventName: 'pedido.cancelado',
+          payload: { orderId: 'ord-sync-2' },
+        }),
+      ).toEqual({ applied: true });
+      expect(mockReportsRepo.updateOrderProjectionStatus).toHaveBeenCalledWith(
+        'ord-sync-2',
+        'cancelled',
+      );
+
+      expect(
+        await projectionService.handleOrderEvent({
+          eventId: 'evt-7',
+          eventName: 'evento.otro',
+          payload: { orderId: 'ord-sync-2' },
+        }),
+      ).toEqual({ applied: false, reason: 'ignored_event' });
+    });
+
+    it('ReportsRepository ejecuta updateOrderProjectionStatus y replaceOrderItemProjections', async () => {
+      const queries: string[] = [];
+      const fakeDb: DbClient = {
+        query: async (text: string) => {
+          queries.push(text);
+          return { rows: [], rowCount: 1 };
+        },
+      };
+      const repo = new ReportsRepository(fakeDb);
+      await repo.updateOrderProjectionStatus('ord-1', 'paid', 'cash');
+      await repo.updateOrderProjectionStatus('ord-1', 'cancelled');
+      await repo.replaceOrderItemProjections('ord-1', [
+        {
+          orderId: 'ord-1',
+          productId: 'p1',
+          productName: 'Espresso',
+          quantity: 1,
+          unitPriceCents: 250,
+          totalCents: 250,
+          createdAt: '2026-11-10T10:00:00Z',
+        },
+      ]);
+      expect(queries.some((q) => q.includes('SET order_status = $2, payment_method = $3'))).toBe(
+        true,
+      );
+      expect(queries.some((q) => q.includes('DELETE FROM reports.order_item_projection'))).toBe(
+        true,
+      );
     });
   });
 });
