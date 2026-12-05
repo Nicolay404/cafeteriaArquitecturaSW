@@ -4,6 +4,7 @@ import { DespertarApi } from '../components/despertar-api.tsx';
 import { NavegacionNext } from '../components/navegacion-next.tsx';
 import { RevelarScroll } from '../components/revelar-scroll.tsx';
 import './bootstrap.css';
+import './cabecera-movil.css';
 
 export const metadata: Metadata = {
   title: 'Café de tus ojos',
