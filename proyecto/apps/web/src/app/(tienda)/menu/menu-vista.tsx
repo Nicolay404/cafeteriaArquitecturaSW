@@ -16,6 +16,7 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
   const [error, setError] = useState<string | null>(null);
   const [categoriaActiva, setCategoriaActiva] = useState<string>('');
   const [busqueda, setBusqueda] = useState<string>('');
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [alergenosExcluidos, setAlergenosExcluidos] = useState<Alergeno[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const secuenciaRef = useRef(0);
@@ -119,7 +120,7 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
                     {categorias.length === 1 ? 'categoría activa' : 'categorías activas'}
                   </span>
                 )}
-                <span className="tienda-meta-pildora">Precios en USD · IVA incluido</span>
+                <span className="tienda-meta-pildora">Precios en USD - IVA incluido</span>
               </div>
             )}
           </div>
@@ -136,18 +137,46 @@ export function MenuVista({ inicial }: { inicial?: MenuPublicoResponse | null })
           <div className={mostrarFiltros ? 'tienda-workspace' : 'tienda-contenido'}>
             {mostrarFiltros && (
               <aside className="tienda-lateral" aria-label="Filtros del menú">
-                <div className="tienda-busqueda campo">
-                  <label htmlFor="menu-busqueda">Buscar en la carta</label>
-                  <input
-                    id="menu-busqueda"
-                    type="search"
-                    value={busqueda}
-                    placeholder="Ej. espresso, café, té…"
-                    onChange={(e) => setBusqueda(e.target.value)}
-                  />
+                <div className="tienda-busqueda-barra">
+                  <div className="tienda-busqueda campo">
+                    <label htmlFor="menu-busqueda">Buscar en la carta</label>
+                    <input
+                      id="menu-busqueda"
+                      type="search"
+                      value={busqueda}
+                      placeholder="Ej. espresso, café, té…"
+                      onChange={(e) => setBusqueda(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className={
+                      alergenosExcluidos.length > 0
+                        ? 'tienda-filtros-toggle tienda-filtros-toggle-activo'
+                        : 'tienda-filtros-toggle'
+                    }
+                    aria-expanded={filtrosAbiertos}
+                    aria-controls="menu-alergenos-panel"
+                    onClick={() => setFiltrosAbiertos((prev) => !prev)}
+                  >
+                    <span>Alérgenos</span>
+                    {alergenosExcluidos.length > 0 && (
+                      <span className="tienda-filtros-conteo">{alergenosExcluidos.length}</span>
+                    )}
+                    <span className="tienda-filtros-flecha" aria-hidden="true">
+                      {filtrosAbiertos ? '▴' : '▾'}
+                    </span>
+                  </button>
                 </div>
 
-                <fieldset className="tienda-alergenos-bloque">
+                <fieldset
+                  id="menu-alergenos-panel"
+                  className={
+                    filtrosAbiertos
+                      ? 'tienda-alergenos-bloque tienda-alergenos-abierto'
+                      : 'tienda-alergenos-bloque'
+                  }
+                >
                   <legend>Excluir productos que contengan alérgenos</legend>
                   <div className="alergenos-lista alergenos-lista-vertical">
                     {datos.alergenosDisponibles.map((alergeno) => {
