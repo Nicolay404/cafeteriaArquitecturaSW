@@ -166,6 +166,22 @@ describe('MenuVista (US1)', () => {
     });
   });
 
+  it('en móvil el botón de alérgenos despliega el filtro y cuenta los excluidos', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    render(<MenuVista inicial={respuestaBase} />);
+    const boton = screen.getByRole('button', { name: /^Alérgenos/ });
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(boton);
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(screen.getByLabelText(/Sin gluten/i));
+    expect(boton.textContent).toContain('1');
+  });
+
   it('sin menús publicados muestra título propio y oculta filtros y conteo de 0 categorías (#5)', () => {
     render(
       <MenuVista
