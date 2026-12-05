@@ -4306,6 +4306,20 @@ html:has(.portada)::-webkit-scrollbar-track {
     margin-inline: auto;
   }
 
+  /* Sin desenfoque en el antecesor de la barra inferior: en Safari encerraría la barra fija
+     dentro de la cabecera. El fondo se oscurece para mantener el contraste. */
+  .cuenta-cabecera-interior,
+  .portada .cuenta-cabecera-interior {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(34, 16, 8, 0.94);
+  }
+
+  /* La cabecera de la portada queda debajo del aviso de arranque, sin taparlo. */
+  .portada .cuenta-cabecera {
+    top: auto;
+  }
+
   .cuenta-marca {
     font-size: 1.05rem;
     gap: 0.45rem;
